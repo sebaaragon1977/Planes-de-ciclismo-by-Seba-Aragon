@@ -1,0 +1,242 @@
+/* RutaViva — ciclista realista (modelo hecho con Meshy a partir de fotos) montado en la bici.
+   El modelo viene sin esqueleto: acá se le arma uno por código (pelvis-torso, cabeza, brazos, piernas, pies),
+   se reparten los pesos por zonas del cuerpo y en cada cuadro los huesos copian la pose del ciclista del motor
+   (pedaleo, manos en el manubrio, de pie en las subidas). Incluye 6 equipos de colores (sin marcas ni logos reales). */
+import * as THREE from "three";
+import { GLTFLoader } from "./lib/loaders/GLTFLoader.js";
+
+const LS = "rv_ciclista_pro", LSK = "rv_ciclista_kit";
+let enabled = (() => { try { return localStorage.getItem(LS) !== "0"; } catch { return true; } })();
+let kitId = (() => { try { return localStorage.getItem(LSK) || "original"; } catch { return "original"; } })();
+const KITS = [
+  { id: "original", es: "Azul noche y naranja", en: "Navy and orange", pt: "Azul-noite e laranja" },
+  { id: "rojo", es: "Rojo y blanco", en: "Red and white", pt: "Vermelho e branco", body: [176, 22, 30], acc: [245, 245, 245] },
+  { id: "celeste", es: "Celeste y blanco", en: "Sky blue and white", pt: "Celeste e branco", body: [86, 168, 226], acc: [250, 250, 250] },
+  { id: "verde", es: "Verde y amarillo", en: "Green and yellow", pt: "Verde e amarelo", body: [18, 120, 64], acc: [250, 205, 20] },
+  { id: "amarillo", es: "Amarillo de líder", en: "Leader's yellow", pt: "Amarelo de líder", body: [245, 200, 20], acc: [25, 25, 25] },
+  { id: "blanco", es: "Blanco y negro", en: "White and black", pt: "Branco e preto", body: [232, 232, 232], acc: [25, 25, 25] },
+];
+const LBL = { es: "Mi ciclista realista", en: "My realistic rider", pt: "Meu ciclista realista" };
+const LBLK = { es: "Equipo", en: "Kit", pt: "Uniforme" };
+const lang = () => (["es", "en", "pt"].includes(document.documentElement.lang) ? document.documentElement.lang : "es");
+const R = () => window.__R;
+const HEIGHT = 1.78;
+
+// Articulaciones en reposo (fracción de la altura; x en metros, ya escalado). El modelo está parado de frente (+z).
+const F = { pelvis: 0.53, chest: 0.70, neck: 0.83, head: 0.925, shoulder: 0.805, elbow: 0.625, wrist: 0.475, hand: 0.43, hip: 0.515, knee: 0.285, ankle: 0.055 };
+const X = { shoulder: 0.185, elbow: 0.215, wrist: 0.225, hand: 0.23, hip: 0.09, knee: 0.095, ankle: 0.1 };
+
+let base = null, loading = false;
+async function load() {
+  if (base || loading) return; loading = true;
+  const g = await new GLTFLoader().loadAsync("personas/ciclista.glb?v=1");
+  let mesh = null; g.scene.traverse((o) => { if (o.isMesh && !mesh) mesh = o; });
+  mesh.updateMatrixWorld(true);
+  const geo = mesh.geometry.clone().applyMatrix4(mesh.matrixWorld);
+  geo.computeBoundingBox();
+  const bb = geo.boundingBox, s = HEIGHT / (bb.max.y - bb.min.y);
+  geo.translate(-(bb.min.x + bb.max.x) / 2, -bb.min.y, -(bb.min.z + bb.max.z) / 2); geo.scale(s, s, s);
+  geo.computeVertexNormals();
+  const img = mesh.material.map && mesh.material.map.image;
+  base = { geo: skinWeights(geo, skinSampler(img, mesh.material.map)), mat: mesh.material, img };
+  base.mats = {};
+  loading = false;
+}
+
+// Huesos (todos independientes): 0 torso, 1 cabeza, 2-4 brazo izq (brazo, antebrazo, mano), 5-7 brazo der, 8-10 pierna izq (muslo, pierna, pie), 11-13 pierna der
+const J = (name, sx = 0) => new THREE.Vector3(sx * (X[name] || 0), F[name] * HEIGHT, 0);
+function restJoints() {
+  const r = { torso: J("pelvis"), head: J("head") };
+  for (const [k, sx] of [["L", 1], ["R", -1]]) {
+    r["sh" + k] = J("shoulder", sx); r["el" + k] = J("elbow", sx); r["wr" + k] = J("wrist", sx); r["ha" + k] = J("hand", sx);
+    r["hi" + k] = J("hip", sx); r["kn" + k] = J("knee", sx); r["an" + k] = J("ankle", sx);
+  }
+  return r;
+}
+const REST = restJoints();
+const BONE_REST = [REST.torso, REST.head, REST.shL, REST.elL, REST.wrL, REST.shR, REST.elR, REST.wrR, REST.hiL, REST.knL, REST.anL, REST.hiR, REST.knR, REST.anR];
+
+// ¿El color de la textura en este punto es piel? (para separar antebrazos y manos del cuerpo)
+function skinSampler(img, tex) {
+  if (!img) return () => false;
+  const c = document.createElement("canvas"); c.width = img.width; c.height = img.height;
+  const g = c.getContext("2d"); g.drawImage(img, 0, 0); const d = g.getImageData(0, 0, c.width, c.height).data;
+  return (u, v) => {
+    const x = Math.min(c.width - 1, Math.max(0, Math.floor(u * c.width))), yy = tex && tex.flipY ? 1 - v : v, y = Math.min(c.height - 1, Math.max(0, Math.floor(yy * c.height)));
+    const i = (y * c.width + x) * 4, r = d[i], gg = d[i + 1], b = d[i + 2];
+    return r > 95 && r > gg && gg > b && r - b > 30;
+  };
+}
+// Pesos por zonas, con mezcla suave cerca de cada articulación
+function skinWeights(geo, isSkinUV) {
+  const uv = geo.attributes.uv;
+  const pos = geo.attributes.position, n = pos.count, idx = new Uint16Array(n * 4), wt = new Float32Array(n * 4), region = new Uint8Array(n);
+  const sm = (a, b, t) => Math.min(1, Math.max(0, (t - a) / (b - a))), B = 0.035;
+  for (let i = 0; i < n; i++) {
+    const x = pos.getX(i), f = pos.getY(i) / HEIGHT, ax = Math.abs(x), side = x >= 0 ? 0 : 1; // 0 = izquierda (+x)
+    let a, b, t; // hueso a con peso (1-t), hueso b con peso t
+    const armLimit = f > 0.7 ? 0.17 + (f - 0.7) * 0.2 : f > 0.56 ? 0.168 : 0.198; // a la altura de la cadera el cuerpo es más ancho
+    const skin = uv && f > 0.38 && f < 0.64 && ax > 0.11 && isSkinUV(uv.getX(i), uv.getY(i));
+    const isArm = f > 0.38 && f < F.shoulder + 0.03 && (ax > armLimit || skin);
+    if (f > F.neck + 0.01) { a = 0; b = 1; t = sm(F.neck - 0.01, F.neck + 0.04, f); }
+    else if (isArm) {
+      const o = 2 + side * 3;
+      if (f > F.elbow) { a = o + 1; b = o; t = sm(F.elbow - B, F.elbow + B, f); if (f > F.shoulder - 0.04) { a = o; b = 0; t = sm(F.shoulder - 0.04, F.shoulder + 0.03, f) * 0.6; } }
+      else if (f > F.wrist) { a = o + 2; b = o + 1; t = sm(F.wrist - B * 0.6, F.wrist + B * 0.6, f); }
+      else { a = o + 2; b = o + 2; t = 0; }
+    } else if (f < F.hip + 0.025) {
+      const o = 8 + side * 3;
+      if (f > F.knee) { a = o + 1; b = o; t = sm(F.knee - B, F.knee + B, f); if (f > F.hip - 0.02) { a = o; b = 0; t = sm(F.hip, F.hip + 0.025, f) * 0.35; } }
+      else if (f > F.ankle) { a = o + 2; b = o + 1; t = sm(F.ankle - 0.02, F.ankle + 0.03, f); }
+      else { a = o + 2; b = o + 2; t = 0; }
+    } else { a = 0; b = 0; t = 0; }
+    idx[i * 4] = a; idx[i * 4 + 1] = b; wt[i * 4] = 1 - t; wt[i * 4 + 1] = t;
+    region[i] = isArm ? 1 + side : 0;
+  }
+  // quitar triángulos que unen brazo con cuerpo por debajo del hombro (en reposo se tocan y al pedalear se estirarían)
+  if (geo.index) {
+    const ix = geo.index.array, keep = [];
+    for (let k = 0; k < ix.length; k += 3) {
+      const p0 = ix[k], p1 = ix[k + 1], p2 = ix[k + 2];
+      const mixed = region[p0] !== region[p1] || region[p1] !== region[p2];
+      const top = Math.max(pos.getY(p0), pos.getY(p1), pos.getY(p2)) / HEIGHT;
+      if (mixed && top < 0.72) continue;
+      keep.push(p0, p1, p2);
+    }
+    geo.setIndex(keep);
+  }
+  geo.setAttribute("skinIndex", new THREE.Uint16BufferAttribute(idx, 4));
+  geo.setAttribute("skinWeight", new THREE.Float32BufferAttribute(wt, 4));
+  return geo;
+}
+
+// Máscara (en la textura) de la parte de abajo del cuerpo: triángulos con los tres vértices debajo de la cadera
+let maskCache = null;
+function lowerBodyMask(w, h) {
+  if (maskCache && maskCache.w === w) return maskCache.d;
+  const c = document.createElement("canvas"); c.width = w; c.height = h; const g = c.getContext("2d"); g.fillStyle = "#000";
+  const geo = base.geo, pos = geo.attributes.position, uv = geo.attributes.uv, ix = geo.index ? geo.index.array : null, flip = base.mat.map && base.mat.map.flipY;
+  if (uv && ix) for (let k = 0; k < ix.length; k += 3) {
+    let low = true; for (let q = 0; q < 3; q++) if (pos.getY(ix[k + q]) / HEIGHT > F.hip - 0.01) { low = false; break; }
+    if (!low) continue;
+    g.beginPath();
+    for (let q = 0; q < 3; q++) { const u = uv.getX(ix[k + q]) * w, v = (flip ? 1 - uv.getY(ix[k + q]) : uv.getY(ix[k + q])) * h; q ? g.lineTo(u, v) : g.moveTo(u, v); }
+    g.closePath(); g.fill(); g.lineWidth = 2; g.stroke();
+  }
+  maskCache = { w, d: g.getImageData(0, 0, w, h).data }; return maskCache.d;
+}
+// Material por equipo (recolorea la textura: azul noche → color principal, naranja → color de acento)
+function kitMaterial(id) {
+  if (base.mats[id]) return base.mats[id];
+  const k = KITS.find((x) => x.id === id) || KITS[0];
+  if (!k.body || !base.img) return (base.mats[id] = base.mat);
+  const img = base.img, w = img.width, h = img.height, c = document.createElement("canvas"); c.width = w; c.height = h;
+  const g = c.getContext("2d"); g.drawImage(img, 0, 0); const d = g.getImageData(0, 0, w, h), p = d.data;
+  const legMask = lowerBodyMask(w, h);
+  for (let i = 0; i < p.length; i += 4) {
+    if (legMask[i + 3] > 0) continue; // piernas: no se tiñen
+    const r = p[i] / 255, gg = p[i + 1] / 255, b = p[i + 2] / 255, mx = Math.max(r, gg, b), mn = Math.min(r, gg, b), l = (mx + mn) / 2, s = mx === mn ? 0 : (mx - mn) / (1 - Math.abs(2 * l - 1));
+    let hue = 0; if (mx !== mn) { if (mx === r) hue = ((gg - b) / (mx - mn)) % 6; else if (mx === gg) hue = (b - r) / (mx - mn) + 2; else hue = (r - gg) / (mx - mn) + 4; hue *= 60; if (hue < 0) hue += 360; }
+    let tgt = null, lum = 0;
+    if (hue > 200 && hue < 240 && s > 0.12 && l > 0.095 && l < 0.32) { tgt = k.body; lum = l / 0.18; }   // azul noche del maillot (el culotte negro queda)
+    else if (hue > 8 && hue < 26 && s > 0.8 && p[i] - p[i + 1] > 95) { tgt = k.acc; lum = l / 0.63; }   // naranja de la manga (la piel no)
+    if (tgt) { const m = Math.min(1.25, Math.max(0.35, lum)); p[i] = Math.min(255, tgt[0] * m); p[i + 1] = Math.min(255, tgt[1] * m); p[i + 2] = Math.min(255, tgt[2] * m); }
+  }
+  g.putImageData(d, 0, 0);
+  const t = new THREE.CanvasTexture(c); t.flipY = base.mat.map.flipY; t.colorSpace = base.mat.map.colorSpace; t.anisotropy = 4;
+  const m = base.mat.clone(); m.map = t; return (base.mats[id] = m);
+}
+
+// ── Montar sobre cada ciclista del motor ──
+const st = new WeakMap(), V = () => new THREE.Vector3();
+const tmp = { a: V(), b: V(), d0: V(), d1: V(), q: new THREE.Quaternion(), m: new THREE.Matrix4(), one: new THREE.Vector3(1, 1, 1) };
+function ends(mesh, out0, out1) { // extremos de un tubo ubicado con rs(): posición = medio, eje Y = dirección, escala Y = largo
+  const up = new THREE.Vector3(0, 1, 0).applyQuaternion(mesh.quaternion).multiplyScalar(mesh.scale.y / 2);
+  out0.copy(mesh.position).sub(up); out1.copy(mesh.position).add(up);
+}
+function setup(root) {
+  const u = root.userData;
+  const bones = BONE_REST.map((p) => { const b = new THREE.Bone(); b.position.copy(p); return b; });
+  const sk = new THREE.SkinnedMesh(base.geo, kitMaterial(kitId)); sk.name = "rv-ciclista-pro"; sk.castShadow = true; sk.frustumCulled = false;
+  bones.forEach((b) => sk.add(b)); sk.updateMatrixWorld(true);
+  sk.bind(new THREE.Skeleton(bones));
+  bones.forEach((b) => (b.matrixAutoUpdate = false));
+  root.add(sk);
+  // partes del cuerpo del motor que se esconden (no la bici)
+  const body = [u.T, u.H, u.neck];
+  for (const L of u.legs) body.push(L.thS, L.thK, L.knee, L.c1, L.c2, L.sock, L.shoe);
+  for (const A of u.arms) body.push(A.sl, A.up, A.elb, A.fo, A.gv);
+  const s = { sk, bones, body, kit: kitId };
+  st.set(root, s); return s;
+}
+// hueso rígido que lleva el segmento de reposo A0→B0 al segmento actual A→B.
+// El hueso descansa en A0 (su inversa resta A0), así que su matriz es T(A)·R(q):  v' = q·(v − A0) + A
+function aim(bone, A0, B0, A, B) {
+  tmp.d0.subVectors(B0, A0).normalize(); tmp.d1.subVectors(B, A).normalize();
+  tmp.q.setFromUnitVectors(tmp.d0, tmp.d1);
+  bone.matrix.compose(A, tmp.q, tmp.one);
+}
+const P = { sh: V(), x: V(), el: V(), wr: V(), ha: V(), hi: V(), kn: V(), an: V(), y: V() };
+function pose(root, s) {
+  const u = root.userData, b = s.bones;
+  // torso: el grupo T del motor tiene la pelvis en su origen → misma matriz (el hueso descansa en la pelvis)
+  u.T.updateMatrix(); b[0].matrix.copy(u.T.matrix);
+  // cabeza: el grupo H tiene el centro de la cabeza en su origen
+  u.H.updateMatrix(); b[1].matrix.copy(u.H.matrix);
+  // brazos: A.sl va del hombro, A.fo del codo a la muñeca, A.gv de la muñeca a la mano
+  u.arms.forEach((A) => {
+    const o = A.sx > 0 ? 2 : 5, k = A.sx > 0 ? "L" : "R";
+    ends(A.sl, P.sh, P.x); ends(A.fo, P.el, P.wr); ends(A.gv, P.x, P.ha);
+    aim(b[o], REST["sh" + k], REST["el" + k], P.sh, P.el);
+    aim(b[o + 1], REST["el" + k], REST["wr" + k], P.el, P.wr);
+    aim(b[o + 2], REST["wr" + k], REST["ha" + k], P.wr, P.ha);
+  });
+  // piernas: muslo (cadera→rodilla), pierna (rodilla→tobillo), pie (zapatilla)
+  u.legs.forEach((L) => {
+    const o = L.sx > 0 ? 8 : 11, k = L.sx > 0 ? "L" : "R";
+    ends(L.thS, P.hi, P.x); P.kn.copy(L.knee.position); P.an.copy(L.shoe.position);
+    aim(b[o], REST["hi" + k], REST["kn" + k], P.hi, P.kn);
+    aim(b[o + 1], REST["kn" + k], REST["an" + k], P.kn, P.an);
+    L.shoe.updateMatrix(); b[o + 2].matrix.copy(L.shoe.matrix);
+  });
+  for (const x of b) x.matrixWorldNeedsUpdate = true;
+}
+function riders() {
+  const r = R(), out = []; if (!r || !r.scene) return out;
+  r.scene.traverse((o) => { if (o.userData && o.userData.T && o.userData.legs && o.userData.arms) out.push(o); });
+  return out;
+}
+function frame() {
+  requestAnimationFrame(frame);
+  if (!base) return;
+  try {
+    for (const root of riders()) {
+      let s = st.get(root); if (!s) { if (!enabled) continue; s = setup(root); }
+      s.sk.visible = enabled; for (const o of s.body) o.visible = !enabled;
+      if (s.kit !== kitId) { s.sk.material = kitMaterial(kitId); s.kit = kitId; }
+      if (enabled) pose(root, s);
+    }
+  } catch (e) { console.warn("[ciclista]", e); }
+}
+function addUI() {
+  if (document.getElementById("chkCiclistaPro")) return;
+  const anchor = document.getElementById("chkBiciPro") || document.getElementById("chkAds") || document.querySelector("#panel input[type=checkbox]");
+  const host = anchor ? anchor.closest("label") || anchor.parentElement : null; if (!host) return;
+  const lab = document.createElement("label"); lab.className = "rv-own"; lab.style.display = "block";
+  lab.innerHTML = `<input type="checkbox" id="chkCiclistaPro"${enabled ? " checked" : ""}> 🚴 <span id="lblCiclistaPro"></span>
+    <select id="selKitPro" style="margin-left:6px;background:#1a2230;color:inherit;border:1px solid #33415a;border-radius:6px;padding:2px 4px"></select>`;
+  host.parentElement.insertBefore(lab, host.nextSibling);
+  const upd = () => {
+    const l = document.getElementById("lblCiclistaPro"); if (l) l.textContent = LBL[lang()];
+    const sel = document.getElementById("selKitPro"); if (sel) { sel.title = LBLK[lang()]; sel.innerHTML = KITS.map((k) => `<option value="${k.id}"${k.id === kitId ? " selected" : ""}>${k[lang()]}</option>`).join(""); }
+  };
+  upd(); new MutationObserver(upd).observe(document.documentElement, { attributes: true, attributeFilter: ["lang"] });
+  document.getElementById("chkCiclistaPro").onchange = (e) => { enabled = e.target.checked; try { localStorage.setItem(LS, enabled ? "1" : "0"); } catch {} };
+  document.getElementById("selKitPro").onchange = (e) => { kitId = e.target.value; try { localStorage.setItem(LSK, kitId); } catch {} };
+}
+function start() {
+  requestAnimationFrame(frame);
+  setInterval(() => { try { addUI(); if (enabled && !base) load().catch((e) => console.warn("[ciclista]", e)); } catch (e) { console.warn("[ciclista]", e); } }, 1000);
+}
+window.__CIC = { get base() { return base; } };
+if (window.__R) start(); else addEventListener("rodillo-listo", start, { once: true });
