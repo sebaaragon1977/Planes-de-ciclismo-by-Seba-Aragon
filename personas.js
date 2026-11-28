@@ -1,7 +1,7 @@
 /* RutaViva — público 3D realista en largada y llegada.
    Cerca del ciclista, las figuras simples del público se reemplazan por personas 3D con esqueleto y animación:
-   Michelle (baila samba) y un maniquí (asiente, mueve la cabeza, espera) con la remera de cada uno.
-   Modelos: ejemplos de three.js (personajes de Mixamo). Se cargan solo si la opción está activa. */
+   un hincha hecho con Meshy (esqueleto Mixamo) que festeja con las dos manos, con la remera de un color distinto cada uno.
+   Modelo: personas/hincha.glb (Meshy, plan Starter). Se cargan solo si la opción está activa. */
 import * as THREE from "three";
 import { GLTFLoader } from "./lib/loaders/GLTFLoader.js";
 import * as SkeletonUtils from "./lib/utils/SkeletonUtils.js";
@@ -13,32 +13,45 @@ const LBL = { es: "Público 3D realista (más pesado)", en: "Realistic 3D crowd 
 const lang = () => (["es", "en", "pt"].includes(document.documentElement.lang) ? document.documentElement.lang : "es");
 const R = () => window.__R, S = () => window.__S;
 
-let models = null, loading = false;
+let model = null, loading = false;
+const COLORS = [0xff3b30, 0xff9500, 0xffcc00, 0x34c759, 0x00a2ff, 0x5856d6, 0xaf52de, 0xff2d55, 0xffffff, 0x1c1c1e, 0x0a84ff, 0x30d158]; // mismos colores que arcos.js
+let variants = []; // un material por color de remera
 async function load() {
-  if (models || loading) return; loading = true;
-  const L = new GLTFLoader();
-  const [mi, xb] = await Promise.all([L.loadAsync("personas/Michelle.glb"), L.loadAsync("personas/Xbot.glb")]);
-  const prep = (g) => { g.scene.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; } }); return g; };
-  models = { mi: prep(mi), xb: prep(xb) };
+  if (model || loading) return; loading = true;
+  const g = await new GLTFLoader().loadAsync("personas/hincha.glb");
+  let mesh = null; g.scene.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; mesh = mesh || o; } });
+  variants = shirtVariants(mesh.material);
+  model = g;
   loading = false;
 }
-const clip = (g, n) => g.animations.find((a) => a.name === n);
+// Textura con la remera blanca teñida de cada color (píxeles claros y sin color → color de la remera)
+function shirtVariants(mat) {
+  const img = mat.map && mat.map.image; if (!img) return [mat];
+  const w = img.width, h = img.height, c = document.createElement("canvas"); c.width = w; c.height = h;
+  const g = c.getContext("2d"); g.drawImage(img, 0, 0); const src = g.getImageData(0, 0, w, h);
+  return COLORS.map((hex) => {
+    const cr = (hex >> 16 & 255) / 255, cg = (hex >> 8 & 255) / 255, cb = (hex & 255) / 255;
+    const out = new ImageData(new Uint8ClampedArray(src.data), w, h), d = out.data;
+    for (let i = 0; i < d.length; i += 4) {
+      const r = d[i], gg = d[i + 1], b = d[i + 2], mx = Math.max(r, gg, b), mn = Math.min(r, gg, b);
+      if (mx > 140 && mx - mn < 28) { const l = (r + gg + b) / 3 / 235; d[i] = Math.min(255, cr * 255 * l); d[i + 1] = Math.min(255, cg * 255 * l); d[i + 2] = Math.min(255, cb * 255 * l); }
+    }
+    const cc = document.createElement("canvas"); cc.width = w; cc.height = h; cc.getContext("2d").putImageData(out, 0, 0);
+    const t = new THREE.CanvasTexture(cc); t.flipY = mat.map.flipY; t.colorSpace = mat.map.colorSpace; t.anisotropy = 4;
+    const m = mat.clone(); m.map = t; return m;
+  });
+}
+const clip = (g, n) => g.animations.find((a) => a.name.startsWith(n));
 
 // Cada persona del grupo: un clon con su propio mezclador de animación
-const pool = []; // { obj, mixer, kind, actions, P }
+const pool = []; // { obj, mixer, actions, P, meshes }
 function makeOne(i) {
-  const kind = i % 5 < 3 ? "mi" : "xb", g = models[kind];
-  const obj = SkeletonUtils.clone(g.scene); obj.visible = false;
-  const mixer = new THREE.AnimationMixer(obj), actions = {};
-  if (kind === "mi") {
-    actions.idle = mixer.clipAction(clip(g, "SambaDance")); actions.cheer = actions.idle;
-  } else {
-    actions.idle = mixer.clipAction(clip(g, "idle")); actions.cheer = mixer.clipAction(clip(g, i % 2 ? "agree" : "headShake"));
-    // remera de color: clonar el material del cuerpo
-    obj.traverse((o) => { if (o.isMesh && o.material && /Surface/i.test(o.name)) { o.material = o.material.clone(); o.userData.shirt = true; } });
-  }
-  actions.idle.play();
-  const e = { obj, mixer, kind, actions, P: null, mode: "idle" };
+  const obj = SkeletonUtils.clone(model.scene); obj.visible = false;
+  const mixer = new THREE.AnimationMixer(obj);
+  const cheer = mixer.clipAction(clip(model, "Cheer"));
+  cheer.play(); cheer.paused = true; cheer.time = 0; // quieto: primer cuadro (parado)
+  const meshes = []; obj.traverse((o) => { if (o.isMesh) meshes.push(o); });
+  const e = { obj, mixer, actions: { cheer }, P: null, mode: "idle", meshes };
   (R().world() || R().scene).add(obj); // mismo sistema de coordenadas que el público
   return e;
 }
@@ -55,16 +68,16 @@ function frame(now) {
     const w = r.world && r.world();
     if (w !== worldRef) { reset(); worldRef = w; if (w) for (const e of pool) w.add(e.obj); }
     if (!enabled || !A || !s.route || !w) { reset(); return; }
-    if (!models) { load().catch((e) => { console.warn("[personas]", e); enabled = false; }); return; }
+    if (!model) { load().catch((e) => { console.warn("[personas]", e); enabled = false; }); return; }
     if (!pool.length) for (let i = 0; i < POOL; i++) pool.push(makeOne(i));
     if (now - lastAssign > 600) { lastAssign = now; assign(A.crowds, s.d); }
     // las coordenadas del público son locales al mundo de la ruta
     for (const e of pool) {
       if (!e.P) continue;
-      const P = e.P, near = Math.abs(P.d - s.d) < 70, want = near && P.cheer ? "cheer" : "idle";
-      if (want !== e.mode) { const a = e.actions[want], b = e.actions[e.mode]; if (a !== b) { a.reset().play(); b.crossFadeTo(a, 0.4, false); } e.mode = want; }
-      e.actions.idle.timeScale = e.kind === "mi" ? (near ? 1 : 0.35) : 1;
-      e.obj.position.set(P.x, P.y, P.z); e.obj.rotation.y = P.yaw; e.obj.scale.setScalar(P.s);
+      const P = e.P, near = Math.abs(P.d - s.d) < 70, a = e.actions.cheer;
+      if (near && P.cheer) { if (a.paused) { a.paused = false; a.timeScale = 0.85 + (P.ph % 1) * 0.3; } }
+      else if (!a.paused) { a.paused = true; a.time = 0; }
+      e.obj.position.set(P.x, P.y, P.z); e.obj.rotation.y = P.yaw + (a.paused ? 0.15 * Math.sin(now / 1600 + P.ph) : 0); e.obj.scale.setScalar(P.s);
       e.mixer.update(dt);
     }
   } catch (err) { console.warn("[personas]", err); }
@@ -80,8 +93,8 @@ function assign(crowds, d) {
     if (used.has(P)) continue;
     const e = pool.find((x) => !x.P); if (!e) break;
     e.P = P; P.real = true; e.obj.visible = true;
-    if (e.kind === "xb") e.obj.traverse((o) => { if (o.userData.shirt) o.material.color.setHex(P.shirt).lerp(new THREE.Color(0xd8d8d8), 0.6); });
-    e.actions.idle.time = Math.random() * e.actions.idle.getClip().duration;
+    const k = COLORS.indexOf(P.shirt), m = variants[(k >= 0 ? k : Math.floor(P.ph * 7)) % variants.length];
+    for (const me of e.meshes) me.material = m;
   }
 }
 
