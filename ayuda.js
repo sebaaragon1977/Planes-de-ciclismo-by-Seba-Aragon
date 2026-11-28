@@ -4,7 +4,6 @@
    (tabla feedback, app = "rutaviva-chat"). */
 (() => {
   const lang = () => { const l = document.documentElement.lang || (navigator.language || "es").slice(0, 2); return ["es", "en", "pt"].includes(l) ? l : "es"; };
-  const CONTACT = "@dr._sebastian_aragon";
 
   // ---------- Base de respuestas ----------
   // k = palabras clave (sin tildes, minúsculas); a = respuesta por idioma
@@ -74,27 +73,27 @@
            en: "Sign up with your email and confirm via the email we send (check spam/promotions if you can't find it). If you forgot your password, use \"Forgot your password?\" on the sign-in screen.",
            pt: "Cadastre-se com seu e-mail e confirme pelo link enviado (veja no spam). Se esqueceu a senha, use \"Esqueceu a senha?\" na tela de entrada." } },
     { k: ["datos", "privacidad", "borrar", "eliminar cuenta", "privacy", "delete", "data", "dados", "excluir"],
-      a: { es: `RutaViva guarda solo tu mail, país, ciudad, idioma y datos de uso para estadísticas; no se venden ni se comparten. Para borrar tu cuenta escribí a ${CONTACT} en Instagram.`,
-           en: `RutaViva stores only your email, country, city, language and usage data for statistics; nothing is sold or shared. To delete your account, message ${CONTACT} on Instagram.`,
-           pt: `O RutaViva guarda só seu e-mail, país, cidade, idioma e dados de uso para estatísticas; nada é vendido. Para excluir a conta, escreva para ${CONTACT} no Instagram.` } },
+      a: { es: `RutaViva guarda solo tu mail, país, ciudad, idioma y datos de uso para estadísticas; no se venden ni se comparten. Para borrar tu cuenta, dejá el pedido acá en el chat (con la sesión iniciada) y se borra.`,
+           en: `RutaViva stores only your email, country, city, language and usage data for statistics; nothing is sold or shared. To delete your account, leave the request here in the chat (while signed in) and it will be deleted.`,
+           pt: `O RutaViva guarda só seu e-mail, país, cidade, idioma e dados de uso para estatísticas; nada é vendido. Para excluir a conta, deixe o pedido aqui no chat (com a sessão iniciada).` } },
     { k: ["sin rodillo", "sin smart", "rodillo normal", "no tengo rodillo", "without trainer", "dumb trainer", "no trainer", "sem rolo"],
       a: { es: "Podés probar la app sin rodillo con el botón \"Demo\". Con un rodillo común (no smart) y un medidor de potencia Bluetooth ves tus datos, pero la resistencia no cambia sola.",
            en: "You can try the app without a trainer using the \"Demo\" button. With a basic (non-smart) trainer and a Bluetooth power meter you'll see your data, but resistance won't change.",
            pt: "Dá para testar sem rolo com o botão \"Demo\". Com rolo comum e medidor de potência Bluetooth você vê seus dados, mas a resistência não muda." } },
     { k: ["contacto", "quien", "creador", "hablar", "soporte", "contact", "who made", "support", "contato"],
-      a: { es: `RutaViva la creó Seba Aragón, ciclista argentino. Podés escribirle a ${CONTACT} en Instagram o dejar tu pregunta acá y te responde.`,
-           en: `RutaViva was created by Seba Aragón, an Argentine cyclist. Message ${CONTACT} on Instagram or leave your question here and he'll reply.`,
-           pt: `O RutaViva foi criado por Seba Aragón, ciclista argentino. Escreva para ${CONTACT} no Instagram ou deixe sua pergunta aqui.` } },
+      a: { es: `RutaViva la creó Seba Aragón, ciclista argentino. Dejá tu pregunta o sugerencia acá en el chat (con la sesión iniciada) y te responde por mail.`,
+           en: `RutaViva was created by Seba Aragón, an Argentine cyclist. Leave your question or suggestion here in the chat (while signed in) and he'll reply by email.`,
+           pt: `O RutaViva foi criado por Seba Aragón, ciclista argentino. Deixe sua pergunta aqui no chat (com a sessão iniciada) e ele responde por e-mail.` } },
   ];
   const TX = {
     es: { btn: "¿Dudas?", title: "Ayuda de RutaViva", hi: "¡Hola! 👋 Soy el asistente de RutaViva. Preguntame lo que quieras sobre la app: rodillos compatibles, cómo cargar una ruta, el clima, entrenamientos…", ph: "Escribí tu pregunta…", send: "Enviar",
-          miss: "No tengo esa respuesta todavía 🤔. Le pasé tu pregunta a Seba, el creador, y te va a contestar por mail. Mientras tanto, ¿te ayudo con algo más?", missAnon: `No tengo esa respuesta todavía 🤔. Si iniciás sesión, le paso tu pregunta a Seba y te contesta por mail; si no, escribile a ${CONTACT} en Instagram.`,
+          miss: "No tengo esa respuesta todavía 🤔. Le pasé tu pregunta a Seba, el creador, y te va a contestar por mail. Mientras tanto, ¿te ayudo con algo más?", missAnon: `No tengo esa respuesta todavía 🤔. Iniciá sesión y volvé a preguntarme: le paso tu pregunta a Seba y te contesta por mail.`,
           chips: ["¿Es gratis?", "¿Mi rodillo es compatible?", "No me conecta el rodillo", "¿Cómo cargo mi GPX?", "¿Funciona en el celular?"] },
     en: { btn: "Questions?", title: "RutaViva help", hi: "Hi! 👋 I'm the RutaViva assistant. Ask me anything about the app: compatible trainers, loading a route, weather, workouts…", ph: "Type your question…", send: "Send",
-          miss: "I don't have that answer yet 🤔. I've passed your question to Seba, the creator, and he'll reply by email. Anything else I can help with?", missAnon: `I don't have that answer yet 🤔. Sign in and I'll pass your question to Seba, or message ${CONTACT} on Instagram.`,
+          miss: "I don't have that answer yet 🤔. I've passed your question to Seba, the creator, and he'll reply by email. Anything else I can help with?", missAnon: `I don't have that answer yet 🤔. Sign in and ask me again: I'll pass your question to Seba and he'll reply by email.`,
           chips: ["Is it free?", "Is my trainer compatible?", "My trainer won't connect", "How do I load my GPX?", "Does it work on a phone?"] },
     pt: { btn: "Dúvidas?", title: "Ajuda do RutaViva", hi: "Olá! 👋 Sou o assistente do RutaViva. Pergunte o que quiser sobre o app: rolos compatíveis, carregar uma rota, clima, treinos…", ph: "Escreva sua pergunta…", send: "Enviar",
-          miss: "Ainda não tenho essa resposta 🤔. Passei sua pergunta para o Seba, o criador, e ele responde por e-mail. Posso ajudar com algo mais?", missAnon: `Ainda não tenho essa resposta 🤔. Entre na sua conta e eu passo a pergunta para o Seba, ou escreva para ${CONTACT} no Instagram.`,
+          miss: "Ainda não tenho essa resposta 🤔. Passei sua pergunta para o Seba, o criador, e ele responde por e-mail. Posso ajudar com algo mais?", missAnon: `Ainda não tenho essa resposta 🤔. Entre na sua conta e pergunte de novo: eu passo a pergunta para o Seba e ele responde por e-mail.`,
           chips: ["É grátis?", "Meu rolo é compatível?", "O rolo não conecta", "Como carrego meu GPX?", "Funciona no celular?"] },
   };
 
