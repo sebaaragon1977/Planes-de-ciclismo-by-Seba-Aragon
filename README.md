@@ -73,3 +73,8 @@ Se usan solo cerca del ciclista, con el interruptor "Árboles realistas".
 ## Equipaciones inspiradas en el pelotón europeo
 
 En el selector del ciclista hay 9 colores "Pro" inspirados en equipos europeos (solo colores, sin nombres ni logos).
+
+
+## Chat de ayuda
+
+`ayuda.js` agrega el botón "💬 ¿Dudas?" con un chat que responde al instante las preguntas frecuentes (en español, inglés y portugués, según el idioma de la pregunta). Si no sabe la respuesta y el usuario inició sesión, guarda la pregunta en `feedback` con `app = 'rutaviva-chat'` para que Seba la conteste por mail.
