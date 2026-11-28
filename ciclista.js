@@ -15,6 +15,16 @@ const KITS = [
   { id: "verde", es: "Verde y amarillo", en: "Green and yellow", pt: "Verde e amarelo", body: [18, 120, 64], acc: [250, 205, 20] },
   { id: "amarillo", es: "Amarillo de líder", en: "Leader's yellow", pt: "Amarelo de líder", body: [245, 200, 20], acc: [25, 25, 25] },
   { id: "blanco", es: "Blanco y negro", en: "White and black", pt: "Branco e preto", body: [232, 232, 232], acc: [25, 25, 25] },
+  // Inspirados en equipos del pelotón europeo (solo colores, sin nombres ni logos)
+  { id: "eu_holanda", es: "Pro · amarillo y negro (holandés)", en: "Pro · yellow and black (Dutch)", pt: "Pro · amarelo e preto (holandês)", body: [250, 212, 0], acc: [22, 22, 22] },
+  { id: "eu_emiratos", es: "Pro · blanco y rojo (emiratí)", en: "Pro · white and red (Emirati)", pt: "Pro · branco e vermelho (emiradense)", body: [240, 240, 240], acc: [200, 22, 40] },
+  { id: "eu_britanico", es: "Pro · azul marino y rojo (británico)", en: "Pro · navy and red (British)", pt: "Pro · azul-marinho e vermelho (britânico)", body: [20, 32, 70], acc: [205, 30, 45] },
+  { id: "eu_belga", es: "Pro · azul y blanco (belga)", en: "Pro · blue and white (Belgian)", pt: "Pro · azul e branco (belga)", body: [10, 70, 165], acc: [245, 245, 245] },
+  { id: "eu_rosa", es: "Pro · rosa y azul marino (americano)", en: "Pro · pink and navy (American)", pt: "Pro · rosa e azul-marinho (americano)", body: [236, 70, 145], acc: [22, 32, 72] },
+  { id: "eu_turquesa", es: "Pro · turquesa y amarillo (kazajo)", en: "Pro · turquoise and yellow (Kazakh)", pt: "Pro · turquesa e amarelo (cazaque)", body: [0, 168, 205], acc: [250, 210, 0] },
+  { id: "eu_espana", es: "Pro · azul y verde lima (español)", en: "Pro · blue and lime (Spanish)", pt: "Pro · azul e verde-limão (espanhol)", body: [0, 48, 125], acc: [175, 215, 30] },
+  { id: "eu_bahrein", es: "Pro · rojo y dorado (bahreiní)", en: "Pro · red and gold (Bahraini)", pt: "Pro · vermelho e dourado (barenita)", body: [190, 20, 35], acc: [212, 172, 70] },
+  { id: "eu_aleman", es: "Pro · azul oscuro y rojo toro (alemán)", en: "Pro · dark blue and bull red (German)", pt: "Pro · azul-escuro e vermelho (alemão)", body: [18, 38, 90], acc: [225, 25, 50] },
 ];
 const LBL = { es: "Mi ciclista realista", en: "My realistic rider", pt: "Meu ciclista realista" };
 const LBLK = { es: "Equipo", en: "Kit", pt: "Uniforme" };

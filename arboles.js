@@ -56,6 +56,7 @@
 
   // ───────────────────────── Árboles de la ruta ─────────────────────────
   // Cada árbol: dónde está su base, su altura, qué tipo es y cómo esconder/mostrar su versión liviana.
+  let zoneLib = null; // especies de la región (arboles-zonas.js)
   let world = null, trees = [], groups = [], scanned = new Set(), near = new Set(), lastUpdate = 0;
   const PINES = ["pino", "pino_chico"], LEAFY = ["roble", "fresno", "alamo", "arbusto"];
   function scan() {
@@ -84,7 +85,9 @@
         v.set(0, base, 0).applyMatrix4(orig);
         const h = (top - base) * sc.y;
         const seed = Math.abs(Math.sin(v.x * 12.9898 + v.z * 78.233) * 43758.5453) % 1;
-        const hw = h * ws, kind = pine ? PINES[hw < 6 || seed > 0.65 ? 1 : 0] : (hw < 3 ? "arbusto" : LEAFY[Math.floor(seed * 3)]);
+        const hw = h * ws;
+        let kind = pine ? PINES[hw < 6 || seed > 0.65 ? 1 : 0] : (hw < 3 ? "arbusto" : LEAFY[Math.floor(seed * 3)]);
+        if (zoneLib && zoneLib.ids.length) { const zk = window.__ARZ.pick(zoneLib, seed, hw, pine); if (zk && lib[zk]) kind = zk; } // especies de la zona
         trees.push({ f, j, trunk, ti, orig, torig, x: v.x, y: v.y, z: v.z, h, hw, kind, yaw: seed * Math.PI * 2, src });
       }
     }
@@ -162,12 +165,17 @@
       if (w !== world) { reset(); world = w; }
       if (!enabled || !w || !s.route || s.loading) return;
       if (!lib) { load().catch((e) => console.warn("[arboles]", e)); return; }
+      if (window.__ARZ) {
+        const zr = window.__ARZ.get(s);
+        if (zr === "loading") return;
+        if ((zr || null) !== zoneLib) { reset(); zoneLib = zr || null; if (zoneLib) Object.assign(lib, zoneLib.lib); }
+      }
       scan();
       const now = performance.now();
       if (now - lastUpdate > 400) { lastUpdate = now; update(); }
     } catch (e) { console.warn("[arboles]", e); }
   }
-  function start() { setInterval(tick, 200); addEventListener("rv-suelo", () => { try { reset(); } catch (e) { console.warn("[arboles] suelo", e); } }); }
-  window.__AR = { get trees() { return trees; }, get near() { return near; }, load };
+  function start() { setInterval(tick, 200); addEventListener("rv-suelo", () => { try { reset(); } catch (e) { console.warn("[arboles] suelo", e); } }); addEventListener("rv-arz", () => { try { reset(); zoneLib = null; } catch {} }); }
+  window.__AR = { get trees() { return trees; }, get near() { return near; }, get zone() { return zoneLib && zoneLib.zone; }, load };
   if (window.__R) start(); else addEventListener("rodillo-listo", start, { once: true });
 })();

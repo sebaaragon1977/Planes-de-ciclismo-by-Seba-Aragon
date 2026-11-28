@@ -56,3 +56,20 @@ Cada mejora publicada se anota en `novedades.json` (fecha + lista en español e 
 - **Bici de ruta pro** (bici.js): cuadro, manubrio y componentes de un modelo hecho con Meshy (`personas/bici.glb`); las ruedas, bielas y pedales siguen siendo los animados del motor. Casilla "Bici de ruta pro".
 - **Suelo** (suelo.js): lee la malla real del terreno y apoya árboles, público y vallas; se reacomoda cuando cambia el relieve (evento `rv-suelo`).
 - **Ciclista realista** (ciclista.js): modelo hecho con Meshy desde tres vistas (`personas/ciclista.glb`). Sin esqueleto de origen: se le arman 14 huesos por código, pesos por zonas (con la textura para separar brazos), y copia la pose del ciclista del motor. 6 equipos de colores (recoloreo de la textura). Casilla "Mi ciclista realista".
+
+
+## Árboles de cada región
+
+`arboles-zonas.js` elige especies según dónde queda la ruta (modelos hechos con Meshy, en `arboles/zonas/`):
+
+- **Patagonia y Andes**: ciprés y araucaria.
+- **Alpes, Pirineos y montaña europea**: ciprés entre los pinos de siempre.
+- **Tucumán, Salta y Jujuy**: tipa, palo borracho y lapacho rosado.
+- **Córdoba, San Luis, Cuyo y La Rioja**: árboles de monte y espinillo amarillo.
+- En el resto (pampa húmeda, Europa baja) quedan los árboles realistas de siempre.
+
+Se usan solo cerca del ciclista, con el interruptor "Árboles realistas".
+
+## Equipaciones inspiradas en el pelotón europeo
+
+En el selector del ciclista hay 9 colores "Pro" inspirados en equipos europeos (solo colores, sin nombres ni logos).
