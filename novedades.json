@@ -1,5 +1,14 @@
 [
   {
+    "fecha": "2026-11-29",
+    "es": [
+      "💻 Si entrás desde el celular, la app te avisa que para pedalear conviene la compu (PC o Mac) o una tablet con el rodillo, y te deja mandarte el link por mail para abrirlo ahí."
+    ],
+    "en": [
+      "💻 If you open RutaViva on a phone, it now reminds you that riding works best on a computer (PC or Mac) or a tablet with your trainer, and lets you email yourself the link to open it there."
+    ]
+  },
+  {
     "fecha": "2026-11-28",
     "es": [
       "📅 Agenda de encuentros: las próximas 2 semanas día por día, con la hora en tu zona y en UTC. Proponé ruta, día y hora para pedalear juntos; los demás se suman y a todos les llega un aviso por mail.",
