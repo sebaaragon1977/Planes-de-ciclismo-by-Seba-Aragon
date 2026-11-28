@@ -53,3 +53,5 @@ Hecha por Sebastián Aragón.
 
 ## Mail diario de novedades
 Cada mejora publicada se anota en `novedades.json` (fecha + lista en español e inglés). Todos los días a las 20:00 de Argentina (23:00 UTC) un `pg_cron` llama a la función `novedades-diarias`, que manda un único mail bilingüe con lo nuevo desde el último envío a todos los suscriptores confirmados. Si no hay novedades, no manda nada. La función solo acepta la clave `x-cron-key` guardada en `privado.config`; con `?prueba=mail` envía solo a ese mail sin marcar nada como enviado.
+- **Bici de ruta pro** (bici.js): cuadro, manubrio y componentes de un modelo hecho con Meshy (`personas/bici.glb`); las ruedas, bielas y pedales siguen siendo los animados del motor. Casilla "Bici de ruta pro".
+- **Suelo** (suelo.js): lee la malla real del terreno y apoya árboles, público y vallas; se reacomoda cuando cambia el relieve (evento `rv-suelo`).
