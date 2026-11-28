@@ -167,7 +167,7 @@
       if (now - lastUpdate > 400) { lastUpdate = now; update(); }
     } catch (e) { console.warn("[arboles]", e); }
   }
-  function start() { setInterval(tick, 200); }
+  function start() { setInterval(tick, 200); addEventListener("rv-suelo", () => { try { reset(); } catch (e) { console.warn("[arboles] suelo", e); } }); }
   window.__AR = { get trees() { return trees; }, get near() { return near; }, load };
   if (window.__R) start(); else addEventListener("rodillo-listo", start, { once: true });
 })();

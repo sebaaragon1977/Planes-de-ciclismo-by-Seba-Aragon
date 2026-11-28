@@ -134,7 +134,22 @@
     let u = b.x - a.x, w = b.z - a.z; const L = Math.hypot(u, w) || 1; u /= L; w /= L;
     return { p: r.Me(d), u, w };
   }
-  const groundAt = (x, z, fallback) => { const s = S(); try { const h = s.heightFn ? s.heightFn(x, z) : NaN; return isFinite(h) ? h : fallback; } catch { return fallback; } };
+  // altura del terreno que se ve (suelo.js); si todavía no está, la del modelo del mundo
+  const groundAt = (x, z, fallback) => {
+    try { const g = window.__SUELO && window.__SUELO.at(x, z); if (isFinite(g)) return g; } catch { /* */ }
+    const s = S(); try { const h = s.heightFn ? s.heightFn(x, z) : NaN; return isFinite(h) ? h : fallback; } catch { return fallback; }
+  };
+  // Cuando cambia el terreno (llega el satelital, se rebaja bajo la ruta) se vuelven a apoyar público y vallas
+  addEventListener("rv-suelo", () => {
+    try {
+      const T = R().T, m4 = new T.Matrix4(), v = new T.Vector3(), one = new T.Vector3(1, 1, 1);
+      for (const c of crowds) {
+        const cr = c.userData.crowd; if (cr) for (const P of cr.people) P.y = groundAt(P.x, P.z, P.y);
+        const fz = c.userData.fences; if (fz) { fz.list.forEach((f, i) => { v.set(f.x, groundAt(f.x, f.z, f.y) - 0.02, f.z); m4.compose(v, f.q, one); fz.mesh.setMatrixAt(i, m4); }); fz.mesh.instanceMatrix.needsUpdate = true; }
+        if (cr) poseCrowd(cr, performance.now() / 1000, (S() || {}).d || 0);
+      }
+    } catch (e) { console.warn("[arcos] suelo", e); }
+  });
 
   async function buildArch(kind, d, combined) {
     await cfgReady;
@@ -210,17 +225,17 @@
       const fGeo = new T.BoxGeometry(2.3, 1.0, 0.05); fGeo.translate(0, 0.55, 0);
       const fences = new T.InstancedMesh(fGeo, mat({ map: fenceTex(cfg.vallas) }, { roughness: 0.55 }), nPan);
       const m4 = new T.Matrix4(), q = new T.Quaternion(), up = new T.Vector3(0, 1, 0), v = new T.Vector3(), one = new T.Vector3(1, 1, 1);
-      let k = 0;
+      let k = 0; const fenceList = [];
       for (let dd = dA + panel / 2; dd < dB && k < nPan; dd += panel) {
         const { p, u, w } = dirAt(dd);
         for (const side of [-1, 1]) {
           if (Math.abs(dd - d) < 2.2) continue; // hueco bajo el arco
           const off = (half + 0.9) * side, x = p.x - w * off, z = p.z + u * off;
           v.set(x, groundAt(x, z, p.y) - 0.02, z); q.setFromAxisAngle(up, Math.atan2(u, w) + Math.PI / 2 * (side > 0 ? 1 : -1));
-          m4.compose(v, q, one); fences.setMatrixAt(k++, m4);
+          m4.compose(v, q, one); fences.setMatrixAt(k++, m4); fenceList.push({ x, z, y: p.y, q: q.clone() });
         }
       }
-      fences.count = k; fences.castShadow = true; grp.add(fences);
+      fences.count = k; fences.castShadow = true; grp.add(fences); grp.userData.fences = { mesh: fences, list: fenceList };
     }
     // público
     const people = [];
