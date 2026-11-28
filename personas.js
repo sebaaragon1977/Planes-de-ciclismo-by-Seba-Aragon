@@ -7,7 +7,7 @@ import { GLTFLoader } from "./lib/loaders/GLTFLoader.js";
 import * as SkeletonUtils from "./lib/utils/SkeletonUtils.js";
 
 const LS = "rv_personas_hd";
-const POOL = 28, RANGE = 110;
+const POOL = 48, RANGE = 110;
 let enabled = (() => { try { const v = localStorage.getItem(LS); if (v !== null) return v === "1"; } catch {} return !/Mobi|Android/i.test(navigator.userAgent); })();
 const LBL = { es: "Público 3D realista (más pesado)", en: "Realistic 3D crowd (heavier)", pt: "Público 3D realista (mais pesado)" };
 const lang = () => (["es", "en", "pt"].includes(document.documentElement.lang) ? document.documentElement.lang : "es");
