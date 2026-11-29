@@ -136,9 +136,25 @@ function build(w, rt, entry) {
   const pos = road.geometry.attributes.position, hf = S().heightFn;
   st.origY = Float32Array.from({ length: pos.count }, (_, i) => pos.getY(i));
   const list = (entry.vados || []).filter((v) => v.d > 0 && v.d < rt.total);
-  const grounds = []; w.traverse((o) => { if (o.isMesh && o.geometry && (o.name === "rv-corredor" || (o.geometry.type === "PlaneGeometry" && o.geometry.parameters && o.geometry.parameters.widthSegments > 10))) grounds.push(o); });
-  const rc = new THREE.Raycaster(), DOWN = new THREE.Vector3(0, -1, 0), O = new THREE.Vector3();
-  const groundAt = (x, z, fb) => { O.set(x, fb + 400, z); rc.set(O, DOWN); const h = rc.intersectObjects(grounds, false); return h.length ? h[0].point.y : fb; };
+  // altura del terreno dibujado (grilla del relieve, interpolada como la dibuja la GPU); sin raycast: es instantáneo
+  let terr = null; w.traverse((o) => { if (o.isMesh && o.geometry && o.geometry.type === "PlaneGeometry" && o.geometry.parameters && o.geometry.parameters.widthSegments > 10 && (!terr || o.geometry.parameters.widthSegments > terr.geometry.parameters.widthSegments)) terr = o; });
+  const G = terr ? (() => {
+    const p = terr.geometry.parameters, nx = p.widthSegments + 1, ny = p.heightSegments + 1, pos = terr.geometry.attributes.position; terr.updateMatrixWorld(true);
+    const v = new THREE.Vector3(), at3 = (i) => v.fromBufferAttribute(pos, i).applyMatrix4(terr.matrixWorld).clone();
+    const o0 = at3(0), a = at3(1).sub(o0), b = at3(nx).sub(o0);
+    return { nx, ny, pos, mw: terr.matrixWorld, o0, a, b, det: a.x * b.z - a.z * b.x };
+  })() : null;
+  const corW = window.__COR && window.__COR.info ? window.__COR.info.W * 0.5 : 0;
+  const groundAt = (x, z, fb) => {
+    if (!G) return fb;
+    if (corW && window.__COR.at && !isNaN(window.__COR.at(x, z))) return window.__COR.at(x, z);
+    const dx = x - G.o0.x, dz = z - G.o0.z; let fx = (dx * G.b.z - dz * G.b.x) / G.det, fy = (G.a.x * dz - G.a.z * dx) / G.det;
+    if (fx < 0 || fy < 0 || fx > G.nx - 1.001 || fy > G.ny - 1.001) return fb;
+    const ix = Math.floor(fx), iy = Math.floor(fy), u = fx - ix, t = fy - iy, I = (i, j) => j * G.nx + i;
+    const Y = (k) => G.pos.getY(k) * G.mw.elements[5] + G.mw.elements[13] + G.pos.getZ(k) * G.mw.elements[9] + G.pos.getX(k) * G.mw.elements[1];
+    const A = Y(I(ix, iy)), B = Y(I(ix, iy + 1)), C = Y(I(ix + 1, iy + 1)), D = Y(I(ix + 1, iy));
+    return u + t <= 1 ? A + (D - A) * u + (B - A) * t : C + (B - C) * (1 - u) + (D - C) * (1 - t);
+  };
   const waterMat = new THREE.MeshStandardMaterial({ color: 0x3d5a52, roughness: 0.06, metalness: 0.1, transparent: true, opacity: 0.72, normalMap: T.wn, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -6 });
   waterMat.normalScale.set(0.7, 0.7);
   for (const v of list) {
