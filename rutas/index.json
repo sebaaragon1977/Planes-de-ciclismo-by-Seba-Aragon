@@ -192,10 +192,61 @@
   "id": "rio-pinto",
   "nombre": "Desafío Río Pinto — sierras de La Cumbre (aprox.)",
   "pais": "Argentina",
-  "tipo": "Gran Fondo",
+  "tipo": "MTB / Gravel",
   "km": 20.2,
   "archivo": "rutas/rio-pinto.gpx",
-  "aprox": true
+  "aprox": true,
+  "superficie": "tierra",
+  "vados": [
+   {
+    "d": 741,
+    "name": "Río San Jerónimo",
+    "type": "river",
+    "ang": -2.933
+   },
+   {
+    "d": 1190,
+    "name": "Arroyo La Aguadita",
+    "type": "stream",
+    "ang": 3.031
+   },
+   {
+    "d": 2510,
+    "name": "Arroyo Jaime",
+    "type": "stream",
+    "ang": 3.142
+   },
+   {
+    "d": 3082,
+    "name": "Arroyo Cruz Chica",
+    "type": "stream",
+    "ang": -2.816
+   },
+   {
+    "d": 16942,
+    "name": "Arroyo Cruz Chica",
+    "type": "stream",
+    "ang": -2.816
+   },
+   {
+    "d": 17513,
+    "name": "Arroyo Jaime",
+    "type": "stream",
+    "ang": 3.142
+   },
+   {
+    "d": 18834,
+    "name": "Arroyo La Aguadita",
+    "type": "stream",
+    "ang": 3.031
+   },
+   {
+    "d": 19283,
+    "name": "Río San Jerónimo",
+    "type": "river",
+    "ang": -2.933
+   }
+  ]
  },
  {
   "id": "gf-buenos-aires",
