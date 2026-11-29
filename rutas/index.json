@@ -346,5 +346,14 @@
   "km": 33.2,
   "archivo": "rutas/tandil-sierras.gpx",
   "aprox": true
+ },
+ {
+  "id": "yerba-buena-san-javier",
+  "nombre": "Yerba Buena – San Javier (Tucumán)",
+  "pais": "Argentina",
+  "tipo": "Puerto",
+  "km": 14.9,
+  "archivo": "rutas/yerba-buena-san-javier.gpx",
+  "aprox": false
  }
 ]
