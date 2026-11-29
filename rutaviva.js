@@ -7,7 +7,7 @@
   const SUPA_URL = "https://aaabcjynoimkhrisyyhd.supabase.co";
   const SUPA_KEY = "sb_publishable_mDbzIy0nQiAptrw2qBaV5g_8mwpMv6q"; // clave pública: segura con RLS
   const APP = "rutaviva";
-  const CONTACT = "@aragongs";
+  const CONTACT = "@rutaviva3d_smartroller_app";
   const $ = (id) => document.getElementById(id);
   const ls = {
     get(k, d = null) { try { const v = localStorage.getItem(k); return v === null ? d : v; } catch { return d; } },

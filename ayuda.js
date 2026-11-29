@@ -81,19 +81,19 @@
            en: "You can try the app without a trainer using the \"Demo\" button. With a basic (non-smart) trainer and a Bluetooth power meter you'll see your data, but resistance won't change.",
            pt: "Dá para testar sem rolo com o botão \"Demo\". Com rolo comum e medidor de potência Bluetooth você vê seus dados, mas a resistência não muda." } },
     { k: ["contacto", "quien", "creador", "hablar", "soporte", "contact", "who made", "support", "contato"],
-      a: { es: `RutaViva la creó Seba Aragón, ciclista argentino. Dejá tu pregunta o sugerencia acá en el chat (con la sesión iniciada) y te responde por mail, o escribile a @aragongs en Instagram.`,
-           en: `RutaViva was created by Seba Aragón, an Argentine cyclist. Leave your question or suggestion here in the chat (while signed in) and he'll reply by email, or message @aragongs on Instagram.`,
-           pt: `O RutaViva foi criado por Seba Aragón, ciclista argentino. Deixe sua pergunta aqui no chat (com a sessão iniciada) e ele responde por e-mail, ou escreva para @aragongs no Instagram.` } },
+      a: { es: `RutaViva la creó Seba Aragón, ciclista argentino. Dejá tu pregunta o sugerencia acá en el chat (con la sesión iniciada) y te responde por mail, o escribile a @rutaviva3d_smartroller_app en Instagram.`,
+           en: `RutaViva was created by Seba Aragón, an Argentine cyclist. Leave your question or suggestion here in the chat (while signed in) and he'll reply by email, or message @rutaviva3d_smartroller_app on Instagram.`,
+           pt: `O RutaViva foi criado por Seba Aragón, ciclista argentino. Deixe sua pergunta aqui no chat (com a sessão iniciada) e ele responde por e-mail, ou escreva para @rutaviva3d_smartroller_app no Instagram.` } },
   ];
   const TX = {
     es: { btn: "¿Dudas?", title: "Ayuda de RutaViva", hi: "¡Hola! 👋 Soy el asistente de RutaViva. Preguntame lo que quieras sobre la app: rodillos compatibles, cómo cargar una ruta, el clima, entrenamientos…", ph: "Escribí tu pregunta…", send: "Enviar",
-          miss: "No tengo esa respuesta todavía 🤔. Le pasé tu pregunta a Seba, el creador, y te va a contestar por mail. Mientras tanto, ¿te ayudo con algo más?", missAnon: `No tengo esa respuesta todavía 🤔. Iniciá sesión y volvé a preguntarme (le paso tu pregunta a Seba y te contesta por mail), o escribile a @aragongs en Instagram.`,
+          miss: "No tengo esa respuesta todavía 🤔. Le pasé tu pregunta a Seba, el creador, y te va a contestar por mail. Mientras tanto, ¿te ayudo con algo más?", missAnon: `No tengo esa respuesta todavía 🤔. Iniciá sesión y volvé a preguntarme (le paso tu pregunta a Seba y te contesta por mail), o escribile a @rutaviva3d_smartroller_app en Instagram.`,
           chips: ["¿Es gratis?", "¿Mi rodillo es compatible?", "No me conecta el rodillo", "¿Cómo cargo mi GPX?", "¿Funciona en el celular?"] },
     en: { btn: "Questions?", title: "RutaViva help", hi: "Hi! 👋 I'm the RutaViva assistant. Ask me anything about the app: compatible trainers, loading a route, weather, workouts…", ph: "Type your question…", send: "Send",
-          miss: "I don't have that answer yet 🤔. I've passed your question to Seba, the creator, and he'll reply by email. Anything else I can help with?", missAnon: `I don't have that answer yet 🤔. Sign in and ask me again (I'll pass your question to Seba and he'll reply by email), or message @aragongs on Instagram.`,
+          miss: "I don't have that answer yet 🤔. I've passed your question to Seba, the creator, and he'll reply by email. Anything else I can help with?", missAnon: `I don't have that answer yet 🤔. Sign in and ask me again (I'll pass your question to Seba and he'll reply by email), or message @rutaviva3d_smartroller_app on Instagram.`,
           chips: ["Is it free?", "Is my trainer compatible?", "My trainer won't connect", "How do I load my GPX?", "Does it work on a phone?"] },
     pt: { btn: "Dúvidas?", title: "Ajuda do RutaViva", hi: "Olá! 👋 Sou o assistente do RutaViva. Pergunte o que quiser sobre o app: rolos compatíveis, carregar uma rota, clima, treinos…", ph: "Escreva sua pergunta…", send: "Enviar",
-          miss: "Ainda não tenho essa resposta 🤔. Passei sua pergunta para o Seba, o criador, e ele responde por e-mail. Posso ajudar com algo mais?", missAnon: `Ainda não tenho essa resposta 🤔. Entre na sua conta e pergunte de novo (eu passo a pergunta para o Seba), ou escreva para @aragongs no Instagram.`,
+          miss: "Ainda não tenho essa resposta 🤔. Passei sua pergunta para o Seba, o criador, e ele responde por e-mail. Posso ajudar com algo mais?", missAnon: `Ainda não tenho essa resposta 🤔. Entre na sua conta e pergunte de novo (eu passo a pergunta para o Seba), ou escreva para @rutaviva3d_smartroller_app no Instagram.`,
           chips: ["É grátis?", "Meu rolo é compatível?", "O rolo não conecta", "Como carrego meu GPX?", "Funciona no celular?"] },
   };
 
