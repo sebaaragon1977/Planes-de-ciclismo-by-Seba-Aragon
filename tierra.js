@@ -136,7 +136,10 @@ function build(w, rt, entry) {
   const pos = road.geometry.attributes.position, hf = S().heightFn;
   st.origY = Float32Array.from({ length: pos.count }, (_, i) => pos.getY(i));
   const list = (entry.vados || []).filter((v) => v.d > 0 && v.d < rt.total);
-  const waterMat = new THREE.MeshStandardMaterial({ color: 0x4f6f63, roughness: 0.08, metalness: 0.05, transparent: true, opacity: 0.82, normalMap: T.wn, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -6 });
+  const grounds = []; w.traverse((o) => { if (o.isMesh && o.geometry && (o.name === "rv-corredor" || (o.geometry.type === "PlaneGeometry" && o.geometry.parameters && o.geometry.parameters.widthSegments > 10))) grounds.push(o); });
+  const rc = new THREE.Raycaster(), DOWN = new THREE.Vector3(0, -1, 0), O = new THREE.Vector3();
+  const groundAt = (x, z, fb) => { O.set(x, fb + 400, z); rc.set(O, DOWN); const h = rc.intersectObjects(grounds, false); return h.length ? h[0].point.y : fb; };
+  const waterMat = new THREE.MeshStandardMaterial({ color: 0x3d5a52, roughness: 0.06, metalness: 0.1, transparent: true, opacity: 0.72, normalMap: T.wn, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -6 });
   waterMat.normalScale.set(0.7, 0.7);
   for (const v of list) {
     const c = at(rt, v.d), [tx, tz] = tangent(rt, c.i), w0 = v.ancho || (v.type === "river" ? 10 : 5.5);
@@ -155,6 +158,7 @@ function build(w, rt, entry) {
     }
     // franja de agua a lo largo del arroyo (60 m), apoyada en el terreno y sobre el camino en el cruce
     const L = 64, rows = 33, cols = 7, P = [], U = [];
+    const kRoadPre = (dr) => 1 - smooth(4, 10, dr);
     const roadY = c.y + (st.origY[2 * c.i] - rt.ele[c.i]); // altura real del asfalto en el cruce
     for (let r = 0; r < rows; r++) {
       const s = -L / 2 + (L * r) / (rows - 1);
@@ -162,9 +166,9 @@ function build(w, rt, entry) {
         const o = -w0 / 2 + (w0 * q) / (cols - 1), wob = Math.sin(s * 0.21 + v.d) * 0.9 * Math.min(1, Math.abs(s) / 10);
         const x = c.x + fx * s + px * (o + wob), z = c.z + fz * s + pz * (o + wob);
         const dRoad = Math.abs((x - c.x) * tz - (z - c.z) * tx); // distancia al eje del camino
-        const ground = hf ? hf(x, z) : c.y;
-        const kRoad = 1 - smooth(4, 10, dRoad);
-        const y = (roadY + 0.1) * kRoad + (ground + 0.18) * (1 - kRoad);
+        const ground = kRoadPre(dRoad) < 1 ? groundAt(x, z, hf ? hf(x, z) : c.y) : c.y;
+        const kRoad = kRoadPre(dRoad);
+        const y = (roadY + 0.1) * kRoad + (ground + 0.14) * (1 - kRoad);
         P.push(x, y, z); U.push(q / (cols - 1), s / 9);
       }
     }
@@ -173,7 +177,7 @@ function build(w, rt, entry) {
     { const nn = geo.attributes.normal; let sy = 0; for (let k = 0; k < nn.count; k++) sy += nn.getY(k); if (sy < 0) { for (let k = 0; k < idx.length; k += 3) { const t = idx[k + 1]; idx[k + 1] = idx[k + 2]; idx[k + 2] = t; } geo.setIndex(idx); geo.computeVertexNormals(); } }
     const wm = waterMat.clone(); wm.normalMap = T.wn.clone(); wm.normalMap.needsUpdate = true; wm.normalMap.repeat.set(1, 1);
     const water = new THREE.Mesh(geo, wm); water.renderOrder = 3; water.userData.rvKeep = true; st.group.add(water);
-    const fm = new THREE.MeshBasicMaterial({ map: T.foam.clone(), transparent: true, opacity: 0.75, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -8 });
+    const fm = new THREE.MeshBasicMaterial({ map: T.foam.clone(), transparent: true, opacity: 0.32, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -8 });
     fm.map.needsUpdate = true; fm.map.repeat.set(1, 0.5);
     const foam = new THREE.Mesh(geo, fm); foam.renderOrder = 4; foam.userData.rvKeep = true; st.group.add(foam);
     // piedras en las orillas y alguna en el agua
@@ -185,7 +189,7 @@ function build(w, rt, entry) {
       const x = c.x + fx * s + px * o, z = c.z + fz * s + pz * o;
       if (Math.abs((x - c.x) * tz - (z - c.z) * tx) < 4.2) { s += 9 * Math.sign(s || 1); }
       const X = c.x + fx * s + px * o, Z = c.z + fz * s + pz * o, sc = 0.18 + rnd() * 0.55;
-      const Y = (hf ? hf(X, Z) : c.y) + sc * 0.3;
+      const Y = groundAt(X, Z, hf ? hf(X, Z) : c.y) + sc * 0.3;
       qq.setFromEuler(new THREE.Euler(rnd() * 3, rnd() * 3, rnd() * 3)); ss.set(sc * (1 + rnd() * 0.5), sc * 0.6, sc);
       mm.compose(new THREE.Vector3(X, Y, Z), qq, ss); inst.setMatrixAt(k, mm);
     }

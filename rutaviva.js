@@ -568,11 +568,11 @@
       const q = norm($("rvLibQ").value.trim());
       const list = routes.filter((r) => !q || norm(r.nombre + " " + r.pais).includes(q));
       const types = t("types");
-      $("rvLibList").innerHTML = ["Gran Fondo", "Puerto", "Muro", "Recorrido"].map((ty) => {
-        const items = list.filter((r) => r.tipo === ty);
+      $("rvLibList").innerHTML = ["Gran Fondo", "MTB / Gravel", "Puerto", "Muro", "Recorrido"].map((ty) => {
+        const items = list.filter((r) => r.tipo === ty || (ty === "Recorrido" && !["Gran Fondo", "MTB / Gravel", "Puerto", "Muro"].includes(r.tipo)));
         if (!items.length) return "";
         return `<div class="rv-lib-group">${types[ty] || ty}</div>` + items.map((r) =>
-          `<button class="rv-lib-item" data-id="${r.id}"><span class="n">${esc(r.nombre.replace(" (aprox.)", ""))}${r.aprox ? `<span class="rv-badge">${t("approx")}</span>` : ""}<br><span class="c">${esc(r.pais)}</span></span><span class="k">${r.km.toFixed(1)} ${t("km")}</span></button>`).join("");
+          `<button class="rv-lib-item" data-id="${r.id}"><span class="n">${r.superficie === "tierra" ? "🟫 " : ""}${esc(r.nombre.replace(" (aprox.)", ""))}${r.aprox ? `<span class="rv-badge">${t("approx")}</span>` : ""}<br><span class="c">${esc(r.pais)}</span></span><span class="k">${r.km.toFixed(1)} ${t("km")}</span></button>`).join("");
       }).join("");
       $("rvLibList").querySelectorAll(".rv-lib-item").forEach((b) => (b.onclick = () => loadRoute(routes.find((r) => r.id === b.dataset.id))));
     };
