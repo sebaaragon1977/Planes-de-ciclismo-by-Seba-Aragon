@@ -5,7 +5,10 @@
 import * as THREE from "three";
 import { GLTFLoader } from "./lib/loaders/GLTFLoader.js";
 
-const LS = "rv_ciclista_pro", LSK = "rv_ciclista_kit";
+const LS = "rv_ciclista_pro", LSK = "rv_ciclista_kit", LSG = "rv_ciclista_genero";
+const BODIES = { h: { file: "personas/ciclista.glb?v=1", es: "Hombre", en: "Man", pt: "Homem" }, m: { file: "personas/ciclista-mujer.glb?v=1", es: "Mujer", en: "Woman", pt: "Mulher" } };
+let gender = (() => { try { const g = localStorage.getItem(LSG); return BODIES[g] ? g : "h"; } catch { return "h"; } })();
+const bases = {}; const loadingG = {};
 let enabled = (() => { try { return localStorage.getItem(LS) !== "0"; } catch { return true; } })();
 let kitId = (() => { try { return localStorage.getItem(LSK) || "original"; } catch { return "original"; } })();
 const KITS = [
@@ -38,21 +41,46 @@ const HEIGHT = 1.78;
 const F = { pelvis: 0.53, chest: 0.70, neck: 0.83, head: 0.925, shoulder: 0.805, elbow: 0.625, wrist: 0.475, hand: 0.43, hip: 0.515, knee: 0.285, ankle: 0.055 };
 const X = { shoulder: 0.185, elbow: 0.215, wrist: 0.225, hand: 0.23, hip: 0.09, knee: 0.095, ankle: 0.1 };
 
-let base = null, loading = false;
-async function load() {
-  if (base || loading) return; loading = true;
-  const g = await new GLTFLoader().loadAsync("personas/ciclista.glb?v=1");
+let base = null;
+async function load(gk = gender) {
+  if (bases[gk] || loadingG[gk]) { if (bases[gk] && gk === gender) base = bases[gk]; return; } loadingG[gk] = true;
+  let g;
+  try { g = await new GLTFLoader().loadAsync(BODIES[gk].file); } catch (e) { loadingG[gk] = "error"; if (gk !== "h") { gender = "h"; } throw e; }
   let mesh = null; g.scene.traverse((o) => { if (o.isMesh && !mesh) mesh = o; });
   mesh.updateMatrixWorld(true);
   const geo = mesh.geometry.clone().applyMatrix4(mesh.matrixWorld);
   geo.computeBoundingBox();
   const bb = geo.boundingBox, s = HEIGHT / (bb.max.y - bb.min.y);
   geo.translate(-(bb.min.x + bb.max.x) / 2, -bb.min.y, -(bb.min.z + bb.max.z) / 2); geo.scale(s, s, s);
+  if (gk !== "h") armsDown(geo);
   geo.computeVertexNormals();
   const img = mesh.material.map && mesh.material.map.image;
-  base = { geo: skinWeights(geo, skinSampler(img, mesh.material.map)), mat: mesh.material, img };
-  base.mats = {};
-  loading = false;
+  const b = { geo: skinWeights(geo, skinSampler(img, mesh.material.map)), mat: mesh.material, img, mats: {}, gk };
+  bases[gk] = b; if (gk === gender) base = b;
+  loadingG[gk] = false;
+}
+
+// Modelos en pose "A" con los brazos abiertos (ej. la ciclista): se bajan los brazos al costado del cuerpo como
+// en el modelo base, girando cada brazo alrededor del hombro con una mezcla suave en la axila.
+function armsDown(geo) {
+  const pos = geo.attributes.position, n = pos.count, H = HEIGHT, shY = F.shoulder * H, pivX = X.shoulder;
+  let maxAx = 0; for (let i = 0; i < n; i++) if (pos.getY(i) > 0.45 * H) maxAx = Math.max(maxAx, Math.abs(pos.getX(i)));
+  if (maxAx < 0.4) return; // ya tiene los brazos abajo
+  let hx = 0, hy = 0, c = 0;
+  for (let i = 0; i < n; i++) { const ax = Math.abs(pos.getX(i)); if (ax > maxAx * 0.85 && pos.getY(i) > 0.4 * H) { hx += ax; hy += pos.getY(i); c++; } }
+  hx /= c; hy /= c;
+  const cur = Math.atan2(hx - pivX, shY - hy), target = Math.atan2(X.hand - X.shoulder, (F.shoulder - F.hand) * H), phi = cur - target;
+  for (let i = 0; i < n; i++) {
+    const x = pos.getX(i), y = pos.getY(i), ax = Math.abs(x); if (ax < 0.15 || y < 0.4 * H || y > (F.neck + 0.02) * H) continue;
+    const sx = x >= 0 ? 1 : -1, dx = ax - pivX, dy = y - shY, d = Math.hypot(dx, dy);
+    // solo lo que está afuera del torso: a la altura del pecho el torso llega a ~0.17 m
+    if (ax < 0.19 && d < 0.1) continue;
+    const w = Math.min(1, Math.max(0, (d - 0.03) / 0.12)) * Math.min(1, Math.max(0, (ax - 0.15) / 0.06));
+    const a = -phi * w, ca = Math.cos(a), sa = Math.sin(a);
+    const nx = dx * ca - dy * sa, ny = dx * sa + dy * ca;
+    pos.setX(i, sx * (pivX + nx)); pos.setY(i, shY + ny);
+  }
+  pos.needsUpdate = true;
 }
 
 // Huesos (todos independientes): 0 torso, 1 cabeza, 2-4 brazo izq (brazo, antebrazo, mano), 5-7 brazo der, 8-10 pierna izq (muslo, pierna, pie), 11-13 pierna der
@@ -123,9 +151,8 @@ function skinWeights(geo, isSkinUV) {
 }
 
 // Máscara (en la textura) de la parte de abajo del cuerpo: triángulos con los tres vértices debajo de la cadera
-let maskCache = null;
 function lowerBodyMask(w, h) {
-  if (maskCache && maskCache.w === w) return maskCache.d;
+  const maskCache = base.mask; if (maskCache && maskCache.w === w) return maskCache.d;
   const c = document.createElement("canvas"); c.width = w; c.height = h; const g = c.getContext("2d"); g.fillStyle = "#000";
   const geo = base.geo, pos = geo.attributes.position, uv = geo.attributes.uv, ix = geo.index ? geo.index.array : null, flip = base.mat.map && base.mat.map.flipY;
   if (uv && ix) for (let k = 0; k < ix.length; k += 3) {
@@ -135,7 +162,7 @@ function lowerBodyMask(w, h) {
     for (let q = 0; q < 3; q++) { const u = uv.getX(ix[k + q]) * w, v = (flip ? 1 - uv.getY(ix[k + q]) : uv.getY(ix[k + q])) * h; q ? g.lineTo(u, v) : g.moveTo(u, v); }
     g.closePath(); g.fill(); g.lineWidth = 2; g.stroke();
   }
-  maskCache = { w, d: g.getImageData(0, 0, w, h).data }; return maskCache.d;
+  base.mask = { w, d: g.getImageData(0, 0, w, h).data }; return base.mask.d;
 }
 // Logo en el pecho (front) o la espalda. La textura es un atlas de muchas islas chicas, así que se "proyecta":
 // por cada triángulo del torso que mira hacia adelante (o atrás) se calcula dónde cae el logo en sus 3 vértices
@@ -212,7 +239,7 @@ function setup(root) {
   const body = [u.T, u.H, u.neck];
   for (const L of u.legs) body.push(L.thS, L.thK, L.knee, L.c1, L.c2, L.sock, L.shoe);
   for (const A of u.arms) body.push(A.sl, A.up, A.elb, A.fo, A.gv);
-  const s = { sk, bones, body, kit: kitId };
+  const s = { sk, bones, body, kit: kitId, gk: base.gk };
   st.set(root, s); return s;
 }
 // hueso rígido que lleva el segmento de reposo A0→B0 al segmento actual A→B.
@@ -259,6 +286,7 @@ function frame() {
     for (const root of riders()) {
       let s = st.get(root); if (!s) { if (!enabled) continue; s = setup(root); }
       s.sk.visible = enabled; for (const o of s.body) o.visible = !enabled;
+      if (s.gk !== base.gk) { s.sk.geometry = base.geo; s.sk.material = kitMaterial(kitId); s.kit = kitId; s.gk = base.gk; }
       if (s.kit !== kitId) { s.sk.material = kitMaterial(kitId); s.kit = kitId; }
       if (enabled) pose(root, s);
     }
@@ -270,19 +298,22 @@ function addUI() {
   const host = anchor ? anchor.closest("label") || anchor.parentElement : null; if (!host) return;
   const lab = document.createElement("label"); lab.className = "rv-own"; lab.style.display = "block";
   lab.innerHTML = `<input type="checkbox" id="chkCiclistaPro"${enabled ? " checked" : ""}> 🚴 <span id="lblCiclistaPro"></span>
+    <select id="selGenPro" style="margin-left:6px;background:#1a2230;color:inherit;border:1px solid #33415a;border-radius:6px;padding:2px 4px"></select>
     <select id="selKitPro" style="margin-left:6px;background:#1a2230;color:inherit;border:1px solid #33415a;border-radius:6px;padding:2px 4px"></select>`;
   host.parentElement.insertBefore(lab, host.nextSibling);
   const upd = () => {
     const l = document.getElementById("lblCiclistaPro"); if (l) l.textContent = LBL[lang()];
+    const sg = document.getElementById("selGenPro"); if (sg) sg.innerHTML = Object.keys(BODIES).map((k) => `<option value="${k}"${k === gender ? " selected" : ""}>${BODIES[k][lang()]}</option>`).join("");
     const sel = document.getElementById("selKitPro"); if (sel) { sel.title = LBLK[lang()]; sel.innerHTML = KITS.map((k) => `<option value="${k.id}"${k.id === kitId ? " selected" : ""}>${k[lang()]}</option>`).join(""); }
   };
   upd(); new MutationObserver(upd).observe(document.documentElement, { attributes: true, attributeFilter: ["lang"] });
   document.getElementById("chkCiclistaPro").onchange = (e) => { enabled = e.target.checked; try { localStorage.setItem(LS, enabled ? "1" : "0"); } catch {} };
+  document.getElementById("selGenPro").onchange = (e) => { gender = e.target.value; try { localStorage.setItem(LSG, gender); } catch {} if (bases[gender]) base = bases[gender]; else load(gender).catch((er) => console.warn("[ciclista]", er)); };
   document.getElementById("selKitPro").onchange = (e) => { kitId = e.target.value; try { localStorage.setItem(LSK, kitId); } catch {} };
 }
 function start() {
   requestAnimationFrame(frame);
-  setInterval(() => { try { addUI(); if (enabled && !base) load().catch((e) => console.warn("[ciclista]", e)); } catch (e) { console.warn("[ciclista]", e); } }, 1000);
+  setInterval(() => { try { addUI(); if (enabled && (!base || base.gk !== gender) && loadingG[gender] !== "error") load(gender).catch((e) => console.warn("[ciclista]", e)); } catch (e) { console.warn("[ciclista]", e); } }, 1000);
 }
 window.__CIC = { get base() { return base; } };
 if (window.__R) start(); else addEventListener("rodillo-listo", start, { once: true });

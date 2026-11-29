@@ -18,7 +18,7 @@ const R = () => window.__R;
 const MODELS = {
   ruta: { file: "personas/bici.glb?v=1", M: { hubX: 0.558, R: 0.393, floorY: -0.58, bbX: 0.228, bbY: -0.27 } },
   mtb: { file: "personas/bici-mtb.glb?v=1", M: { hubX: 0.58, R: 0.37, floorY: -0.514, bbX: 0.24, bbY: -0.21 } },
-  gravel: { file: "personas/bici-gravel.glb?v=1", M: null },
+  gravel: { file: "personas/bici-gravel.glb?v=1", M: { hubX: 0.568, R: 0.383, floorY: -0.553, bbX: 0.233, bbY: -0.25 } },
 };
 const WHEEL_R = 0.335, BB = new THREE.Vector3(0, 0.27, -0.09); // medidas del ciclista del motor
 const tipoActual = () => { const t = window.__S && window.__S.bikeType; return MODELS[t] ? t : "ruta"; };
