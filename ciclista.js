@@ -24,6 +24,8 @@ const KITS = [
   { id: "eu_turquesa", es: "Pro · turquesa y amarillo (kazajo)", en: "Pro · turquoise and yellow (Kazakh)", pt: "Pro · turquesa e amarelo (cazaque)", body: [0, 168, 205], acc: [250, 210, 0] },
   { id: "eu_espana", es: "Pro · azul y verde lima (español)", en: "Pro · blue and lime (Spanish)", pt: "Pro · azul e verde-limão (espanhol)", body: [0, 48, 125], acc: [175, 215, 30] },
   { id: "eu_bahrein", es: "Pro · rojo y dorado (bahreiní)", en: "Pro · red and gold (Bahraini)", pt: "Pro · vermelho e dourado (barenita)", body: [190, 20, 35], acc: [212, 172, 70] },
+  // Equipación a pedido (usuario): negro con mangas blancas y su logo en el pecho y la espalda
+  { id: "mere", es: "Anestesiología de Meré", en: "Anestesiología de Meré", pt: "Anestesiología de Meré", body: [20, 20, 22], acc: [245, 245, 245], logo: "personas/logos/mere.png" },
   { id: "eu_aleman", es: "Pro · azul oscuro y rojo toro (alemán)", en: "Pro · dark blue and bull red (German)", pt: "Pro · azul-escuro e vermelho (alemão)", body: [18, 38, 90], acc: [225, 25, 50] },
 ];
 const LBL = { es: "Mi ciclista realista", en: "My realistic rider", pt: "Meu ciclista realista" };
@@ -135,6 +137,39 @@ function lowerBodyMask(w, h) {
   }
   maskCache = { w, d: g.getImageData(0, 0, w, h).data }; return maskCache.d;
 }
+// Logo en el pecho (front) o la espalda. La textura es un atlas de muchas islas chicas, así que se "proyecta":
+// por cada triángulo del torso que mira hacia adelante (o atrás) se calcula dónde cae el logo en sus 3 vértices
+// (proyección plana sobre el pecho) y se pinta ese pedazo del logo en el triángulo de la textura.
+function paintLogo(g, w, h, img, front) {
+  const geo = base.geo, pos = geo.attributes.position, uv = geo.attributes.uv, ix = geo.index ? geo.index.array : null; if (!uv || !ix) return;
+  const flip = base.mat.map && base.mat.map.flipY;
+  const size = front ? 0.15 : 0.19, cy = front ? 0.735 * HEIGHT : 0.72 * HEIGHT, sx = front ? 1 : -1;
+  const ar = img.height / img.width, half = size / 2, halfY = (size * ar) / 2;
+  const IW = img.width, IH = img.height, A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3(), N = new THREE.Vector3();
+  for (let k = 0; k < ix.length; k += 3) {
+    const i0 = ix[k], i1 = ix[k + 1], i2 = ix[k + 2];
+    A.fromBufferAttribute(pos, i0); B.fromBufferAttribute(pos, i1); C.fromBufferAttribute(pos, i2);
+    N.subVectors(B, A).cross(new THREE.Vector3().subVectors(C, A)).normalize();
+    if (front ? N.z < 0.35 : N.z > -0.35) continue;
+    const L = [A, B, C].map((P) => [(sx * P.x / size + 0.5) * IW, ((cy - P.y) / (size * ar) + 0.5) * IH]);
+    // ¿el triángulo toca el rectángulo del logo?
+    if (L.every((q) => q[0] < 0) || L.every((q) => q[0] > IW) || L.every((q) => q[1] < 0) || L.every((q) => q[1] > IH)) continue;
+    if ([A, B, C].some((P) => Math.abs(sx * P.x) > half + 0.03 || Math.abs(cy - P.y) > halfY + 0.03)) continue;
+    const T = [i0, i1, i2].map((i) => [uv.getX(i) * w, (flip ? 1 - uv.getY(i) : uv.getY(i)) * h]);
+    // afín logo(px) → textura(px) con las 3 correspondencias
+    const [x0, y0] = L[0], [x1, y1] = L[1], [x2, y2] = L[2], den = (x1 - x0) * (y2 - y0) - (x2 - x0) * (y1 - y0);
+    if (Math.abs(den) < 1e-6) continue;
+    const m = (a0, a1, a2) => { const ca = ((a1 - a0) * (y2 - y0) - (a2 - a0) * (y1 - y0)) / den, cb = ((a2 - a0) * (x1 - x0) - (a1 - a0) * (x2 - x0)) / den; return [ca, cb, a0 - ca * x0 - cb * y0]; };
+    const U = m(T[0][0], T[1][0], T[2][0]), V = m(T[0][1], T[1][1], T[2][1]);
+    const cxT = (T[0][0] + T[1][0] + T[2][0]) / 3, cyT = (T[0][1] + T[1][1] + T[2][1]) / 3;
+    g.save(); g.beginPath();
+    T.forEach((q, j) => { const dx = q[0] - cxT, dy = q[1] - cyT, l = Math.hypot(dx, dy) || 1, e = 0.8 / l; const X = q[0] + dx * e, Y = q[1] + dy * e; j ? g.lineTo(X, Y) : g.moveTo(X, Y); });
+    g.closePath(); g.clip();
+    g.setTransform(U[0], V[0], U[1], V[1], U[2], V[2]);
+    g.drawImage(img, 0, 0, IW, IH);
+    g.restore();
+  }
+}
 // Material por equipo (recolorea la textura: azul noche → color principal, naranja → color de acento)
 function kitMaterial(id) {
   if (base.mats[id]) return base.mats[id];
@@ -154,6 +189,7 @@ function kitMaterial(id) {
   }
   g.putImageData(d, 0, 0);
   const t = new THREE.CanvasTexture(c); t.flipY = base.mat.map.flipY; t.colorSpace = base.mat.map.colorSpace; t.anisotropy = 4;
+  if (k.logo) { const li = new Image(); li.onload = () => { try { paintLogo(g, w, h, li, true); paintLogo(g, w, h, li, false); t.needsUpdate = true; } catch (e) { console.warn("[ciclista] logo", e); } }; li.src = k.logo + "?v=1"; }
   const m = base.mat.clone(); m.map = t; return (base.mats[id] = m);
 }
 
