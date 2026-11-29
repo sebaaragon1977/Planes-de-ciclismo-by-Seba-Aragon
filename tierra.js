@@ -117,7 +117,8 @@ function hideRoadside(w) {
   w.traverse((o) => {
     if (!(o.isMesh || o.isInstancedMesh) || o.userData.rvKeep) return;
     const n = (o.name || "").toLowerCase();
-    if (/poste|delinea|tacha|reflect|guard|bolardo|post/.test(n)) { if (o.visible) { o.visible = false; hidden.push(o); } }
+    const scen = o.parent && o.parent.name === "rv-scenery" && o.isInstancedMesh && o.geometry && o.geometry.type === "BoxGeometry"; // balizas y mojones
+    if (scen || /poste|delinea|tacha|reflect|guard|bolardo|post/.test(n)) { if (o.visible) { o.visible = false; hidden.push(o); } }
   });
   return hidden;
 }
@@ -135,7 +136,7 @@ function build(w, rt, entry) {
   const pos = road.geometry.attributes.position, hf = S().heightFn;
   st.origY = Float32Array.from({ length: pos.count }, (_, i) => pos.getY(i));
   const list = (entry.vados || []).filter((v) => v.d > 0 && v.d < rt.total);
-  const waterMat = new THREE.MeshStandardMaterial({ color: 0x4f6f63, roughness: 0.08, metalness: 0.05, transparent: true, opacity: 0.82, normalMap: T.wn, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -6 });
+  const waterMat = new THREE.MeshStandardMaterial({ color: 0x4f6f63, roughness: 0.08, metalness: 0.05, transparent: true, opacity: 0.82, normalMap: T.wn, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -6 });
   waterMat.normalScale.set(0.7, 0.7);
   for (const v of list) {
     const c = at(rt, v.d), [tx, tz] = tangent(rt, c.i), w0 = v.ancho || (v.type === "river" ? 10 : 5.5);
@@ -169,9 +170,10 @@ function build(w, rt, entry) {
     }
     const idx = []; for (let r = 0; r < rows - 1; r++) for (let q = 0; q < cols - 1; q++) { const a = r * cols + q, b = a + 1, d2 = a + cols, e = d2 + 1; idx.push(a, d2, b, b, d2, e); }
     const geo = new THREE.BufferGeometry(); geo.setAttribute("position", new THREE.Float32BufferAttribute(P, 3)); geo.setAttribute("uv", new THREE.Float32BufferAttribute(U, 2)); geo.setIndex(idx); geo.computeVertexNormals();
+    { const nn = geo.attributes.normal; let sy = 0; for (let k = 0; k < nn.count; k++) sy += nn.getY(k); if (sy < 0) { for (let k = 0; k < idx.length; k += 3) { const t = idx[k + 1]; idx[k + 1] = idx[k + 2]; idx[k + 2] = t; } geo.setIndex(idx); geo.computeVertexNormals(); } }
     const wm = waterMat.clone(); wm.normalMap = T.wn.clone(); wm.normalMap.needsUpdate = true; wm.normalMap.repeat.set(1, 1);
     const water = new THREE.Mesh(geo, wm); water.renderOrder = 3; water.userData.rvKeep = true; st.group.add(water);
-    const fm = new THREE.MeshBasicMaterial({ map: T.foam.clone(), transparent: true, opacity: 0.75, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -8 });
+    const fm = new THREE.MeshBasicMaterial({ map: T.foam.clone(), transparent: true, opacity: 0.75, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -8 });
     fm.map.needsUpdate = true; fm.map.repeat.set(1, 0.5);
     const foam = new THREE.Mesh(geo, fm); foam.renderOrder = 4; foam.userData.rvKeep = true; st.group.add(foam);
     // piedras en las orillas y alguna en el agua
@@ -242,6 +244,7 @@ function frame(now) {
     lastCheck = now;
     const w = r.world && r.world(), rt = s.route;
     if (cur && (cur.world !== w || !rt || s.loading)) teardown();
+    if (cur) cur.hidden.push(...hideRoadside(cur.world));
     if (!cur && w && rt && !s.loading && index) {
       const e = routeEntry(rt);
       if (e && e.superficie === "tierra" && roadMesh(w, rt)) {

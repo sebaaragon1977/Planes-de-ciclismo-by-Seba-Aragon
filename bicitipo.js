@@ -67,7 +67,7 @@
     const nr = document.getElementById("numRider"); if (nr) nr.addEventListener("change", () => setTimeout(() => apply(true), 0));
     // chip rápido en pantalla: toca para cambiar
     const chip = document.createElement("button"); chip.id = "rvBtChip"; chip.type = "button"; chip.title = "Tipo de bici";
-    chip.style.cssText = "position:fixed;left:14px;bottom:182px;z-index:30;padding:6px 11px;border-radius:999px;border:1px solid rgba(255,255,255,.25);background:rgba(15,23,42,.72);color:#fff;font:600 13px system-ui;cursor:pointer;backdrop-filter:blur(6px)";
+    chip.style.cssText = "position:fixed;left:316px;top:58px;z-index:30;padding:6px 11px;border-radius:999px;border:1px solid rgba(255,255,255,.25);background:rgba(15,23,42,.72);color:#fff;font:600 13px system-ui;cursor:pointer;backdrop-filter:blur(6px)";
     chip.onclick = () => { const ks = Object.keys(TYPES); choose(ks[(ks.indexOf(tipo) + 1) % ks.length]); };
     document.body.appendChild(chip);
     new MutationObserver(paint).observe(document.documentElement, { attributes: true, attributeFilter: ["lang"] });
