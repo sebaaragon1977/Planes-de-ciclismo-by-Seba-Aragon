@@ -1,7 +1,9 @@
 /* RutaViva — chatbot de ayuda.
    Botón flotante "💬" que abre un chat: responde dudas frecuentes al instante (base de respuestas en español,
    inglés y portugués) y, si no sabe la respuesta, guarda la pregunta para que Seba la conteste
-   (tabla feedback, app = "rutaviva-chat"). */
+   (tabla feedback, app = "rutaviva-chat"). Botón "🐞 Reportar una falla": guarda el reporte con el contexto
+   (ruta, km, bici, rodillo, navegador) en feedback con app = "rutaviva-falla"; un trigger de la base lo manda por
+   mail a Seba (supabase/mensajes/aviso_fallas.sql). */
 (() => {
   const lang = () => { const l = document.documentElement.lang || (navigator.language || "es").slice(0, 2); return ["es", "en", "pt"].includes(l) ? l : "es"; };
 
@@ -88,12 +90,15 @@
   const TX = {
     es: { btn: "¿Dudas?", title: "Ayuda de RutaViva", hi: "¡Hola! 👋 Soy el asistente de RutaViva. Preguntame lo que quieras sobre la app: rodillos compatibles, cómo cargar una ruta, el clima, entrenamientos…", ph: "Escribí tu pregunta…", send: "Enviar",
           miss: "No tengo esa respuesta todavía 🤔. Le pasé tu pregunta a Seba, el creador, y te va a contestar por mail. Mientras tanto, ¿te ayudo con algo más?", missAnon: `No tengo esa respuesta todavía 🤔. Iniciá sesión y volvé a preguntarme (le paso tu pregunta a Seba y te contesta por mail), o escribile a @rutaviva3d_smartroller_app en Instagram.`,
+          rep: "🐞 Reportar una falla", repAsk: "Contame qué falló: en qué ruta, qué hiciste y qué pasó (si podés, qué rodillo y navegador usás). Lo que escribas abajo me llega directo y lo reviso esta semana.", repOk: "¡Gracias! 🙌 Tu reporte ya me llegó. Lo reviso y te respondo por mail.", repAnon: "Para mandarme el reporte iniciá sesión (así te puedo responder). También podés escribirme por Instagram a @rutaviva3d_smartroller_app.",
           chips: ["¿Es gratis?", "¿Mi rodillo es compatible?", "No me conecta el rodillo", "¿Cómo cargo mi GPX?", "¿Funciona en el celular?"] },
     en: { btn: "Questions?", title: "RutaViva help", hi: "Hi! 👋 I'm the RutaViva assistant. Ask me anything about the app: compatible trainers, loading a route, weather, workouts…", ph: "Type your question…", send: "Send",
           miss: "I don't have that answer yet 🤔. I've passed your question to Seba, the creator, and he'll reply by email. Anything else I can help with?", missAnon: `I don't have that answer yet 🤔. Sign in and ask me again (I'll pass your question to Seba and he'll reply by email), or message @rutaviva3d_smartroller_app on Instagram.`,
+          rep: "🐞 Report a bug", repAsk: "Tell me what went wrong: which route, what you did and what happened (and if you can, your trainer and browser). What you type below reaches me directly and I'll check it this week.", repOk: "Thanks! 🙌 Your report reached me. I'll look into it and reply by email.", repAnon: "To send the report please sign in (so I can reply). You can also message me on Instagram at @rutaviva3d_smartroller_app.",
           chips: ["Is it free?", "Is my trainer compatible?", "My trainer won't connect", "How do I load my GPX?", "Does it work on a phone?"] },
     pt: { btn: "Dúvidas?", title: "Ajuda do RutaViva", hi: "Olá! 👋 Sou o assistente do RutaViva. Pergunte o que quiser sobre o app: rolos compatíveis, carregar uma rota, clima, treinos…", ph: "Escreva sua pergunta…", send: "Enviar",
           miss: "Ainda não tenho essa resposta 🤔. Passei sua pergunta para o Seba, o criador, e ele responde por e-mail. Posso ajudar com algo mais?", missAnon: `Ainda não tenho essa resposta 🤔. Entre na sua conta e pergunte de novo (eu passo a pergunta para o Seba), ou escreva para @rutaviva3d_smartroller_app no Instagram.`,
+          rep: "🐞 Relatar um erro", repAsk: "Conte o que falhou: em qual rota, o que você fez e o que aconteceu (se puder, qual rolo e navegador). O que escrever abaixo chega direto para mim e vou ver nesta semana.", repOk: "Obrigado! 🙌 Seu relato chegou. Vou analisar e responder por e-mail.", repAnon: "Para enviar o relato faça login (assim posso responder). Também pode me escrever no Instagram @rutaviva3d_smartroller_app.",
           chips: ["É grátis?", "Meu rolo é compatível?", "O rolo não conecta", "Como carrego meu GPX?", "Funciona no celular?"] },
   };
 
@@ -144,15 +149,28 @@
     document.body.append(btn, box);
     const log = box.querySelector("#rvChatLog"), chips = box.querySelector("#rvChatChips"), inp = box.querySelector("#rvChatIn");
     const say = (t, who) => { const m = document.createElement("div"); m.className = "rvm " + who; m.textContent = t; log.appendChild(m); log.scrollTop = log.scrollHeight; };
-    let started = false;
+    let started = false, reporting = false;
+    const ctx = () => { const S = window.__S || {}, r = S.route; return ` [ruta: ${r ? r.name : "-"} · km ${S.d ? (S.d / 1000).toFixed(1) : "-"} · bici ${S.bikeType || "-"} · rodillo ${S.trainer ? (S.trainer.name || S.trainer.kind || "sí") : "no"} · ${navigator.userAgent.slice(0, 120)} · ${innerWidth}x${innerHeight}]`; };
     const open = () => {
       box.classList.add("open");
-      if (!started) { started = true; say(x.hi, "bot"); for (const c of x.chips) { const b = document.createElement("button"); b.type = "button"; b.textContent = c; b.onclick = () => ask(c); chips.appendChild(b); } }
+      if (!started) { started = true; say(x.hi, "bot");
+        const rb = document.createElement("button"); rb.type = "button"; rb.textContent = x.rep; rb.style.borderColor = "#ff6a2b";
+        rb.onclick = () => { reporting = true; say(x.rep, "me"); say(x.repAsk, "bot"); inp.focus(); }; chips.appendChild(rb);
+        for (const c of x.chips) { const b = document.createElement("button"); b.type = "button"; b.textContent = c; b.onclick = () => ask(c); chips.appendChild(b); } }
       setTimeout(() => inp.focus(), 50);
     };
     async function ask(q) {
       q = q.trim(); if (!q) return;
       say(q, "me"); inp.value = "";
+      if (reporting) {
+        reporting = false;
+        const rv = window.__RV, sb = rv && rv.sb, user = rv && rv.user;
+        if (sb && user) {
+          try { await sb.from("feedback").insert({ app: "rutaviva-falla", comentario: (q + ctx()).slice(0, 1500) }); say(x.repOk, "bot"); }
+          catch (e) { console.warn("[ayuda]", e); say(x.repAnon, "bot"); }
+        } else say(x.repAnon, "bot");
+        return;
+      }
       const a = answer(q);
       await new Promise((r) => setTimeout(r, 350));
       if (a) { say(a, "bot"); return; }
