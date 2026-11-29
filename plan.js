@@ -120,7 +120,7 @@
       const qDays = spread(order, qual.length);
       order.forEach((d) => {
         const qi = qDays.indexOf(d);
-        if (qi >= 0) out[d] = SES[qual[qi]](per);
+        if (qi >= 0) out[d] = pad(SES[qual[qi]](per), per);
         else out[d] = prevHard(out, d) ? SES.rec(Math.min(50, per * 0.7)) : SES.z2(per);
       });
       // retest de FTP cada 6 semanas (después de una semana de recuperación)
@@ -141,6 +141,14 @@
       weeks.push({ phase: ph, days: dayList, tss: dayList.reduce((a, x) => a + (x && x.ses.steps.length ? tssOf(x.ses) : 0), 0) });
     }
     return { v: 1, created: Date.now(), inp, weeks, nSes, avgH: Math.round((sumH / Math.max(1, nW)) * 10) / 10, done: {} };
+  }
+  // completar con Z2 (antes de la vuelta a la calma) hasta el tiempo disponible del día
+  function pad(ses, per) {
+    const extra = Math.round(per - minsOf(ses));
+    if (extra < 12 || ses.kind === "rec" || ses.kind === "test") return ses;
+    const st = ses.steps.slice(), k = st.length - 1;
+    st.splice(k, 0, W(extra, 0.66, "Z2 extra", "85–95"));
+    return { ...ses, steps: st, name: ses.name + " + Z2" };
   }
   function spread(days, n) { if (n <= 0 || !days.length) return []; if (n >= days.length) return days.slice(0, n); const step = days.length / n, out = []; for (let i = 0; i < n; i++) out.push(days[Math.min(days.length - 1, Math.round(i * step))]); return [...new Set(out)]; }
   function prevHard(out, d) { const p = out[(d + 6) % 7]; return p && ["thr", "vo2"].includes(p.kind); }
