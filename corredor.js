@@ -110,13 +110,17 @@
     const offs = [...base.slice(1).reverse().map((o) => -o), ...base].concat([]); offs.unshift(-W); offs.push(W);
     const nc = offs.length, nr = P.length, N = nc * nr;
     const pos = new Float32Array(N * 3), uvs = new Float32Array(N * 2), out = {};
+    // distancia a la ruta entera (no solo a la fila propia): en las curvas en zigzag el corredor de un tramo
+    // pasa por encima de otro tramo, y ahí tiene que copiar la altura de ese asfalto, no la grilla gruesa
+    const HP = routeHash(P.map((p) => [p[0], p[1]]), 60);
     let k = 0, t0 = performance.now();
     for (let r = 0; r < nr; r++) {
       const [px, pz, dx, dz] = P[r], nxv = -dz, nzv = dx;
       for (let c = 0; c < nc; c++, k++) {
         const o = offs[c], x = px + nxv * o, z = pz + nzv * o;
         sampleGrid(g, x, z, out);
-        const tb = smooth(W * 0.5, W * 0.97, Math.abs(o));
+        const ao = Math.abs(o), dd = ao < W * 0.5 ? ao : Math.min(ao, HP.dist(x, z, ao));
+        const tb = smooth(W * 0.5, W * 0.97, dd);
         const y = tb >= 1 ? out.y : (tb <= 0 ? hf(x, z) : hf(x, z) * (1 - tb) + out.y * tb);
         pos[3 * k] = x; pos[3 * k + 1] = y; pos[3 * k + 2] = z; uvs[2 * k] = out.u || 0; uvs[2 * k + 1] = out.v || 0;
       }
