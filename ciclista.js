@@ -204,14 +204,14 @@ function kitMaterial(id) {
   if (!k.body || !base.img) return (base.mats[id] = base.mat);
   const img = base.img, w = img.width, h = img.height, c = document.createElement("canvas"); c.width = w; c.height = h;
   const g = c.getContext("2d"); g.drawImage(img, 0, 0); const d = g.getImageData(0, 0, w, h), p = d.data;
-  const legMask = lowerBodyMask(w, h);
+  const legMask = lowerBodyMask(w, h), fem = base.gk !== "h";
   for (let i = 0; i < p.length; i += 4) {
     if (legMask[i + 3] > 0) continue; // piernas: no se tiñen
     const r = p[i] / 255, gg = p[i + 1] / 255, b = p[i + 2] / 255, mx = Math.max(r, gg, b), mn = Math.min(r, gg, b), l = (mx + mn) / 2, s = mx === mn ? 0 : (mx - mn) / (1 - Math.abs(2 * l - 1));
     let hue = 0; if (mx !== mn) { if (mx === r) hue = ((gg - b) / (mx - mn)) % 6; else if (mx === gg) hue = (b - r) / (mx - mn) + 2; else hue = (r - gg) / (mx - mn) + 4; hue *= 60; if (hue < 0) hue += 360; }
     let tgt = null, lum = 0;
-    if (hue > 200 && hue < 240 && s > 0.12 && l > 0.095 && l < 0.32) { tgt = k.body; lum = l / 0.18; }   // azul noche del maillot (el culotte negro queda)
-    else if (hue > 8 && hue < 26 && s > 0.8 && p[i] - p[i + 1] > 95) { tgt = k.acc; lum = l / 0.63; }   // naranja de la manga (la piel no)
+    if (hue > (fem ? 192 : 200) && hue < 240 && s > 0.12 && l > 0.095 && l < (fem ? 0.5 : 0.32)) { tgt = k.body; lum = l / (fem ? 0.28 : 0.18); }   // azul noche del maillot (el culotte negro queda)
+    else if (hue > 8 && hue < (fem ? 32 : 26) && s > (fem ? 0.6 : 0.8) && p[i] - p[i + 1] > (fem ? 80 : 95)) { tgt = k.acc; lum = l / 0.63; }   // naranja de la manga (la piel no)
     if (tgt) { const m = Math.min(1.25, Math.max(0.35, lum)); p[i] = Math.min(255, tgt[0] * m); p[i + 1] = Math.min(255, tgt[1] * m); p[i + 2] = Math.min(255, tgt[2] * m); }
   }
   g.putImageData(d, 0, 0);
