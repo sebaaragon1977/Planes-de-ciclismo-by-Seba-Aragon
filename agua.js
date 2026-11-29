@@ -166,6 +166,9 @@
       group.add(mm);
     }
     if (terr && carves.length) carveTerrain(terr, carves);
+    // el corredor de relieve fino (corredor.js) también se recorta, ahora o cuando aparezca
+    lastCarves = carves;
+    const cor = world.getObjectByName("rv-corredor"); if (cor && carves.length) carveTerrain(cor, carves);
     if (carves.length) clearVegetation(world, carves);
     return group;
   }
@@ -193,6 +196,8 @@
   }
   function bbox(pts, pad = 2) { let x0 = 1e18, x1 = -1e18, z0 = 1e18, z1 = -1e18; for (const [x, z] of pts) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); } return [x0 - pad, x1 + pad, z0 - pad, z1 + pad]; }
   function segDist(x, z, a, b) { const dx = b[0] - a[0], dz = b[1] - a[1], l2 = dx * dx + dz * dz || 1; let t = ((x - a[0]) * dx + (z - a[1]) * dz) / l2; t = Math.max(0, Math.min(1, t)); return Math.hypot(x - a[0] - t * dx, z - a[1] - t * dz); }
+  let lastCarves = null;
+  window.__AGUA = { carve: (mesh) => { if (lastCarves && lastCarves.length) carveTerrain(mesh, lastCarves); } };
   function carveTerrain(o, carves) {
     o.updateMatrixWorld(); const inv = o.matrixWorld.clone().invert(), v = new T.Vector3(), p = o.geometry.attributes.position; let changed = 0;
     // grilla de 150 m: cada celda guarda solo el agua que la toca

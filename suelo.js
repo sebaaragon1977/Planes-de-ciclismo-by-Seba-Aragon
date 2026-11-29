@@ -45,6 +45,8 @@
     return u + t <= 1 ? a + (d - a) * u + (b - a) * t : c + (b - c) * (1 - u) + (d - c) * (1 - t);
   }
   function at(x, z) {
+    // cerca de la ruta manda el corredor de relieve fino (corredor.js), si existe
+    const c = window.__COR && window.__COR.at(x, z); if (isFinite(c)) return c;
     let best = NaN;
     for (const g of grounds) { const h = heightIn(g, x, z); if (isFinite(h)) { best = h; if (g.nx > 3) break; } }
     return best;
@@ -100,7 +102,8 @@
       const w = r.world(); if (!w) return;
       if (w !== world) { world = w; grounds = []; sig = ""; }
       const gs = findGrounds(w);
-      const nsig = gs.map((o) => o.uuid + ":" + o.geometry.attributes.position.version + ":" + o.matrixWorld.elements[13].toFixed(2)).join("|");
+      const cor = w.getObjectByName("rv-corredor");
+      const nsig = gs.map((o) => o.uuid + ":" + o.geometry.attributes.position.version + ":" + o.matrixWorld.elements[13].toFixed(2)).join("|") + (cor ? "|c:" + cor.uuid + ":" + cor.geometry.attributes.position.version : "");
       if (nsig === sig) return;
       sig = nsig; grounds = gs.map(build).sort((a, b) => b.nx - a.nx);
       clearTimeout(pending);
