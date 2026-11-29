@@ -97,7 +97,7 @@
     addSnow(terr.material, line);
     if (spacing < 20) { corridor = null; return; } // grilla fina: no hace falta corredor
     const W = Math.max(120, Math.min(340, 1.55 * spacing + 60));
-    const stepIdx = rt.total > 40000 ? 3 : 2, step = stepIdx * 5;
+    const stepIdx = 2, step = stepIdx * 5;
     // filas: puntos de la ruta + extensión en los extremos (para tapar la grilla bajada alrededor de la largada y la meta)
     const P = [];
     const ext = Math.ceil(W / step);
@@ -119,9 +119,10 @@
       for (let c = 0; c < nc; c++, k++) {
         const o = offs[c], x = px + nxv * o, z = pz + nzv * o;
         sampleGrid(g, x, z, out);
-        const ao = Math.abs(o), dd = ao < W * 0.5 ? ao : Math.min(ao, HP.dist(x, z, ao));
+        const ao = Math.abs(o), dd = Math.min(ao, HP.dist(x, z, Math.max(ao, 14)));
         const tb = smooth(W * 0.5, W * 0.97, dd);
-        const y = tb >= 1 ? out.y : (tb <= 0 ? hf(x, z) : hf(x, z) * (1 - tb) + out.y * tb);
+        let y = tb >= 1 ? out.y : (tb <= 0 ? hf(x, z) : hf(x, z) * (1 - tb) + out.y * tb);
+        if (dd < 12) y -= 0.4 * (1 - smooth(6, 12, dd)); // bajo el asfalto: nunca asoma entre filas
         pos[3 * k] = x; pos[3 * k + 1] = y; pos[3 * k + 2] = z; uvs[2 * k] = out.u || 0; uvs[2 * k + 1] = out.v || 0;
       }
       if (performance.now() - t0 > 40) { await new Promise((res) => setTimeout(res, 0)); t0 = performance.now(); if (R().world() !== w) return; }
