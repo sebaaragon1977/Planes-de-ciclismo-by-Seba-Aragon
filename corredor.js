@@ -2,7 +2,7 @@
    En rutas largas (7 Lagos, gran fondos) el relieve es una grilla gruesa (un vértice cada 100 m o más): entre
    vértices el terreno es un plano que puede tapar la ruta en una ladera o dejarla flotando. Acá se arma un
    "corredor" de relieve denso que sigue la ruta (filas cada 10–15 m, columnas cada pocos metros cerca del
-   asfalto) con la misma imagen satelital, y la grilla gruesa se baja debajo del corredor para que no asome.
+   asfalto) con la misma imagen satelital, y se sacan los triángulos de la grilla gruesa que quedan debajo para que no asomen.
    El borde del corredor coincide con la grilla gruesa original, así no quedan escalones.
    Además pinta nieve en las cumbres según la latitud y la época del año. */
 (() => {
@@ -133,20 +133,32 @@
     const parent = terr.parent; parent.updateMatrixWorld(true);
     { const old = parent.getObjectByName("rv-corredor"); if (old) { parent.remove(old); old.geometry.dispose(); } } geo.applyMatrix4(parent.matrixWorld.clone().invert());
     geo.computeVertexNormals(); geo.computeBoundingSphere();
-    const mesh = new T.Mesh(geo, terr.material); mesh.name = "rv-corredor"; mesh.receiveShadow = true; mesh.userData.rvCorridor = true;
+    // material propio: igual al del terreno pero "gana" donde se superponen (sin parpadeo)
+    const mat = terr.material.clone(); mat.userData = {}; mat.polygonOffset = true; mat.polygonOffsetFactor = -1; mat.polygonOffsetUnits = -4;
+    addSnow(mat, line);
+    const mesh = new T.Mesh(geo, mat); mesh.name = "rv-corredor"; mesh.receiveShadow = true; mesh.userData.rvCorridor = true; mesh.userData.rvTerr = terr;
     parent.add(mesh);
-    // bajar la grilla gruesa debajo del corredor (solo los vértices cuyos triángulos quedan tapados)
-    const pts = P.map((p) => [p[0], p[1]]), H = routeHash(pts, 80), lowR = W - 1.5 * spacing;
-    const tp = terr.geometry.attributes.position, v = new T.Vector3(), inv = terr.matrixWorld.clone().invert(); let low = 0;
-    for (let i = 0; i < tp.count; i++) {
-      const x = g.wp[3 * i], z = g.wp[3 * i + 2];
-      if (H.dist(x, z, lowR) < lowR) { v.set(x, g.wp[3 * i + 1] - 35, z).applyMatrix4(inv); tp.setY(i, v.y); low++; }
+    // sacar de la grilla gruesa los triángulos que quedan enteros debajo del corredor: así ninguno puede asomar
+    // sobre el asfalto. Los que tocan el borde quedan (tienen un vértice afuera, lejos de la ruta) y el corredor les gana.
+    const pts = P.map((p) => [p[0], p[1]]), H = routeHash(pts, 80), Win = W - 12;
+    const tp = terr.geometry.attributes.position, nv = tp.count, inside = new Uint8Array(nv);
+    for (let i = 0; i < nv; i++) inside[i] = H.dist(g.wp[3 * i], g.wp[3 * i + 2], Win) < Win ? 1 : 0;
+    const gi = terr.geometry.index; const src = gi ? gi.array : null, ntri = src ? src.length / 3 : nv / 3;
+    const keep = []; let low = 0;
+    const inPt = (x, z) => H.dist(x, z, Win) < Win;
+    for (let t = 0; t < ntri; t++) {
+      const a = src ? src[3 * t] : 3 * t, b = src ? src[3 * t + 1] : 3 * t + 1, c = src ? src[3 * t + 2] : 3 * t + 2;
+      if (inside[a] && inside[b] && inside[c]) {
+        const W3 = g.wp, cx = (W3[3 * a] + W3[3 * b] + W3[3 * c]) / 3, cz = (W3[3 * a + 2] + W3[3 * b + 2] + W3[3 * c + 2]) / 3;
+        if (inPt(cx, cz) && inPt((W3[3 * a] + W3[3 * b]) / 2, (W3[3 * a + 2] + W3[3 * b + 2]) / 2) && inPt((W3[3 * b] + W3[3 * c]) / 2, (W3[3 * b + 2] + W3[3 * c + 2]) / 2) && inPt((W3[3 * a] + W3[3 * c]) / 2, (W3[3 * a + 2] + W3[3 * c + 2]) / 2)) { low++; continue; }
+      }
+      keep.push(a, b, c);
     }
-    tp.needsUpdate = true; terr.geometry.computeVertexNormals();
-    corridor = { mesh, W, H, lowR };
+    terr.geometry.setIndex(new T.BufferAttribute(nv > 65535 ? new Uint32Array(keep) : new Uint16Array(keep), 1));
+    corridor = { mesh, W, H, terr };
     // si el agua ya recortó el terreno, recortar también el corredor
     try { window.__AGUA && window.__AGUA.carve && window.__AGUA.carve(mesh); } catch (e) { console.warn("[corredor] agua", e); }
-    console.log(`[corredor] ${nr}×${nc} vértices, ancho ±${Math.round(W)} m, grilla gruesa ${Math.round(spacing)} m, ${low} vértices bajados, nieve desde ${Math.round(line)} m`);
+    console.log(`[corredor] ${nr}×${nc} vértices, ancho ±${Math.round(W)} m, grilla gruesa ${Math.round(spacing)} m, ${low} triángulos gruesos ocultos, nieve desde ${Math.round(line)} m`);
   }
 
   // altura del suelo visible para apoyar objetos (la usa suelo.js)
@@ -164,7 +176,9 @@
     try {
       const r = R(), s = S(); if (!r || !s || !s.route || s.loading || busy) return;
       const w = r.world(); if (!w) return;
-      const terr = terrainMesh(w); if (!terr || done.has(terr)) return;
+      const terr = terrainMesh(w);
+      if (corridor && corridor.terr === terr && corridor.mesh.material.map !== terr.material.map) { corridor.mesh.material.map = terr.material.map; corridor.mesh.material.needsUpdate = true; }
+      if (!terr || done.has(terr)) return;
       // esperar a que llegue la imagen satelital (si va a llegar) para copiar sus UV
       if (!terr.material.map && !terr.userData.rvWaited) { terr.userData.rvWaited = performance.now(); return; }
       if (!terr.material.map && performance.now() - terr.userData.rvWaited < 4000) return;
