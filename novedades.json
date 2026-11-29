@@ -1,44 +1,52 @@
 [
-  {
-    "fecha": "2026-11-29",
-    "es": [
-      "💻 Si entrás desde el celular, la app te avisa que para pedalear conviene la compu (PC o Mac) o una tablet con el rodillo, y te deja mandarte el link por mail para abrirlo ahí.",
-      "💬 Nuevo chat de ayuda: tocá \"¿Dudas?\" abajo a la derecha y preguntá lo que quieras (rodillos compatibles, cómo cargar tu GPX, clima, entrenamientos…). Si no sabe la respuesta, se la pasa a Seba y te contesta por mail.",
-      "👕 Equipaciones con logo propio: la primera es la de Anestesiología de Meré (negra con mangas blancas y su logo en pecho y espalda)."
-    ],
-    "en": [
-      "💻 If you open RutaViva on a phone, it now reminds you that riding works best on a computer (PC or Mac) or a tablet with your trainer, and lets you email yourself the link to open it there.",
-      "💬 New help chat: tap \"Questions?\" at the bottom right and ask anything (compatible trainers, loading your GPX, weather, workouts…). If it doesn't know, it passes your question to Seba, who replies by email.",
-      "👕 Kits with your own logo: the first one is Anestesiología de Meré (black with white sleeves and its logo on chest and back)."
-    ]
-  },
-  {
-    "fecha": "2026-11-28",
-    "es": [
-      "📅 Agenda de encuentros: las próximas 2 semanas día por día, con la hora en tu zona y en UTC. Proponé ruta, día y hora para pedalear juntos; los demás se suman y a todos les llega un aviso por mail.",
-      "🌦️ Clima y hora en vivo del lugar de la ruta: el viento según tu rumbo frena o empuja y cambia la resistencia del rodillo; la lluvia y la nieve se ven caer y bajan la visibilidad. Se apaga desde el panel.",
-      "🎥 Interruptor para activar o no la videollamada con ciclistas cercanos.",
-      "🧍 Público 3D realista: hinchas con gorra y remeras de colores que festejan con las dos manos cuando pasás por la largada y la llegada.",
-      "🛣️ Asfalto y pasto con texturas fotográficas nuevas.",
-      "🌳 Árboles, público y vallas ahora se apoyan en el terreno real: no quedan flotando ni hundidos, aunque el relieve satelital llegue después.",
-      "🚲 Bici de ruta pro de carbono (negra y roja, ruedas de perfil alto) para tu ciclista y los de multijugador. Se puede volver a la anterior desde el panel.",
-      "🛣️ Curvas redondeadas: el camino ya no se arma con rectas que hacen ángulo; las horquillas y curvas se ven suaves y naturales.",
-      "🚴 Ciclista realista hecho a partir de fotos, montado en la bici pro y pedaleando, con 6 equipos de colores para elegir en el panel.",
-      "🌳 Árboles de cada región: en la Patagonia ciprés y araucaria; en los Alpes ciprés entre los pinos; en Tucumán y el NOA tipa, palo borracho y lapacho rosado; en Córdoba y Cuyo árboles de monte y espinillo amarillo.",
-      "👕 9 equipaciones nuevas inspiradas en los equipos del pelotón europeo (solo los colores, sin nombres ni logos): amarillo y negro, blanco y rojo, azul marino y rojo, rosa, turquesa y más."
-    ],
-    "en": [
-      "📅 Group ride calendar: the next 2 weeks day by day, in your time zone and in UTC. Propose a route, day and time to ride together; others join and everyone gets an email notice.",
-      "🌦️ Live weather and local time at the route: wind changes your speed and the trainer resistance depending on your heading; rain and snow fall and reduce visibility. You can turn it off in the panel.",
-      "🎥 A switch to turn the video call with nearby riders on or off.",
-      "🧍 Realistic 3D crowd: fans with caps and colorful shirts who cheer with both hands as you pass the start and finish.",
-      "🛣️ New photographic textures for the asphalt and grass.",
-      "🌳 Trees, spectators and fences now sit on the real terrain: no more floating or sinking, even when the satellite relief loads later.",
-      "🚲 Pro carbon road bike (black and red, deep-section wheels) for your rider and multiplayer riders. You can switch back in the panel.",
-      "🛣️ Rounded corners: the road is no longer made of straight segments with sharp angles; hairpins and bends now look smooth and natural.",
-      "🚴 Realistic rider made from photos, riding the pro bike and pedaling, with 6 color kits to choose from in the panel.",
-      "🌳 Regional trees: cypress and monkey-puzzle in Patagonia; cypress among the pines in the Alps; tipa, silk floss and pink trumpet trees in Tucumán and northwest Argentina; native scrub trees and yellow espinillo in Córdoba and Cuyo.",
-      "👕 9 new kits inspired by European pro teams (colors only, no names or logos): yellow and black, white and red, navy and red, pink, turquoise and more."
-    ]
-  }
+ {
+  "fecha": "2026-11-29",
+  "es": [
+   "💻 Si entrás desde el celular, la app te avisa que para pedalear conviene la compu (PC o Mac) o una tablet con el rodillo, y te deja mandarte el link por mail para abrirlo ahí.",
+   "💬 Nuevo chat de ayuda: tocá \"¿Dudas?\" abajo a la derecha y preguntá lo que quieras (rodillos compatibles, cómo cargar tu GPX, clima, entrenamientos…). Si no sabe la respuesta, se la pasa a Seba y te contesta por mail.",
+   "👕 Equipaciones con logo propio: la primera es la de Anestesiología de Meré (negra con mangas blancas y su logo en pecho y espalda).",
+   "🟫 Rutas de tierra: el Desafío Río Pinto (La Cumbre) ahora es camino de tierra, con 8 vados donde el agua corre, salpica al cruzar y frena un poco el rodillo. Nuevo grupo MTB / Gravel en Rutas famosas.",
+   "🚵 Tipo de bici: Ruta (7 kg), Gravel (9 kg) o MTB (10,5 kg). Cambia el peso, la rodadura de las cubiertas y la resistencia del rodillo. La MTB es una Specialized Epic en 3D.",
+   "🎥 Cámara Inmersiva: bien cerca, atrás y arriba del ciclista.",
+   "🏔️ 7 Lagos: la ruta ya no queda tapada ni flotando sobre el relieve, nieve en las cumbres y altimetría más real."
+  ],
+  "en": [
+   "💻 If you open RutaViva on a phone, it now reminds you that riding works best on a computer (PC or Mac) or a tablet with your trainer, and lets you email yourself the link to open it there.",
+   "💬 New help chat: tap \"Questions?\" at the bottom right and ask anything (compatible trainers, loading your GPX, weather, workouts…). If it doesn't know, it passes your question to Seba, who replies by email.",
+   "👕 Kits with your own logo: the first one is Anestesiología de Meré (black with white sleeves and its logo on chest and back).",
+   "🟫 Dirt routes: Desafío Río Pinto is now a dirt road with 8 river crossings where water flows and splashes. New MTB / Gravel group in Famous routes.",
+   "🚵 Bike type: Road (7 kg), Gravel (9 kg) or MTB (10.5 kg) — changes weight, tyre rolling resistance and trainer resistance. The MTB is a 3D Specialized Epic.",
+   "🎥 Immersive camera: close, behind and above the rider.",
+   "🏔️ 7 Lakes: the road no longer sinks into or floats over the terrain; snow on the peaks and a more realistic profile."
+  ]
+ },
+ {
+  "fecha": "2026-11-28",
+  "es": [
+   "📅 Agenda de encuentros: las próximas 2 semanas día por día, con la hora en tu zona y en UTC. Proponé ruta, día y hora para pedalear juntos; los demás se suman y a todos les llega un aviso por mail.",
+   "🌦️ Clima y hora en vivo del lugar de la ruta: el viento según tu rumbo frena o empuja y cambia la resistencia del rodillo; la lluvia y la nieve se ven caer y bajan la visibilidad. Se apaga desde el panel.",
+   "🎥 Interruptor para activar o no la videollamada con ciclistas cercanos.",
+   "🧍 Público 3D realista: hinchas con gorra y remeras de colores que festejan con las dos manos cuando pasás por la largada y la llegada.",
+   "🛣️ Asfalto y pasto con texturas fotográficas nuevas.",
+   "🌳 Árboles, público y vallas ahora se apoyan en el terreno real: no quedan flotando ni hundidos, aunque el relieve satelital llegue después.",
+   "🚲 Bici de ruta pro de carbono (negra y roja, ruedas de perfil alto) para tu ciclista y los de multijugador. Se puede volver a la anterior desde el panel.",
+   "🛣️ Curvas redondeadas: el camino ya no se arma con rectas que hacen ángulo; las horquillas y curvas se ven suaves y naturales.",
+   "🚴 Ciclista realista hecho a partir de fotos, montado en la bici pro y pedaleando, con 6 equipos de colores para elegir en el panel.",
+   "🌳 Árboles de cada región: en la Patagonia ciprés y araucaria; en los Alpes ciprés entre los pinos; en Tucumán y el NOA tipa, palo borracho y lapacho rosado; en Córdoba y Cuyo árboles de monte y espinillo amarillo.",
+   "👕 9 equipaciones nuevas inspiradas en los equipos del pelotón europeo (solo los colores, sin nombres ni logos): amarillo y negro, blanco y rojo, azul marino y rojo, rosa, turquesa y más."
+  ],
+  "en": [
+   "📅 Group ride calendar: the next 2 weeks day by day, in your time zone and in UTC. Propose a route, day and time to ride together; others join and everyone gets an email notice.",
+   "🌦️ Live weather and local time at the route: wind changes your speed and the trainer resistance depending on your heading; rain and snow fall and reduce visibility. You can turn it off in the panel.",
+   "🎥 A switch to turn the video call with nearby riders on or off.",
+   "🧍 Realistic 3D crowd: fans with caps and colorful shirts who cheer with both hands as you pass the start and finish.",
+   "🛣️ New photographic textures for the asphalt and grass.",
+   "🌳 Trees, spectators and fences now sit on the real terrain: no more floating or sinking, even when the satellite relief loads later.",
+   "🚲 Pro carbon road bike (black and red, deep-section wheels) for your rider and multiplayer riders. You can switch back in the panel.",
+   "🛣️ Rounded corners: the road is no longer made of straight segments with sharp angles; hairpins and bends now look smooth and natural.",
+   "🚴 Realistic rider made from photos, riding the pro bike and pedaling, with 6 color kits to choose from in the panel.",
+   "🌳 Regional trees: cypress and monkey-puzzle in Patagonia; cypress among the pines in the Alps; tipa, silk floss and pink trumpet trees in Tucumán and northwest Argentina; native scrub trees and yellow espinillo in Córdoba and Cuyo.",
+   "👕 9 new kits inspired by European pro teams (colors only, no names or logos): yellow and black, white and red, navy and red, pink, turquoise and more."
+  ]
+ }
 ]
