@@ -10,6 +10,14 @@ const BODIES = { h: { file: "personas/ciclista.glb?v=1", es: "Hombre", en: "Man"
 let gender = (() => { try { const g = localStorage.getItem(LSG); return BODIES[g] ? g : "h"; } catch { return "h"; } })();
 const bases = {}; const loadingG = {};
 let enabled = (() => { try { return localStorage.getItem(LS) !== "0"; } catch { return true; } })();
+const LSS = "rv_ciclista_piel";
+// Tono de piel: se recolorea la piel de la textura conservando luces y sombras (sirve para el hombre y la mujer)
+const SKINS = [
+  { id: "clara", es: "Piel clara", en: "Light skin", pt: "Pele clara" },
+  { id: "morena", es: "Piel morena", en: "Brown skin", pt: "Pele morena", rgb: [168, 116, 84] },
+  { id: "negra", es: "Piel negra", en: "Black skin", pt: "Pele negra", rgb: [96, 62, 44] },
+];
+let skinId = (() => { try { const v = localStorage.getItem(LSS); return SKINS.some((x) => x.id === v) ? v : "clara"; } catch { return "clara"; } })();
 let kitId = (() => { try { return localStorage.getItem(LSK) || "original"; } catch { return "original"; } })();
 const KITS = [
   { id: "original", es: "Azul noche y naranja", en: "Navy and orange", pt: "Azul-noite e laranja" },
@@ -198,14 +206,23 @@ function paintLogo(g, w, h, img, front) {
   }
 }
 // Material por equipo (recolorea la textura: azul noche → color principal, naranja → color de acento)
-function kitMaterial(id) {
-  if (base.mats[id]) return base.mats[id];
-  const k = KITS.find((x) => x.id === id) || KITS[0];
-  if (!k.body || !base.img) return (base.mats[id] = base.mat);
+function kitMaterial(id, skin = skinId) {
+  const key = id + "|" + skin;
+  if (base.mats[key]) return base.mats[key];
+  const k = KITS.find((x) => x.id === id) || KITS[0], sk = SKINS.find((x) => x.id === skin) || SKINS[0];
+  if ((!k.body && !sk.rgb) || !base.img) return (base.mats[key] = base.mat);
   const img = base.img, w = img.width, h = img.height, c = document.createElement("canvas"); c.width = w; c.height = h;
   const g = c.getContext("2d"); g.drawImage(img, 0, 0); const d = g.getImageData(0, 0, w, h), p = d.data;
   const legMask = lowerBodyMask(w, h), fem = base.gk !== "h";
+  const isSkin = (i) => { const r = p[i], gg = p[i + 1], b = p[i + 2]; return r > 60 && r > gg && gg > b && r - b > 0.18 * r && r - gg < 0.34 * r && r - gg > 0.06 * r; };
+  let skinL = 0.62;
+  if (sk.rgb) { let sum = 0, n = 0; for (let i = 0; i < p.length; i += 16) if (isSkin(i)) { sum += (Math.max(p[i], p[i + 1], p[i + 2]) + Math.min(p[i], p[i + 1], p[i + 2])) / 510; n++; } if (n) skinL = sum / n; }
   for (let i = 0; i < p.length; i += 4) {
+    if (sk.rgb && isSkin(i)) { // piel: tono nuevo con el mismo sombreado
+      const l = (Math.max(p[i], p[i + 1], p[i + 2]) + Math.min(p[i], p[i + 1], p[i + 2])) / 510, m = Math.min(1.45, Math.max(0.3, l / skinL));
+      p[i] = Math.min(255, sk.rgb[0] * m); p[i + 1] = Math.min(255, sk.rgb[1] * m); p[i + 2] = Math.min(255, sk.rgb[2] * m); continue;
+    }
+    if (!k.body) continue;
     if (legMask[i + 3] > 0) continue; // piernas: no se tiñen
     const r = p[i] / 255, gg = p[i + 1] / 255, b = p[i + 2] / 255, mx = Math.max(r, gg, b), mn = Math.min(r, gg, b), l = (mx + mn) / 2, s = mx === mn ? 0 : (mx - mn) / (1 - Math.abs(2 * l - 1));
     let hue = 0; if (mx !== mn) { if (mx === r) hue = ((gg - b) / (mx - mn)) % 6; else if (mx === gg) hue = (b - r) / (mx - mn) + 2; else hue = (r - gg) / (mx - mn) + 4; hue *= 60; if (hue < 0) hue += 360; }
@@ -217,7 +234,7 @@ function kitMaterial(id) {
   g.putImageData(d, 0, 0);
   const t = new THREE.CanvasTexture(c); t.flipY = base.mat.map.flipY; t.colorSpace = base.mat.map.colorSpace; t.anisotropy = 4;
   if (k.logo) { const li = new Image(); li.onload = () => { try { paintLogo(g, w, h, li, true); paintLogo(g, w, h, li, false); t.needsUpdate = true; } catch (e) { console.warn("[ciclista] logo", e); } }; li.src = k.logo + "?v=1"; }
-  const m = base.mat.clone(); m.map = t; return (base.mats[id] = m);
+  const m = base.mat.clone(); m.map = t; return (base.mats[key] = m);
 }
 
 // ── Montar sobre cada ciclista del motor ──
@@ -239,7 +256,7 @@ function setup(root) {
   const body = [u.T, u.H, u.neck];
   for (const L of u.legs) body.push(L.thS, L.thK, L.knee, L.c1, L.c2, L.sock, L.shoe);
   for (const A of u.arms) body.push(A.sl, A.up, A.elb, A.fo, A.gv);
-  const s = { sk, bones, body, kit: kitId, gk: base.gk };
+  const s = { sk, bones, body, kit: kitId, skin: skinId, gk: base.gk };
   st.set(root, s); return s;
 }
 // hueso rígido que lleva el segmento de reposo A0→B0 al segmento actual A→B.
@@ -287,7 +304,7 @@ function frame() {
       let s = st.get(root); if (!s) { if (!enabled) continue; s = setup(root); }
       s.sk.visible = enabled; for (const o of s.body) o.visible = !enabled;
       if (s.gk !== base.gk) { s.sk.geometry = base.geo; s.sk.material = kitMaterial(kitId); s.kit = kitId; s.gk = base.gk; }
-      if (s.kit !== kitId) { s.sk.material = kitMaterial(kitId); s.kit = kitId; }
+      if (s.kit !== kitId || s.skin !== skinId) { s.sk.material = kitMaterial(kitId); s.kit = kitId; s.skin = skinId; }
       if (enabled) pose(root, s);
     }
   } catch (e) { console.warn("[ciclista]", e); }
@@ -299,21 +316,24 @@ function addUI() {
   const lab = document.createElement("label"); lab.className = "rv-own"; lab.style.display = "block";
   lab.innerHTML = `<input type="checkbox" id="chkCiclistaPro"${enabled ? " checked" : ""}> 🚴 <span id="lblCiclistaPro"></span>
     <select id="selGenPro" style="margin-left:6px;background:#1a2230;color:inherit;border:1px solid #33415a;border-radius:6px;padding:2px 4px"></select>
-    <select id="selKitPro" style="margin-left:6px;background:#1a2230;color:inherit;border:1px solid #33415a;border-radius:6px;padding:2px 4px"></select>`;
+    <select id="selKitPro" style="margin-left:6px;background:#1a2230;color:inherit;border:1px solid #33415a;border-radius:6px;padding:2px 4px"></select>
+    <select id="selPielPro" style="margin-left:6px;background:#1a2230;color:inherit;border:1px solid #33415a;border-radius:6px;padding:2px 4px"></select>`;
   host.parentElement.insertBefore(lab, host.nextSibling);
   const upd = () => {
     const l = document.getElementById("lblCiclistaPro"); if (l) l.textContent = LBL[lang()];
     const sg = document.getElementById("selGenPro"); if (sg) sg.innerHTML = Object.keys(BODIES).map((k) => `<option value="${k}"${k === gender ? " selected" : ""}>${BODIES[k][lang()]}</option>`).join("");
     const sel = document.getElementById("selKitPro"); if (sel) { sel.title = LBLK[lang()]; sel.innerHTML = KITS.map((k) => `<option value="${k.id}"${k.id === kitId ? " selected" : ""}>${k[lang()]}</option>`).join(""); }
+    const sp = document.getElementById("selPielPro"); if (sp) sp.innerHTML = SKINS.map((k) => `<option value="${k.id}"${k.id === skinId ? " selected" : ""}>${k[lang()]}</option>`).join("");
   };
   upd(); new MutationObserver(upd).observe(document.documentElement, { attributes: true, attributeFilter: ["lang"] });
   document.getElementById("chkCiclistaPro").onchange = (e) => { enabled = e.target.checked; try { localStorage.setItem(LS, enabled ? "1" : "0"); } catch {} };
   document.getElementById("selGenPro").onchange = (e) => { gender = e.target.value; try { localStorage.setItem(LSG, gender); } catch {} if (bases[gender]) base = bases[gender]; else load(gender).catch((er) => console.warn("[ciclista]", er)); };
   document.getElementById("selKitPro").onchange = (e) => { kitId = e.target.value; try { localStorage.setItem(LSK, kitId); } catch {} };
+  document.getElementById("selPielPro").onchange = (e) => { skinId = e.target.value; try { localStorage.setItem(LSS, skinId); } catch {} };
 }
 function start() {
   requestAnimationFrame(frame);
   setInterval(() => { try { addUI(); if (enabled && (!base || base.gk !== gender) && loadingG[gender] !== "error") load(gender).catch((e) => console.warn("[ciclista]", e)); } catch (e) { console.warn("[ciclista]", e); } }, 1000);
 }
-window.__CIC = { get base() { return base; } };
+window.__CIC = { get base() { return base; }, setSkin: (v) => { if (SKINS.some((x) => x.id === v)) skinId = v; }, SKINS };
 if (window.__R) start(); else addEventListener("rodillo-listo", start, { once: true });
