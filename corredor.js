@@ -127,14 +127,41 @@
       }
       if (performance.now() - t0 > 40) { await new Promise((res) => setTimeout(res, 0)); t0 = performance.now(); if (R().world() !== w) return; }
     }
-    const idx = new Uint32Array((nr - 1) * (nc - 1) * 6); let q = 0;
-    for (let r = 0; r < nr - 1; r++) for (let c = 0; c < nc - 1; c++) {
-      const a = r * nc + c, b = a + 1, d = a + nc, e = d + 1;
-      idx[q++] = a; idx[q++] = b; idx[q++] = d; idx[q++] = b; idx[q++] = e; idx[q++] = d;
+    // en las horquillas y zigzags una fila de un tramo cruza otro tramo de la ruta: sus triángulos largos (35–45 m)
+    // quedan por encima del asfalto y tapan el camino y al ciclista. Se descartan los que cubren un punto del camino
+    // (centro o bordes) estando más arriba que él; ese lugar ya lo cubre el corredor del otro tramo.
+    const rw = typeof R().roadWidth === "number" ? R().roadWidth : 6, hw = rw * 0.45, RC = 20, RH = new Map(), RP = [];
+    const rkey = (i, j) => i * 73856093 ^ j * 19349663;
+    for (let i = 0; i < rt.n; i++) {
+      const a = Math.max(0, i - 1), b = Math.min(rt.n - 1, i + 1); let dx = rt.x[b] - rt.x[a], dz = rt.z[b] - rt.z[a]; const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l;
+      for (const o of [0, -hw, hw]) { const x = rt.x[i] - dz * o, z = rt.z[i] + dx * o, kk = rkey(Math.floor(x / RC), Math.floor(z / RC)); let L = RH.get(kk); if (!L) RH.set(kk, (L = [])); L.push(RP.length); RP.push(x, z, rt.ele[i]); }
+    }
+    const overRoad = (ia, ib, ic) => {
+      ia *= 3; ib *= 3; ic *= 3;
+      const ax = pos[ia], az = pos[ia + 2], bx = pos[ib], bz = pos[ib + 2], cx = pos[ic], cz = pos[ic + 2];
+      const det = (bz - cz) * (ax - cx) + (cx - bx) * (az - cz); if (Math.abs(det) < 1e-6) return false;
+      const i1 = Math.floor(Math.max(ax, bx, cx) / RC), j1 = Math.floor(Math.max(az, bz, cz) / RC);
+      for (let i = Math.floor(Math.min(ax, bx, cx) / RC); i <= i1; i++) for (let j = Math.floor(Math.min(az, bz, cz) / RC); j <= j1; j++) {
+        const L = RH.get(rkey(i, j)); if (!L) continue;
+        for (const k of L) {
+          const px = RP[k], pz = RP[k + 1], l1 = ((bz - cz) * (px - cx) + (cx - bx) * (pz - cz)) / det, l2 = ((cz - az) * (px - cx) + (ax - cx) * (pz - cz)) / det, l3 = 1 - l1 - l2;
+          if (l1 >= 0 && l2 >= 0 && l3 >= 0 && l1 * pos[ia + 1] + l2 * pos[ib + 1] + l3 * pos[ic + 1] > RP[k + 2] + 0.1) return true;
+        }
+      }
+      return false;
+    };
+    const idx = new Uint32Array((nr - 1) * (nc - 1) * 6); let q = 0, tapan = 0;
+    for (let r = 0; r < nr - 1; r++) {
+      for (let c = 0; c < nc - 1; c++) {
+        const a = r * nc + c, b = a + 1, d = a + nc, e = d + 1;
+        if (overRoad(a, b, d)) tapan++; else { idx[q++] = a; idx[q++] = b; idx[q++] = d; }
+        if (overRoad(b, e, d)) tapan++; else { idx[q++] = b; idx[q++] = e; idx[q++] = d; }
+      }
+      if (performance.now() - t0 > 40) { await new Promise((res) => setTimeout(res, 0)); t0 = performance.now(); if (R().world() !== w) return; }
     }
     // el corredor está en coordenadas de mundo; lo pasamos al espacio del padre del terreno
     const geo = new T.BufferGeometry();
-    geo.setAttribute("position", new T.BufferAttribute(pos, 3)); geo.setAttribute("uv", new T.BufferAttribute(uvs, 2)); geo.setIndex(new T.BufferAttribute(idx, 1));
+    geo.setAttribute("position", new T.BufferAttribute(pos, 3)); geo.setAttribute("uv", new T.BufferAttribute(uvs, 2)); geo.setIndex(new T.BufferAttribute(idx.subarray(0, q), 1));
     const parent = terr.parent; parent.updateMatrixWorld(true);
     { const old = parent.getObjectByName("rv-corredor"); if (old) { parent.remove(old); old.geometry.dispose(); } } geo.applyMatrix4(parent.matrixWorld.clone().invert());
     geo.computeVertexNormals(); geo.computeBoundingSphere();
@@ -163,7 +190,7 @@
     corridor = { mesh, W, H, terr };
     // si el agua ya recortó el terreno, recortar también el corredor
     try { window.__AGUA && window.__AGUA.carve && window.__AGUA.carve(mesh); } catch (e) { console.warn("[corredor] agua", e); }
-    console.log(`[corredor] ${nr}×${nc} vértices, ancho ±${Math.round(W)} m, grilla gruesa ${Math.round(spacing)} m, ${low} triángulos gruesos ocultos, nieve desde ${Math.round(line)} m`);
+    console.log(`[corredor] ${nr}×${nc} vértices, ancho ±${Math.round(W)} m, grilla gruesa ${Math.round(spacing)} m, ${low} triángulos gruesos ocultos, ${tapan} que tapaban el camino, nieve desde ${Math.round(line)} m`);
   }
 
   // altura del suelo visible para apoyar objetos (la usa suelo.js)
