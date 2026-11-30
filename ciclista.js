@@ -6,7 +6,7 @@ import * as THREE from "three";
 import { GLTFLoader } from "./lib/loaders/GLTFLoader.js";
 
 const LS = "rv_ciclista_pro", LSK = "rv_ciclista_kit", LSG = "rv_ciclista_genero";
-const BODIES = { h: { file: "personas/ciclista.glb?v=1", es: "Hombre", en: "Man", pt: "Homem" }, m: { file: "personas/ciclista-mujer.glb?v=1", es: "Mujer", en: "Woman", pt: "Mulher" } };
+const BODIES = { h: { file: "personas/ciclista.glb?v=1", es: "Hombre", en: "Man", pt: "Homem" }, m: { file: "personas/ciclista-mujer.glb?v=2", es: "Mujer", en: "Woman", pt: "Mulher" } };
 let gender = (() => { try { const g = localStorage.getItem(LSG); return BODIES[g] ? g : "h"; } catch { return "h"; } })();
 const bases = {}; const loadingG = {};
 let enabled = (() => { try { return localStorage.getItem(LS) !== "0"; } catch { return true; } })();
