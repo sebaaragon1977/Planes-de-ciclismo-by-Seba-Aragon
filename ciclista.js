@@ -21,7 +21,7 @@ let skinId = (() => { try { const v = localStorage.getItem(LSS); return SKINS.so
 let kitId = (() => { try { return localStorage.getItem(LSK) || "original"; } catch { return "original"; } })();
 const KITS = [
   { id: "original", es: "Azul noche y naranja", en: "Navy and orange", pt: "Azul-noite e laranja" },
-  { id: "argentina", es: "Argentina · celeste y calza blanca", en: "Argentina · sky blue, white shorts", pt: "Argentina · celeste e bermuda branca", body: [108, 172, 228], acc: [250, 250, 250], shorts: [246, 246, 246] },
+  { id: "argentina", es: "Argentina · celeste y calza blanca", en: "Argentina · sky blue, white shorts", pt: "Argentina · celeste e bermuda branca", body: [108, 172, 228], acc: [250, 250, 250], shorts: [246, 246, 246], soft: true },
   { id: "rojo", es: "Rojo y blanco", en: "Red and white", pt: "Vermelho e branco", body: [176, 22, 30], acc: [245, 245, 245] },
   { id: "celeste", es: "Celeste y blanco", en: "Sky blue and white", pt: "Celeste e branco", body: [86, 168, 226], acc: [250, 250, 250] },
   { id: "verde", es: "Verde y amarillo", en: "Green and yellow", pt: "Verde e amarelo", body: [18, 120, 64], acc: [250, 205, 20] },
@@ -240,15 +240,16 @@ function kitMaterial(id, skin = skinId) {
     if (!k.body) continue;
     if (shortsMask && shortsMask[i + 3] > 0) { // culotte negro → color de la calza, conservando el sombreado
       const mx = Math.max(p[i], p[i + 1], p[i + 2]), mn = Math.min(p[i], p[i + 1], p[i + 2]), l = (mx + mn) / 510, sat = mx ? (mx - mn) / mx : 0;
-      if (l < 0.24 && sat < 0.45) { const m = 0.78 + Math.min(1, Math.max(0, (l - 0.02) / 0.16)) * 0.24; p[i] = Math.min(255, k.shorts[0] * m); p[i + 1] = Math.min(255, k.shorts[1] * m); p[i + 2] = Math.min(255, k.shorts[2] * m); continue; }
+      if (l < 0.3 && mx - mn < 48 + (sat < 0.45 ? 30 : 0)) { const m = 0.78 + Math.min(1, Math.max(0, (l - 0.02) / 0.16)) * 0.24; p[i] = Math.min(255, k.shorts[0] * m); p[i + 1] = Math.min(255, k.shorts[1] * m); p[i + 2] = Math.min(255, k.shorts[2] * m); continue; }
     }
     if (legMask[i + 3] > 0) continue; // piernas: no se tiñen
     const r = p[i] / 255, gg = p[i + 1] / 255, b = p[i + 2] / 255, mx = Math.max(r, gg, b), mn = Math.min(r, gg, b), l = (mx + mn) / 2, s = mx === mn ? 0 : (mx - mn) / (1 - Math.abs(2 * l - 1));
     let hue = 0; if (mx !== mn) { if (mx === r) hue = ((gg - b) / (mx - mn)) % 6; else if (mx === gg) hue = (b - r) / (mx - mn) + 2; else hue = (r - gg) / (mx - mn) + 4; hue *= 60; if (hue < 0) hue += 360; }
     let tgt = null, lum = 0;
     if (hue > (fem ? 192 : 200) && hue < 240 && s > 0.12 && l > 0.095 && l < (fem ? 0.5 : 0.32)) { tgt = k.body; lum = l / (fem ? 0.155 : 0.18); }   // azul noche del maillot (el culotte negro queda)
+    else if (k.soft && hue > 185 && hue < 255 && l >= 0.025 && l <= 0.095 && p[i + 2] > p[i]) { tgt = k.body; lum = 0.7; }   // costuras azul muy oscuro: en colores claros también se tiñen
     else if (hue > 8 && hue < (fem ? 32 : 26) && s > (fem ? 0.6 : 0.8) && p[i] - p[i + 1] > (fem ? 80 : 95)) { tgt = k.acc; lum = l / 0.63; }   // naranja de la manga (la piel no)
-    if (tgt) { const m = Math.min(1.25, Math.max(0.35, lum)); p[i] = Math.min(255, tgt[0] * m); p[i + 1] = Math.min(255, tgt[1] * m); p[i + 2] = Math.min(255, tgt[2] * m); }
+    if (tgt) { const m = k.soft ? Math.min(1.18, Math.max(0.62, 0.8 + 0.35 * (lum - 1))) : Math.min(1.25, Math.max(0.35, lum)); p[i] = Math.min(255, tgt[0] * m); p[i + 1] = Math.min(255, tgt[1] * m); p[i + 2] = Math.min(255, tgt[2] * m); }
   }
   g.putImageData(d, 0, 0);
   const t = new THREE.CanvasTexture(c); t.flipY = base.mat.map.flipY; t.colorSpace = base.mat.map.colorSpace; t.anisotropy = 4;
