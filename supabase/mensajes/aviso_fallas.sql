@@ -15,6 +15,7 @@ begin
     || '<p style="white-space:pre-wrap;background:#f4f6f9;padding:12px;border-radius:8px">'
     || replace(replace(coalesce(new.comentario, ''), '<', '&lt;'), '>', '&gt;') || '</p>'
     || '<p style="color:#667">Para responderle, escribile a ' || coalesce(v_mail, '-') || '. Se revisa en el chequeo semanal.</p></div>';
+  begin
   perform net.http_post(
     url := 'https://aaabcjynoimkhrisyyhd.supabase.co/functions/v1/mensaje-usuarios',
     headers := jsonb_build_object('Content-Type', 'application/json', 'x-cron-key', public.rv_config_get(p_k := 'cron_key')),
@@ -22,6 +23,8 @@ begin
       'asunto', '🐞 Reporte de falla RutaViva · ' || coalesce(v_mail, 'anónimo'),
       'html', v_html, 'segmento', 'todos',
       'prueba', 'sebaaragon1977@gmail.com,guillermo.aragon@hospitalitaliano.org.ar'));
+  exception when others then null; -- el reporte se guarda igual aunque falle el mail
+  end;
   return new;
 end $$;
 
