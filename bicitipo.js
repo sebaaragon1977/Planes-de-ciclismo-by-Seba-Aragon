@@ -42,7 +42,7 @@
     paint();
     if (!silent && R() && R().toast) R().toast(TXT[lang()].set(t[lang()], String(t.kg).replace(".", lang() === "en" ? "." : ",")));
   }
-  function choose(k, silent) { tipo = k; autoFrom = null; ls.set(LS, k); apply(silent); }
+  function choose(k, silent) { if (!silent && k !== "ruta" && window.__PREMIUM && !window.__PREMIUM.allow("bici")) return; tipo = k; autoFrom = null; ls.set(LS, k); apply(silent); }
 
   // ───── botón en el panel ─────
   function paint() {

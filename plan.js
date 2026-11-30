@@ -266,6 +266,7 @@
     return `${Math.round(z[0] * inp.fcmax)}–${Math.round(z[1] * inp.fcmax)} ppm`;
   }
   function open() {
+    if (window.__PREMIUM && !window.__PREMIUM.allow("plan")) return;
     const plan = store.get(KEY(), null);
     const inp = defaults();
     if (!plan) { const m = modal(`<h2>${t("title")} <button class="ghost" data-x style="float:right">✕</button></h2>${form(inp)}`); bindForm(m); return; }
