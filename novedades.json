@@ -1,5 +1,14 @@
 [
  {
+  "fecha": "2026-12-01",
+  "es": [
+   "🛠️ Arreglo que reportaron ustedes: en las rampas más duras (más de 17–18 %, como Covadonga, Alpe d'Huez, Angliru o Zoncolan) la velocidad se quedaba en 0 aunque pedalearas fuerte. Ya está corregido en todas las rutas: ahora subes despacio pero sigues avanzando, como en el puerto real. Pruébalo y cuéntanos cómo te fue con el botón \"🐞 Reportar una falla\" de la app."
+  ],
+  "en": [
+   "🛠️ A fix you reported: on the steepest ramps (over 17–18%, like Covadonga, Alpe d'Huez, Angliru or Zoncolan) your speed could get stuck at 0 even while pedalling hard. It's fixed on every route: now you climb slowly but keep moving, just like on the real climb. Try it and tell us how it went with the \"🐞 Report a bug\" button in the app."
+  ]
+ },
+ {
   "fecha": "2026-11-30",
   "es": [
    "🇦🇷 Nueva equipación Argentina: jersey celeste y calza blanca, para el ciclista y la ciclista.",
