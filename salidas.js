@@ -644,7 +644,8 @@
       for (const o of mj.others.values()) {
         const x = G.X(o.d), y = G.Y(r.Me(o.d).y);
         g.fillStyle = "#3d8bfd"; g.strokeStyle = "#fff"; g.lineWidth = 1.5; g.beginPath(); g.arc(x, y, 5, 0, 7); g.fill(); g.stroke();
-        const nm = String(o.n || "?").slice(0, 14), tw = g.measureText(nm).width;
+        const fl = window.__flagOf ? window.__flagOf(o.pais) : "";
+        const nm = (fl ? fl + " " : "") + String(o.n || "?").slice(0, 14), tw = g.measureText(nm).width;
         g.fillStyle = "rgba(10,14,20,.75)"; g.fillRect(x - tw / 2 - 4, y - 24, tw + 8, 15);
         g.fillStyle = "#cfe3ff"; g.fillText(nm, x, y - 13);
       }

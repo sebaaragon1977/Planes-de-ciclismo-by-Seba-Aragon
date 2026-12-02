@@ -37,6 +37,7 @@
     return ["r", r.n, Math.round(r.total), f(r.lat[0]), f(r.lon[0]), f(r.lat[r.n - 1]), f(r.lon[r.n - 1])].join("_").replace(/-/g, "m");
   }
   function hash(s) { let h = 0; for (const c of s) h = (h * 31 + c.charCodeAt(0)) | 0; return Math.abs(h); }
+  function paisPerfil() { const p = window.__RV && window.__RV.profile; return (p && p.pais) || ""; }
 
   // ───────────── Ciclistas de los demás ─────────────
   function nameLabel(text) {
@@ -51,8 +52,9 @@
   function addOther(id, msg) {
     const root = R.makeRider(); R.scene.add(root);
     try { R.fx && R.fx.dressRider(root, msg.k || "rutaviva"); } catch (e) { console.warn(e); }
-    const label = nameLabel(msg.n || "Ciclista"); R.scene.add(label);
-    const o = { root, label, q: { wheel: 0, crank: 0, v: 0, ftp: 225, cad: 0, p: 0, grade: 0 }, d: msg.d, dRep: msg.d, v: msg.v || 0, kit: msg.k, n: msg.n, last: performance.now(), lane: (hash(id) % 3 - 1) * 0.85 };
+    const fl = window.__flagOf ? window.__flagOf(msg.pais) : "";
+    const label = nameLabel(((fl ? fl + " " : "") + (msg.n || "Ciclista")).slice(0, 22)); R.scene.add(label);
+    const o = { root, label, q: { wheel: 0, crank: 0, v: 0, ftp: 225, cad: 0, p: 0, grade: 0 }, d: msg.d, dRep: msg.d, v: msg.v || 0, kit: msg.k, n: msg.n, pais: msg.pais || "", last: performance.now(), lane: (hash(id) % 3 - 1) * 0.85 };
     others.set(id, o); return o;
   }
   function removeOther(id) {
@@ -69,7 +71,7 @@
     let o = others.get(msg.id);
     if (o && (o.kit !== msg.k || o.n !== msg.n)) { removeOther(msg.id); o = null; }
     if (!o) o = addOther(msg.id, msg);
-    o.dRep = msg.d; o.v = msg.v || 0; o.q.p = msg.p || 0; o.q.cad = msg.c || 0; o.last = performance.now();
+    o.dRep = msg.d; o.v = msg.v || 0; o.q.p = msg.p || 0; o.q.cad = msg.c || 0; o.last = performance.now(); if (msg.pais) o.pais = msg.pais;
     if (Math.abs(o.d - o.dRep) > 60) o.d = o.dRep; // salto grande (reinicio): ir directo
   }
 
@@ -97,7 +99,7 @@
     const now = performance.now(), period = S.riding ? 333 : 2000;
     if (!force && now - lastSend < period) return;
     lastSend = now;
-    channel.send({ type: "broadcast", event: "pos", payload: { id: myId, key: chanKey, n: nick(), k: kitId(), d: +S.d.toFixed(1), v: +(S.v || 0).toFixed(2), p: Math.round(S.pow3 || S.tPower || (S.riding ? S.simPower : 0) || 0), c: Math.round(S.tCad || (S.riding && S.simPower > 0 ? 88 : 0)) } });
+    channel.send({ type: "broadcast", event: "pos", payload: { id: myId, key: chanKey, n: nick(), k: kitId(), pais: paisPerfil(), d: +S.d.toFixed(1), v: +(S.v || 0).toFixed(2), p: Math.round(S.pow3 || S.tPower || (S.riding ? S.simPower : 0) || 0), c: Math.round(S.tCad || (S.riding && S.simPower > 0 ? 88 : 0)) } });
   }
   let testMode = false;
   function syncChannel() {
@@ -150,6 +152,7 @@
   // para pruebas locales: simular el mensaje de otro ciclista
   const rtcHandlers = [];
   window.__MJ = { inject: (msg) => { testMode = true; if (!chanKey) chanKey = msg.key = routeKey(); else msg.key = chanKey; onPos(msg); }, others,
+    routeKey: () => routeKey(), info: () => ({ n: nick(), k: kitId(), pais: paisPerfil() }),
     get myId() { return myId || window.__MJ_TESTID || null; }, get online() { return !!(channel && chanKey) || testMode; },
     onRtc: (fn) => rtcHandlers.push(fn), deliverRtc: (p) => rtcHandlers.forEach((h) => h(p)),
     sendRtc: (payload) => { if (testMode && window.__MJ_RELAY) return window.__MJ_RELAY(Object.assign({ from: window.__MJ_TESTID }, payload)); if (channel) channel.send({ type: "broadcast", event: "rtc", payload: Object.assign({ from: myId }, payload) }); } };

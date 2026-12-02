@@ -584,6 +584,7 @@
     try {
       R.toast(t("loadingRoute", { name: r.nombre }), 2500);
       const txt = await (await fetch(r.archivo)).text();
+      window.__RV_LIB_PENDING = { id: r.id, nombre: r.nombre.replace(" (aprox.)", ""), prevKey: window.__MJ && window.__MJ.routeKey ? window.__MJ.routeKey() : null };
       R.loadGpxFile(new File([txt], r.id + ".gpx", { type: "application/gpx+xml" }));
     } catch (e) { R.toast(t("error") + e.message, 6000); }
   }
