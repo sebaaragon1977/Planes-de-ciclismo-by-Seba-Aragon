@@ -8,9 +8,9 @@
   const STALE = 15000, EVERY = 4000;
   const lang = () => (["es", "en", "pt"].includes(document.documentElement.lang) ? document.documentElement.lang : "es");
   const TX = {
-    es: { title: "🔴 En vivo ahora", none: "Nadie pedaleando ahora.", login: "Iniciá sesión para ver quién está pedaleando.", join: "Unirme", custom: "GPX propio" },
-    en: { title: "🔴 Live now", none: "Nobody riding right now.", login: "Sign in to see who is riding.", join: "Join", custom: "Custom GPX" },
-    pt: { title: "🔴 Ao vivo agora", none: "Ninguém pedalando agora.", login: "Entre para ver quem está pedalando.", join: "Entrar", custom: "GPX próprio" },
+    es: { title: "🔴 En vivo ahora", none: "Nadie pedaleando ahora.", login: "Iniciá sesión para ver quién está pedaleando.", join: "Unirme", custom: "GPX propio", you: "vos" },
+    en: { title: "🔴 Live now", none: "Nobody riding right now.", login: "Sign in to see who is riding.", join: "Join", custom: "Custom GPX", you: "you" },
+    pt: { title: "🔴 Ao vivo agora", none: "Ninguém pedalando agora.", login: "Entre para ver quem está pedalando.", join: "Entrar", custom: "GPX próprio", you: "você" },
   };
   const tx = () => TX[lang()] || TX.es;
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -68,16 +68,17 @@
     }
     for (const k of [...seen.keys()]) if (!st[k]) seen.delete(k);
   }
-  // ciclistas en vivo agrupados por ruta (sin mí, sin los que llevan más de 15 s sin cambiar)
+  // ciclistas en vivo agrupados por ruta (incluido yo, marcado; sin los que llevan más de 15 s sin cambiar)
   function live() {
     const st = ch ? ch.presenceState() : {}, now = Date.now(), out = new Map();
     for (const [k, metas] of Object.entries(st)) {
-      if (k === myId) continue;
       const m = metas[metas.length - 1], s = seen.get(k);
       if (!m || !m.rk || !s || now - s.at > STALE) continue;
       if (!out.has(m.rk)) out.set(m.rk, []);
-      out.get(m.rk).push(m);
+      // a mí también, marcado: así se ve la propia ruta y se puede probar sin nadie más conectado
+      out.get(m.rk).push(k === myId ? Object.assign({}, m, { yo: true }) : m);
     }
+    for (const arr of out.values()) arr.sort((a, b) => (b.yo ? 1 : 0) - (a.yo ? 1 : 0));
     return out;
   }
 
@@ -103,9 +104,10 @@
     const h = document.createElement("div"); h.className = "lb-title"; h.textContent = T.title; box.appendChild(h);
     for (const [, riders] of map) {
       const m0 = riders[0], row = document.createElement("div"); row.className = "lb-row";
-      const names = riders.map((r) => `${flagOf(r.pais)} ${esc(r.n)} · ${(r.d / 1000).toFixed(1)} km`).join("<br>");
+      const names = riders.map((r) => `${flagOf(r.pais)} ${esc(r.n)}${r.yo ? ` <b class="lb-yo">${T.you}</b>` : ""} · ${(r.d / 1000).toFixed(1)} km`).join("<br>");
       row.innerHTML = `<div class="lb-t">${esc(m0.rn || T.custom)}</div><div class="lb-n">${names}</div>`;
-      if (m0.rid) { const b = document.createElement("button"); b.textContent = T.join; b.onclick = () => join(m0.rid); row.appendChild(b); }
+      // "Unirme" sólo si hay alguien más en esa ruta: la propia ya está cargada
+      if (m0.rid && riders.some((r) => !r.yo)) { const b = document.createElement("button"); b.textContent = T.join; b.onclick = () => join(m0.rid); row.appendChild(b); }
       box.appendChild(row);
     }
   }
@@ -117,7 +119,8 @@
   #lobbyLive .lb-row{background:#141b25;border-radius:10px;padding:8px 10px;margin:6px 0;display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}
   #lobbyLive .lb-t{font-weight:700;flex:1 1 60%}
   #lobbyLive .lb-n{flex:1 1 100%;color:var(--mut,#9aa4b2);font-size:12px}
-  #lobbyLive button{padding:5px 12px;font-size:12px}`;
+  #lobbyLive button{padding:5px 12px;font-size:12px}
+  #lobbyLive .lb-yo{color:var(--ok,#49d17a);font-weight:800;font-size:11px;text-transform:uppercase;letter-spacing:.3px}`;
   document.head.appendChild(css);
 
   function mount() {
