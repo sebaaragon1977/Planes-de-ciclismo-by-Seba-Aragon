@@ -81,6 +81,7 @@
     for (const arr of out.values()) arr.sort((a, b) => (b.yo ? 1 : 0) - (a.yo ? 1 : 0));
     return out;
   }
+  window.__LOBBY_LIVE = live;   // destacadas.js lo usa para marcar qué rutas tienen gente
 
   async function join(id) {
     const r0 = R(); if (!r0) return;
