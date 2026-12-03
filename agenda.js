@@ -14,21 +14,21 @@
       preview: "Tu hora: {loc} · UTC: {utc}", curRoute: "Ruta cargada ahora", needLogin: "Iniciá sesión para usar la agenda.", loading: "Cargando…",
       created: "✅ Encuentro creado.", mailed: "📧 Avisamos por mail a {n} ciclistas.", mailErr: "El encuentro quedó creado, pero no se pudo mandar el aviso por mail.",
       past: "Elegí una hora que todavía no haya pasado.", own: "Esta ruta es un GPX propio: pedile el archivo a quien propuso el encuentro.", loadingRoute: "Cargando la ruta…",
-      today: "Hoy", tomorrow: "Mañana", deleted: "Encuentro borrado.", tip: "A la hora del encuentro, cargá la ruta: vas a ver a los demás en el 3D y, cerca, pueden hablar por videollamada." },
+      today: "Hoy", tomorrow: "Mañana", deleted: "Encuentro borrado.", weekly: "🔁 Social Ride semanal · abierto a todos · todos los sábados a las 18:00 de Madrid", tip: "A la hora del encuentro, cargá la ruta: vas a ver a los demás en el 3D y, cerca, pueden hablar por videollamada." },
     en: { btn: "📅 Group ride calendar", title: "📅 Group ride calendar", sub: "Next 2 weeks · your time zone: {tz}", now: "Now: {loc} (your time) · {utc} UTC",
       propose: "＋ Propose a ride", none: "No rides", join: "I'm in", leave: "Not going", load: "Load route", del: "Delete", going: "{n} going", by: "by",
       route: "Route", day: "Day", hour: "Time (your time)", note: "Note (optional)", notePh: "E.g. easy pace, 2 laps", create: "Create and notify everyone", cancel: "Cancel",
       preview: "Your time: {loc} · UTC: {utc}", curRoute: "Currently loaded route", needLogin: "Sign in to use the calendar.", loading: "Loading…",
       created: "✅ Ride created.", mailed: "📧 We emailed {n} riders.", mailErr: "The ride was created, but the email notice couldn't be sent.",
       past: "Pick a time that hasn't passed yet.", own: "This route is a custom GPX: ask the organizer for the file.", loadingRoute: "Loading the route…",
-      today: "Today", tomorrow: "Tomorrow", deleted: "Ride deleted.", tip: "At ride time, load the route: you'll see the others in 3D and, when close, you can video chat." },
+      today: "Today", tomorrow: "Tomorrow", deleted: "Ride deleted.", weekly: "🔁 Weekly Social Ride · open to everyone · every Saturday at 6 pm Madrid time", tip: "At ride time, load the route: you'll see the others in 3D and, when close, you can video chat." },
     pt: { btn: "📅 Agenda de encontros", title: "📅 Agenda de encontros", sub: "Próximas 2 semanas · seu fuso: {tz}", now: "Agora: {loc} (seu horário) · {utc} UTC",
       propose: "＋ Propor encontro", none: "Sem encontros", join: "Vou", leave: "Não vou mais", load: "Carregar rota", del: "Apagar", going: "{n} vão", by: "propõe",
       route: "Rota", day: "Dia", hour: "Hora (seu horário)", note: "Nota (opcional)", notePh: "Ex.: ritmo tranquilo, 2 voltas", create: "Criar e avisar todos", cancel: "Cancelar",
       preview: "Seu horário: {loc} · UTC: {utc}", curRoute: "Rota carregada agora", needLogin: "Entre na sua conta para usar a agenda.", loading: "Carregando…",
       created: "✅ Encontro criado.", mailed: "📧 Avisamos por e-mail {n} ciclistas.", mailErr: "O encontro foi criado, mas o aviso por e-mail não foi enviado.",
       past: "Escolha um horário que ainda não passou.", own: "Esta rota é um GPX próprio: peça o arquivo a quem propôs o encontro.", loadingRoute: "Carregando a rota…",
-      today: "Hoje", tomorrow: "Amanhã", deleted: "Encontro apagado.", tip: "Na hora do encontro, carregue a rota: você verá os outros em 3D e, perto, podem conversar por vídeo." },
+      today: "Hoje", tomorrow: "Amanhã", deleted: "Encontro apagado.", weekly: "🔁 Social Ride semanal · aberto a todos · todo sábado às 18h de Madri", tip: "Na hora do encontro, carregue a rota: você verá os outros em 3D e, perto, podem conversar por vídeo." },
   };
   const t = (k, v = {}) => String(TX[lang()][k] ?? TX.es[k] ?? k).replace(/\{(\w+)\}/g, (_, x) => v[x] ?? "");
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -64,6 +64,23 @@
     m.querySelectorAll("[data-x]").forEach((b) => (b.onclick = () => m.remove()));
     return m;
   }
+  // Social Ride semanal fijo: sábados 18:00 hora de Madrid en Neo City (no hace falta crear filas en la base)
+  const WEEKLY = { ruta: "Social Ride Neo City (4 km)", ruta_id: "neo-circuito", tz: "Europe/Madrid", dow: 6, h: 18 };
+  function tzOffset(ms, tz) { const p = {}; new Intl.DateTimeFormat("en-US", { timeZone: tz, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" }).formatToParts(new Date(ms)).forEach((x) => (p[x.type] = x.value));
+    return Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour % 24, +p.minute, +p.second) - ms; }
+  function weeklyEvents(now, data) {
+    const out = [];
+    for (let i = 0; i < 15; i++) {
+      const d = new Date(now.getTime() + i * 864e5); const p = {};
+      new Intl.DateTimeFormat("en-US", { timeZone: WEEKLY.tz, year: "numeric", month: "2-digit", day: "2-digit", weekday: "short" }).formatToParts(d).forEach((x) => (p[x.type] = x.value));
+      if (p.weekday !== "Sat") continue;
+      const guess = Date.UTC(+p.year, +p.month - 1, +p.day, WEEKLY.h), ms = guess - tzOffset(guess, WEEKLY.tz);
+      if (ms < now.getTime() - 3600e3 || out.some((e) => e.ms === ms)) continue;
+      if ((data || []).some((e) => Math.abs(new Date(e.fecha).getTime() - ms) < 3600e3)) continue; // ya hay otro encuentro a esa hora (ej. lanzamiento)
+      out.push({ id: "weekly-" + ms, ms, fecha: new Date(ms).toISOString(), ruta: WEEKLY.ruta, ruta_id: WEEKLY.ruta_id, weekly: true });
+    }
+    return out;
+  }
   let library = null;
   async function lib() { if (library) return library; try { const j = await (await fetch("rutas/index.json", { cache: "no-cache" })).json(); library = Array.isArray(j) ? j : j.rutas || []; } catch { library = []; } return library; }
 
@@ -80,7 +97,8 @@
     const { data, error } = await sb.rpc("agenda_encuentros");
     const body = $("agBody"); if (!body) return;
     if (error) { body.textContent = "Error: " + error.message; return; }
-    const byDay = new Map(); for (const e of data || []) { const k = dayKey(new Date(e.fecha)); if (!byDay.has(k)) byDay.set(k, []); byDay.get(k).push(e); }
+    const all = [...weeklyEvents(now, data), ...(data || [])].sort((a, b) => new Date(a.fecha) - new Date(b.fecha));
+    const byDay = new Map(); for (const e of all) { const k = dayKey(new Date(e.fecha)); if (!byDay.has(k)) byDay.set(k, []); byDay.get(k).push(e); }
     let html = "";
     for (let i = 0; i < 14; i++) {
       const d = new Date(now.getTime() + i * 864e5), k = dayKey(d), evs = byDay.get(k) || [];
@@ -88,6 +106,8 @@
       if (!evs.length) { html += `<div class="ag-none">${esc(t("none"))}</div>`; continue; }
       for (const e of evs) {
         const f = new Date(e.fecha);
+        if (e.weekly) { html += `<div class="ag-ev me" data-id="${e.id}"><div class="l1"><span class="h">${hm(f, TZ)}</span><span class="u">${hm(f, "UTC")} UTC</span><span class="r">${esc(e.ruta)}</span></div>
+          <div class="n">${esc(t("weekly"))}</div><div class="b"><button data-a="load">${esc(t("load"))}</button></div></div>`; continue; }
         html += `<div class="ag-ev${e.es_mio ? " me" : ""}" data-id="${e.id}"><div class="l1"><span class="h">${hm(f, TZ)}</span><span class="u">${hm(f, "UTC")} UTC</span><span class="r">${esc(e.ruta)}</span></div>
           <div class="n">${flag(e.pais)} ${esc(e.apodo)} ${esc(t("by"))} · ${esc(t("going", { n: e.asistentes }))}${e.nota ? " · " + esc(e.nota) : ""}</div>
           <div class="b"><button data-a="${e.me_sumo ? "leave" : "join"}">${esc(e.me_sumo ? t("leave") : t("join"))}</button><button data-a="load">${esc(t("load"))}</button>${e.es_mio ? `<button data-a="del">${esc(t("del"))}</button>` : ""}</div></div>`;
@@ -95,7 +115,7 @@
     }
     body.className = ""; body.innerHTML = html;
     body.querySelectorAll(".ag-ev").forEach((el) => {
-      const e = data.find((x) => String(x.id) === el.dataset.id);
+      const e = all.find((x) => String(x.id) === el.dataset.id);
       el.querySelectorAll("button").forEach((b) => (b.onclick = async () => {
         const a = b.dataset.a;
         if (a === "join") await sb.from("encuentros_asistentes").insert({ encuentro_id: e.id });
