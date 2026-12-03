@@ -156,10 +156,25 @@
 
   function montar() {
     const box = $("overlayBox"); if (!box) return false;
-    if (!nodo) {
-      nodo = document.createElement("div"); nodo.id = "rvDestacadas"; nodo.className = "rv-own";
-      box.appendChild(nodo); pedido = true;
-    }
+
+    // index.html, al cargar una ruta, guarda overlayBox.innerHTML en dataset.prev y después
+    // lo restaura (función is()). Si nuestro bloque quedó dentro de ese snapshot, vuelve como
+    // HTML congelado y sin handlers de clic. Lo sacamos del snapshot para que no reviva.
+    try {
+      const prev = box.dataset.prev;
+      if (prev && (prev.indexOf('id="rvDestacadas"') >= 0 || prev.indexOf('id="lobbyLive"') >= 0)) {
+        const tmp = document.createElement("div"); tmp.innerHTML = prev;
+        const a = tmp.querySelector("#rvDestacadas"); if (a) a.remove();
+        const b = tmp.querySelector("#lobbyLive"); if (b) b.remove();
+        box.dataset.prev = tmp.innerHTML;
+      }
+    } catch {}
+
+    const muerto = $("rvDestacadas");
+    if (muerto && muerto !== nodo) muerto.remove();          // copia restaurada por is()
+    if (!nodo) { nodo = document.createElement("div"); nodo.id = "rvDestacadas"; nodo.className = "rv-own"; }
+    if (!nodo.isConnected) { box.appendChild(nodo); pedido = true; }   // el nodo vivo conserva sus clics
+
     const lob = $("lobbyLive");   // el bloque de en vivo va debajo
     if (lob && nodo.compareDocumentPosition(lob) & Node.DOCUMENT_POSITION_PRECEDING) box.insertBefore(nodo, lob);
     return true;
@@ -216,7 +231,7 @@
     if (!p) ultimoPend = null;
   }
 
-  setInterval(() => {
+  function tick() {
     try {
       if (!montar()) return;
       mirarBiblioteca();
@@ -224,7 +239,9 @@
       if (pedido) { pedido = false; firma = ""; }
       pintar();
     } catch (e) { console.warn("[destacadas]", e); }
-  }, 1000);
+  }
+  tick();                  // sin esperar el primer segundo
+  setInterval(tick, 1000);
 
   console.info("[destacadas] activo · ?dest=0 lo apaga");
 })();
