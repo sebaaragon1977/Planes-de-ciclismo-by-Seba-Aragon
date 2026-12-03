@@ -1,19 +1,43 @@
 # Pendientes
 
-## Strava — HECHO (falta configurarlo)
+## Strava — FRENADO: la API es paga (decidido no pagar, 3 dic 2026)
 
-El enlace por usuario está programado: `strava.js`, `supabase/functions/strava/index.ts`
-y `supabase/migraciones/2026-12-03_strava.sql`. Para que funcione hay que, una sola vez:
+El código está terminado y la infraestructura desplegada. Lo único que falta es la
+app de Strava, y ahí está el freno.
 
-1. Crear la app en https://www.strava.com/settings/api. En **Authorization Callback
-   Domain** poner sólo el dominio del proyecto de Supabase (`<ref>.supabase.co`), sin
-   `https://` y sin ruta.
-2. Guardar `STRAVA_CLIENT_ID` y `STRAVA_CLIENT_SECRET` como secretos de Supabase.
-   El secret no va nunca al repo ni a la página.
-3. Correr la migración y desplegar la function **con `--no-verify-jwt`**: el callback
-   de Strava llega sin JWT. La function igual valida el JWT en todas las acciones POST.
+**Por qué frenó.** Strava paywalleó su API: desde el 1 de junio de 2026 (30 de junio
+para los que ya existían) hace falta una suscripción paga de Strava para el Standard
+Tier. Con cuenta gratuita el formulario de `strava.com/settings/api` aparece
+deshabilitado (`pointer-events: none` y el select de categoría en `disabled`).
 
-Lo que falta todavía: la imagen con el logo (ver abajo) y Garmin.
+**Lo que costaría.** 11,99 USD por mes. Es la suscripción normal de Strava, no un
+cargo aparte: quien ya está suscripto no paga extra por la API. La paga el dueño de
+la app, no cada usuario.
+
+**Lo que pesó más que el precio.** Aun pagando, una app nueva arranca con acceso para
+UN atleta, se autoamplía a DIEZ sin revisión, y para más de diez hace falta aprobación
+de Strava (Extended Access, que no pide suscripción pero sí revisión formal). O sea
+que "cada usuario conecta su Strava" funciona hasta diez personas. Por eso se decidió
+no pagar.
+
+**Ya desplegado y funcionando en Supabase (proyecto `aaabcjynoimkhrisyyhd`):**
+
+- Tablas `strava_cuentas` y `strava_estados`, con RLS y permisos por columna.
+- Edge function `strava`, con "Verify JWT" apagado.
+- La function devuelve 503 mientras falten `STRAVA_CLIENT_ID` y `STRAVA_CLIENT_SECRET`,
+  y `strava.js` no muestra ningún botón hasta que la function responda bien. Así que
+  esto no molesta a nadie mientras siga frenado.
+
+**Para retomarlo**, si algún día cambia la decisión o las reglas de Strava: suscribirse,
+crear la app con el callback domain `aaabcjynoimkhrisyyhd.supabase.co` (sin `https://`
+ni barra final), y cargar los dos secretos. Nada más: el resto ya está.
+
+**Alternativas sin pagar**, por si conviene más:
+
+- El botón de exportar TCX ya funciona y sirve para los dos lados: el usuario lo sube
+  a mano en Strava y lo importa en Garmin Connect. Cero costo y sin límite de usuarios.
+- Ride with GPS tiene API gratuita; hay desarrolladores que se mudaron ahí por esto.
+- La imagen compartible con el logo no depende de ninguna API y sigue valiendo la pena.
 
 ## Compartir la rodada: la imagen y Garmin Connect
 

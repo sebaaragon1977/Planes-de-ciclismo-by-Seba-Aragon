@@ -86,7 +86,7 @@
   #rvStrava .st-on{color:#fc5200;font-weight:700}`;
   document.head.appendChild(css);
 
-  let fila = null, cuenta = null, pedido = false;
+  let fila = null, cuenta = null, pedido = false, configurada = null;
   function montar() {
     const b = $("btnTcx"); if (!b || !b.parentElement) return false;
     if (!fila || !fila.isConnected) {
@@ -99,6 +99,9 @@
     if (!fila) return;
     const T = tx(), hayRec = !!(S() && S().record && S().record.length);
     fila.innerHTML = "";
+    // Mientras no sepamos que la function está configurada (hace falta la app de Strava y
+    // sus dos secretos), no se muestra nada: más vale ausente que un botón que falla.
+    if (configurada !== true) return;
     if (!RV().user) { const s = document.createElement("span"); s.className = "st-n"; s.textContent = T.login; fila.appendChild(s); return; }
     if (!cuenta || !cuenta.conectado) {
       const bc = document.createElement("button"); bc.textContent = T.con;
@@ -116,7 +119,12 @@
 
   async function estado() {
     if (!RV().sb || !RV().user) { cuenta = null; return; }
-    try { cuenta = await llamar({ accion: "estado" }); } catch (e) { console.warn("[strava] estado", e); }
+    try { cuenta = await llamar({ accion: "estado" }); configurada = true; }
+    catch (e) {
+      const m = String((e && e.message) || e);
+      if (/no configurado|503/i.test(m)) { configurada = false; console.info("[strava] sin configurar: no muestro el botón"); }
+      else console.warn("[strava] estado", e);
+    }
     pintar();
   }
 
@@ -137,7 +145,7 @@
       if (u !== ultimoUser) { ultimoUser = u; cuenta = null; pedido = true; estado(); }
       // sólo repinta si cambió algo de verdad: no reconstruir el DOM cada vuelta
       const hayRec = !!(S() && S().record && S().record.length);
-      const firma = [u, cuenta && cuenta.conectado ? cuenta.atleta : "", hayRec, subiendo, lang()].join("|");
+      const firma = [u, configurada, cuenta && cuenta.conectado ? cuenta.atleta : "", hayRec, subiendo, lang()].join("|");
       if (pedido || firma !== ultimaFirma) { pedido = false; ultimaFirma = firma; pintar(); }
     } catch (e) { console.warn("[strava]", e); }
   }, 1500);
