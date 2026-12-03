@@ -1,5 +1,5 @@
 /* RutaViva — "Neo Circuito": mundo inventado y futurista, estilo videojuego.
-   Se activa solo con la ruta "Neo Circuito RutaViva (4 km)" (rutas/neo-circuito.gpx).
+   Se activa solo con la ruta "Social Ride Neo City (4 km)" (rutas/neo-circuito.gpx).
    - Sin relieve ni satelital reales: piso oscuro con grilla de neón, ruta negra con líneas que brillan.
    - Torres, cilindros con anillos, cúpulas de vidrio, pirámides, carteles holográficos y naves que vuelan.
    - Arcos de luz sobre la ruta y puestos de hidratación con una gota holográfica.
@@ -7,13 +7,13 @@
 import * as THREE from "three";
 
 const R = () => window.__R, S = () => window.__S;
-const NAME = "Neo Circuito RutaViva (4 km)";
+const NAME = "Social Ride Neo City (4 km)";
 const Qn = 5;
 const lang = () => (["es", "en", "pt"].includes(document.documentElement.lang) ? document.documentElement.lang : "es");
 const TXT = {
-  es: { hello: "✨ Bienvenido a Neo Circuito: vueltas sin fin", lap: (n) => `🔁 ¡Vuelta ${n} completada!`, water: "💧 Puesto de hidratación adelante", hud: (n, d, tot) => `🔁 Vuelta ${n} · ${d} / 4,0 km · Total ${tot} km`, sign: ["RUTAVIVA", "NEO CITY", "PEDALEÁ AL FUTURO", "#RutaViva", "VUELTAS SIN FIN"], agua: "AGUA · H₂O" },
-  en: { hello: "✨ Welcome to Neo Circuit: endless laps", lap: (n) => `🔁 Lap ${n} done!`, water: "💧 Water station ahead", hud: (n, d, tot) => `🔁 Lap ${n} · ${d} / 4.0 km · Total ${tot} km`, sign: ["RUTAVIVA", "NEO CITY", "RIDE THE FUTURE", "#RutaViva", "ENDLESS LAPS"], agua: "WATER · H₂O" },
-  pt: { hello: "✨ Bem-vindo ao Neo Circuito: voltas sem fim", lap: (n) => `🔁 Volta ${n} completa!`, water: "💧 Posto de hidratação à frente", hud: (n, d, tot) => `🔁 Volta ${n} · ${d} / 4,0 km · Total ${tot} km`, sign: ["RUTAVIVA", "NEO CITY", "PEDALE O FUTURO", "#RutaViva", "VOLTAS SEM FIM"], agua: "ÁGUA · H₂O" },
+  es: { hello: "✨ Bienvenido al Social Ride Neo City: vueltas sin fin", lap: (n) => `🔁 ¡Vuelta ${n} completada!`, water: "💧 Puesto de hidratación adelante", hud: (n, d, tot) => `🔁 Vuelta ${n} · ${d} / 4,0 km · Total ${tot} km`, sign: ["RUTAVIVA", "NEO CITY", "PEDALEÁ AL FUTURO", "#RutaViva", "VUELTAS SIN FIN"], agua: "AGUA · H₂O" },
+  en: { hello: "✨ Welcome to Social Ride Neo City: endless laps", lap: (n) => `🔁 Lap ${n} done!`, water: "💧 Water station ahead", hud: (n, d, tot) => `🔁 Lap ${n} · ${d} / 4.0 km · Total ${tot} km`, sign: ["RUTAVIVA", "NEO CITY", "RIDE THE FUTURE", "#RutaViva", "ENDLESS LAPS"], agua: "WATER · H₂O" },
+  pt: { hello: "✨ Bem-vindo ao Social Ride Neo City: voltas sem fim", lap: (n) => `🔁 Volta ${n} completa!`, water: "💧 Posto de hidratação à frente", hud: (n, d, tot) => `🔁 Volta ${n} · ${d} / 4,0 km · Total ${tot} km`, sign: ["RUTAVIVA", "NEO CITY", "PEDALE O FUTURO", "#RutaViva", "VOLTAS SEM FIM"], agua: "ÁGUA · H₂O" },
 };
 const tx = () => TXT[lang()];
 const fmt = (v) => { const s = v.toFixed(1); return lang() === "en" ? s : s.replace(".", ","); };
