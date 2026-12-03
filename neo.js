@@ -311,6 +311,7 @@ function hideStuff(st) {
   if (st.terr && st.terr.material !== st.mats.ground) st.terr.material = st.mats.ground;
   if (st.far && st.far.material !== st.mats.far) st.far.material = st.mats.far;
   st.styleRoad();
+  const cb = document.getElementById("clBox"); if (cb && cb.style.display !== "none") { cb.style.display = "none"; st.clBox = cb; }
 }
 
 function teardown() {
@@ -324,6 +325,7 @@ function teardown() {
     const f = R().scene.fog; if (f && st.fog) { f.color.setHex(st.fog.c); f.near = st.fog.n; f.far = st.fog.f; }
     if (st.roadOrig) { const o = st.roadOrig, m = o.m; m.map = o.map; m.bumpMap = o.bump; m.roughnessMap = o.rough; m.roughness = o.r; m.metalness = o.mt; m.userData.neo = false; m.needsUpdate = true; }
     st.hud && st.hud.remove();
+    if (st.clBox) st.clBox.style.display = "";
   } catch (e) { console.warn("[neo]", e); }
   const s = S(); if (s) { s.loop = false; s.laps = 0; }
 }
