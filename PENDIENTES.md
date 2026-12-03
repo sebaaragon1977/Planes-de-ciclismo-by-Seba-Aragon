@@ -1,6 +1,21 @@
 # Pendientes
 
-## Compartir la rodada en Strava y Garmin Connect
+## Strava — HECHO (falta configurarlo)
+
+El enlace por usuario está programado: `strava.js`, `supabase/functions/strava/index.ts`
+y `supabase/migraciones/2026-12-03_strava.sql`. Para que funcione hay que, una sola vez:
+
+1. Crear la app en https://www.strava.com/settings/api. En **Authorization Callback
+   Domain** poner sólo el dominio del proyecto de Supabase (`<ref>.supabase.co`), sin
+   `https://` y sin ruta.
+2. Guardar `STRAVA_CLIENT_ID` y `STRAVA_CLIENT_SECRET` como secretos de Supabase.
+   El secret no va nunca al repo ni a la página.
+3. Correr la migración y desplegar la function **con `--no-verify-jwt`**: el callback
+   de Strava llega sin JWT. La function igual valida el JWT en todas las acciones POST.
+
+Lo que falta todavía: la imagen con el logo (ver abajo) y Garmin.
+
+## Compartir la rodada: la imagen y Garmin Connect
 
 **Qué se quiere.** Que cada usuario conecte su cuenta y publique lo que hizo en
 el rodillo, con una imagen del recorrido que lleve el nombre RutaViva y el logo.
