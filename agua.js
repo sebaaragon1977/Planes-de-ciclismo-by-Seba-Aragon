@@ -225,7 +225,7 @@
   let doneWorld = null, busy = false;
   async function update() {
     const w = R.world && R.world();
-    if (!w || w === doneWorld || busy || !S.route || !S.origin) return;
+    if (!w || w === doneWorld || busy || !S.route || !S.origin || window.__NEO_ON) return;
     doneWorld = w;
     if (!enabled) return;
     const terr = terrainMesh(w); if (!terr) { doneWorld = null; return; }

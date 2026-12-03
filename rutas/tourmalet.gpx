@@ -2,31 +2,6 @@
 <gpx version="1.1" creator="RutaViva" xmlns="http://www.topografix.com/GPX/1/1">
 <metadata><name>Col du Tourmalet (desde Luz-Saint-Sauveur)</name><desc>Trazado generado con OpenStreetMap (© colaboradores de OpenStreetMap, ODbL). Altimetría: Copernicus DEM (Open-Meteo), filtrada.</desc></metadata>
 <trk><name>Col du Tourmalet (desde Luz-Saint-Sauveur)</name><trkseg>
-<trkpt lat="42.872280" lon="0.003900"><ele>744.0</ele></trkpt>
-<trkpt lat="42.872260" lon="0.004000"><ele>744.1</ele></trkpt>
-<trkpt lat="42.872530" lon="0.004420"><ele>744.5</ele></trkpt>
-<trkpt lat="42.872580" lon="0.004730"><ele>744.8</ele></trkpt>
-<trkpt lat="42.872970" lon="0.005650"><ele>746.9</ele></trkpt>
-<trkpt lat="42.873740" lon="0.006230"><ele>749.0</ele></trkpt>
-<trkpt lat="42.874310" lon="0.006430"><ele>749.9</ele></trkpt>
-<trkpt lat="42.874370" lon="0.006090"><ele>750.4</ele></trkpt>
-<trkpt lat="42.874710" lon="0.005950"><ele>751.3</ele></trkpt>
-<trkpt lat="42.875353" lon="0.006893"><ele>757.3</ele></trkpt>
-<trkpt lat="42.875997" lon="0.007837"><ele>765.7</ele></trkpt>
-<trkpt lat="42.876640" lon="0.008780"><ele>774.4</ele></trkpt>
-<trkpt lat="42.876850" lon="0.009260"><ele>778.4</ele></trkpt>
-<trkpt lat="42.877300" lon="0.010670"><ele>786.0</ele></trkpt>
-<trkpt lat="42.877685" lon="0.011720"><ele>788.9</ele></trkpt>
-<trkpt lat="42.878070" lon="0.012770"><ele>791.6</ele></trkpt>
-<trkpt lat="42.878160" lon="0.013270"><ele>793.4</ele></trkpt>
-<trkpt lat="42.878170" lon="0.014230"><ele>798.7</ele></trkpt>
-<trkpt lat="42.878180" lon="0.015190"><ele>805.2</ele></trkpt>
-<trkpt lat="42.878285" lon="0.016760"><ele>813.7</ele></trkpt>
-<trkpt lat="42.878390" lon="0.018330"><ele>819.1</ele></trkpt>
-<trkpt lat="42.878450" lon="0.019710"><ele>827.8</ele></trkpt>
-<trkpt lat="42.878510" lon="0.021090"><ele>837.3</ele></trkpt>
-<trkpt lat="42.878570" lon="0.022470"><ele>844.5</ele></trkpt>
-<trkpt lat="42.878930" lon="0.024135"><ele>855.6</ele></trkpt>
 <trkpt lat="42.879290" lon="0.025800"><ele>870.5</ele></trkpt>
 <trkpt lat="42.879460" lon="0.026210"><ele>873.4</ele></trkpt>
 <trkpt lat="42.879720" lon="0.026600"><ele>876.5</ele></trkpt>

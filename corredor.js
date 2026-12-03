@@ -206,7 +206,7 @@
   let busy = false;
   async function tick() {
     try {
-      const r = R(), s = S(); if (!r || !s || !s.route || s.loading || busy) return;
+      const r = R(), s = S(); if (!r || !s || !s.route || s.loading || busy || window.__NEO_ON) return;
       const w = r.world(); if (!w) return;
       const terr = terrainMesh(w);
       if (corridor && corridor.terr === terr && corridor.mesh.material.map !== terr.material.map) { corridor.mesh.material.map = terr.material.map; corridor.mesh.material.needsUpdate = true; }

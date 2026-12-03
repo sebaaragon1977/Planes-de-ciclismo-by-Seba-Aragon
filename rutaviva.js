@@ -52,7 +52,7 @@
       search: "Buscar ruta o país…", approx: "aprox.", loadingRoute: "Cargando {name}…",
       scenery: "Paisaje mejorado (balizas, arbustos, mojones)", ads: "Carteles al costado de la ruta",
       km: "km", offline: "No pude conectar con el servidor de cuentas. Podés usar la app igual.", error: "Error: ",
-      types: { "Puerto": "Puertos", "Muro": "Muros", "Gran Fondo": "Gran Fondos", "Recorrido": "Recorridos" },
+      types: { "Circuito": "✨ Mundo RutaViva (vueltas sin fin)", "Puerto": "Puertos", "Muro": "Muros", "Gran Fondo": "Gran Fondos", "Recorrido": "Recorridos" },
     },
     en: {
       tabLogin: "Sign in", tabSignup: "Sign up", password: "Password", password2: "Repeat password", province: "State or province",
@@ -85,7 +85,7 @@
       search: "Search route or country…", approx: "approx.", loadingRoute: "Loading {name}…",
       scenery: "Enhanced scenery (posts, bushes, km markers)", ads: "Roadside billboards",
       km: "km", offline: "Couldn't reach the account server. You can still use the app.", error: "Error: ",
-      types: { "Puerto": "Climbs", "Muro": "Walls", "Gran Fondo": "Gran Fondos", "Recorrido": "Rides" },
+      types: { "Circuito": "✨ RutaViva World (endless laps)", "Puerto": "Climbs", "Muro": "Walls", "Gran Fondo": "Gran Fondos", "Recorrido": "Rides" },
     },
     pt: {
       tabLogin: "Entrar", tabSignup: "Cadastrar", password: "Senha", password2: "Repetir senha", province: "Estado ou província",
@@ -118,7 +118,7 @@
       search: "Buscar rota ou país…", approx: "aprox.", loadingRoute: "Carregando {name}…",
       scenery: "Paisagem melhorada (balizas, arbustos, marcos de km)", ads: "Placas na beira da estrada",
       km: "km", offline: "Não consegui conectar ao servidor de contas. Você pode usar o app mesmo assim.", error: "Erro: ",
-      types: { "Puerto": "Subidas", "Muro": "Muros", "Gran Fondo": "Gran Fondos", "Recorrido": "Percursos" },
+      types: { "Circuito": "✨ Mundo RutaViva (voltas sem fim)", "Puerto": "Subidas", "Muro": "Muros", "Gran Fondo": "Gran Fondos", "Recorrido": "Percursos" },
     },
   };
   const t = (k, vars) => {
@@ -568,8 +568,8 @@
       const q = norm($("rvLibQ").value.trim());
       const list = routes.filter((r) => !q || norm(r.nombre + " " + r.pais).includes(q));
       const types = t("types");
-      $("rvLibList").innerHTML = ["Gran Fondo", "MTB / Gravel", "Puerto", "Muro", "Recorrido"].map((ty) => {
-        const items = list.filter((r) => r.tipo === ty || (ty === "Recorrido" && !["Gran Fondo", "MTB / Gravel", "Puerto", "Muro"].includes(r.tipo)));
+      $("rvLibList").innerHTML = ["Circuito", "Gran Fondo", "MTB / Gravel", "Puerto", "Muro", "Recorrido"].map((ty) => {
+        const items = list.filter((r) => r.tipo === ty || (ty === "Recorrido" && !["Circuito", "Gran Fondo", "MTB / Gravel", "Puerto", "Muro"].includes(r.tipo)));
         if (!items.length) return "";
         return `<div class="rv-lib-group">${types[ty] || ty}</div>` + items.map((r) =>
           `<button class="rv-lib-item" data-id="${r.id}"><span class="n">${r.superficie === "tierra" ? "🟫 " : ""}${esc(r.nombre.replace(" (aprox.)", ""))}${r.aprox ? `<span class="rv-badge">${t("approx")}</span>` : ""}<br><span class="c">${esc(r.pais)}</span></span><span class="k">${r.km.toFixed(1)} ${t("km")}</span></button>`).join("");

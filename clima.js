@@ -62,7 +62,7 @@
   // ───────── Viento y piso mojado → física y rodillo ─────────
   function physics() {
     const s = S(), r = R(); if (!s) return;
-    if (!on || !W.wx || !s.route) { s.windHead = 0; s.windGrade = 0; W.head = 0; return; }
+    if (!on || !W.wx || !s.route || window.__NEO_ON) { s.windHead = 0; s.windGrade = 0; W.head = 0; return; }
     const a = r.Me(s.d), b = r.Me(Math.min(s.route.total, s.d + 10));
     let he = b.x - a.x, hn = -(b.z - a.z); const L = Math.hypot(he, hn) || 1; he /= L; hn /= L;
     const gust = W.gust ? W.gust * 0.5 * (Math.sin(performance.now() / 2300) * 0.5 + 0.5) : 0;
@@ -78,7 +78,7 @@
   // ───────── Cielo, niebla y luz ─────────
   const base = { bg: null, fogC: null, far: null, myFar: null };
   function sky() {
-    const r = R(), sc = r && r.scene; if (!sc || !sc.background || !sc.fog) return;
+    const r = R(), sc = r && r.scene; if (!sc || !sc.background || !sc.fog || window.__NEO_ON) return;
     if (!base.bg) { base.bg = sc.background.clone(); base.fogC = sc.fog.color.clone(); }
     if (base.myFar === null || Math.abs(sc.fog.far - base.myFar) > 1) { base.far = sc.fog.far; base.near = sc.fog.near; }
     const C = r.T.Color;

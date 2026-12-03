@@ -22,7 +22,7 @@
   "nombre": "Col du Tourmalet (desde Luz-Saint-Sauveur)",
   "pais": "Francia",
   "tipo": "Puerto",
-  "km": 18.4,
+  "km": 16.2,
   "archivo": "rutas/tourmalet.gpx",
   "aprox": false
  },
@@ -259,12 +259,12 @@
  },
  {
   "id": "gf-punta-del-este",
-  "nombre": "Gran Fondo Punta del Este (aprox.)",
+  "nombre": "Gran Fondo Punta del Este (GFNY, 146 km)",
   "pais": "Uruguay",
   "tipo": "Gran Fondo",
-  "km": 42.6,
+  "km": 146,
   "archivo": "rutas/gf-punta-del-este.gpx",
-  "aprox": true
+  "aprox": false
  },
  {
   "id": "gf-mendoza",
@@ -355,5 +355,16 @@
   "km": 14.9,
   "archivo": "rutas/yerba-buena-san-javier.gpx",
   "aprox": false
+ },
+ {
+  "id": "neo-circuito",
+  "nombre": "Neo Circuito RutaViva (4 km)",
+  "pais": "Mundo RutaViva",
+  "tipo": "Circuito",
+  "km": 4.0,
+  "archivo": "rutas/neo-circuito.gpx",
+  "aprox": false,
+  "mundo": "neo",
+  "vueltas": true
  }
 ]

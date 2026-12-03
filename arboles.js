@@ -163,7 +163,7 @@
       const r = R(), s = S(); if (!r || !s) return;
       const w = r.world();
       if (w !== world) { reset(); world = w; }
-      if (!enabled || !w || !s.route || s.loading) return;
+      if (!enabled || !w || !s.route || s.loading || window.__NEO_ON) return;
       if (!lib) { load().catch((e) => console.warn("[arboles]", e)); return; }
       if (window.__ARZ) {
         const zr = window.__ARZ.get(s);
