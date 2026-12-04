@@ -1,4 +1,4 @@
-name: RutaViva capture for Reel 1
+name: RutaViva historical capture for Reel 1
 on:
   push:
     branches: [media/reel1-capture]
@@ -10,6 +10,8 @@ jobs:
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: 05e52dd1a1f4dc1ff1833bc7c54101de9695e976
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -39,7 +41,7 @@ jobs:
             await page.waitForTimeout(4000);
             await page.evaluate(()=>{if(window.__S.riding!==true)throw Error('Demo is not running'); console.log('offline demo active');});
             console.log('Route loaded; recording frames');
-            for(const [start,mode] of [[25,0],[620,3],[2600,2],[6700,1]]){
+            for(const [start,mode] of [[25,0],[620,0],[2600,0],[6700,0]]){
               await page.evaluate(({start,mode})=>{const s=window.__S;clearInterval(window.__captureSeek);s.d=start;s.camMode=mode;s.v=7;window.__R.snapCam();const t=performance.now();window.__captureSeek=setInterval(()=>{s.d=Math.min(s.route.total-20,start+(performance.now()-t)*.007);s.v=7;},150);},{start,mode});
               await page.waitForTimeout(6500);
             }
@@ -52,6 +54,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: rutaviva-real-capture
+          name: rutaviva-historical-capture
           path: captures/
-          retention-days: 3
+          retention-days: 7
