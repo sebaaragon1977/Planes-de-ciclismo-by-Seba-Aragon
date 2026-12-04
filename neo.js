@@ -120,8 +120,9 @@ function parkTextures() {
   for(let i=0;i<90000;i++){let v=66+rnd()*35|0;r.fillStyle="rgb("+v+","+v+","+v+")";r.fillRect(rnd()*512,rnd()*1024,1,1);}
   r.fillStyle="#eeeae0";r.fillRect(14,0,7,1024);r.fillRect(491,0,7,1024);
   r.fillStyle="#e3bc54";for(let y=0;y<1024;y+=256)r.fillRect(253,y+24,6,124);
-  const [bc,b]=canvas(128,256);b.fillStyle="#8b969b";b.fillRect(0,0,128,256);
-  for(let y=0;y<256;y+=16)for(let x=0;x<128;x+=16){b.fillStyle=rnd()<.22?"#ddc7a2":"#42596d";b.fillRect(x+3,y+3,10,10);}
+  const [bc,b]=canvas(512,1024);b.fillStyle="#9b9386";b.fillRect(0,0,512,1024);
+  for(let y=0;y<1024;y+=64)for(let x=0;x<512;x+=64){b.fillStyle="#5b6469";b.fillRect(x+8,y+6,48,48);const gr=b.createLinearGradient(x,y,x+50,y+50);gr.addColorStop(0,"#a3c2d1");gr.addColorStop(.35,rnd()<.15?"#bcae8d":"#69899e");gr.addColorStop(1,"#3e586a");b.fillStyle=gr;b.fillRect(x+12,y+10,40,40);b.fillStyle="#c5b8a3";b.fillRect(x,y+56,64,3);b.fillRect(x+31,y+10,2,40);}
+  
   PARK_TEX={grass:tex(gc),road:tex(rc),windows:tex(bc)};
   return PARK_TEX;
 }
@@ -189,8 +190,12 @@ function finishPark(st, halfW, near, ry, base) {
   for(let side of [-1,1])for(let j=0;j<23;j++){
     const x=cx+side*((xmax-xmin)/2+115+rnd()*90),z=zmin-70+j*(zmax-zmin+140)/22;
     const width=26+rnd()*36,depth=35+rnd()*35,h=55+rnd()*170;
-    add(box,windows,x,base+h/2,z,width,h,depth);
-    if(j%5===0){add(box,stone,x,base+h+9,z,width*.56,18,depth*.55);add(cyl,iron,x,base+h+29,z,.6,22,.6);}
+    const style=j%4;
+    add(box,windows,x,base+h*.4,z,width,h*.8,depth);
+    add(box,windows,x,base+h*.88,z,width*(style===0?.58:.84),h*.16,depth*.78);
+    if(style===0){add(box,stone,x,base+h*.99,z,width*.38,h*.11,depth*.4);add(cyl,iron,x,base+h*1.10,z,.5,h*.15,.5);}
+    else if(style===1){add(box,mat(0x718e9f),x,base+h*.96,z,width*.7,2,depth*.72);}
+    if(j%3===0)add(box,stone,x,base+5,z,width+3,10,depth+2);
   }
 
   // Daylight dome, independent of the real-world atmospheric modules.
@@ -223,7 +228,7 @@ function finishPark(st, halfW, near, ry, base) {
     else if(type==="broadway"){add(cyl,black,0,1.77,0,.13,.16,.13,root);add(cyl,black,0,1.69,0,.2,.035,.2,root);arms[1].rotation.z=1.2;}
     else {add(sphere,tm,0,1.7,0,.14,.07,.14,root);add(box,tm,0,1.69,.12,.22,.035,.13,root);}
     const walk=type==="runner"||type==="tourist";root.userData.parkCharacter=type;
-    st.anim.push(t=>{const cam=r.camera.position,dist=Math.hypot(cam.x-root.position.x,cam.z-root.position.z);root.visible=dist<180;if(!root.visible)return;const a=Math.sin(t*(type==="runner"?7:3)+phase);if(walk){arms[0].rotation.x=a*.65;arms[1].rotation.x=-a*.65;legs[0].rotation.x=-a*.65;legs[1].rotation.x=a*.65;}else if(type==="hero"||type==="broadway"){arms[1].rotation.z=1.6+a*.32;arms[1].rotation.x=-.3;}else if(type==="sax"){root.rotation.z=.025*a;}});
+    st.anim.push(t=>{const cam=r.camera.position,dist=Math.hypot(cam.x-root.position.x,cam.z-root.position.z);root.visible=dist<180&&!root.userData.parkReplaced;if(!root.visible)return;const a=Math.sin(t*(type==="runner"?7:3)+phase);if(walk){arms[0].rotation.x=a*.65;arms[1].rotation.x=-a*.65;legs[0].rotation.x=-a*.65;legs[1].rotation.x=a*.65;}else if(type==="hero"||type==="broadway"){arms[1].rotation.z=1.6+a*.32;arms[1].rotation.x=-.3;}else if(type==="sax"){root.rotation.z=.025*a;}});
     return root;
   };
 
@@ -267,6 +272,33 @@ function finishPark(st, halfW, near, ry, base) {
     person(x,z,Math.atan2(tz*side,-tx*side),type,j*.7);
     if(type==="vendor"){add(box,cream,x-tz*side*1.4,H(x,z)+.65,z+tx*side*1.4,1.45,1.3,.85);add(new THREE.ConeGeometry(1.3,.48,12),paint(0xdbb842),x-tz*side*1.4,H(x,z)+2.15,z+tx*side*1.4);}
   }
+  // Use the existing rigged Meshy spectator close to the road; preserve the distinctive costumes.
+  const people=[];st.group.traverse(o=>{if(o.userData.parkCharacter&&["runner","tourist","vendor","broadway"].includes(o.userData.parkCharacter))people.push(o);});
+  const crowdPool=[];let crowdLast=-Infinity;
+  new GLTFLoader().loadAsync("personas/hincha.glb").then(g=>{
+    if(!st.group.parent)return;
+    const clips=g.animations||[],clip=clips.find(a=>a.name.startsWith("Cheer"))||clips[0];
+    for(let k=0;k<10;k++){
+      const model=SkeletonUtils.clone(g.scene);model.visible=false;
+      const bb=new THREE.Box3().setFromObject(model),height=bb.max.y-bb.min.y;
+      if(!Number.isFinite(height)||height<=0)continue;
+      const group=new THREE.Group();group.userData.neo=true;group.add(model);model.scale.setScalar(1.75/height);model.position.y=-bb.min.y*1.75/height;
+      model.traverse(o=>{if(o.isMesh){o.frustumCulled=false;o.userData.neo=true;}});
+      st.group.add(group);const mixer=new THREE.AnimationMixer(model);if(clip){const act=mixer.clipAction(clip);act.play();act.time=k*.19;act.timeScale=.7+k*.025;}
+      crowdPool.push({group,model,mixer,source:null});
+    }
+    st.group.userData.parkMeshyPeople=crowdPool.length;
+  }).catch(e=>console.warn("[park crowd]",e));
+  let crowdPrev=0;
+  st.anim.push(t=>{
+    if(!crowdPool.length)return;
+    const dt=Math.min(.1,Math.max(0,t-crowdPrev));crowdPrev=t;
+    if(t-crowdLast>.6){crowdLast=t;const cam=r.camera.position;
+      const near=people.map(o=>[Math.hypot(o.position.x-cam.x,o.position.z-cam.z),o]).filter(a=>a[0]<90).sort((a,b)=>a[0]-b[0]).slice(0,crowdPool.length);
+      for(let i=0;i<crowdPool.length;i++){const q=crowdPool[i];if(q.source)q.source.userData.parkReplaced=false;q.source=near[i]?.[1]||null;q.model.visible=!!q.source;if(q.source){q.group.position.copy(q.source.position);q.group.rotation.copy(q.source.rotation);q.source.userData.parkReplaced=true;}}
+    }
+    for(const e of crowdPool)if(e.source){e.source.visible=false;e.mixer.update(dt);}
+  });
   // Four local visual pacers using the real cycling model; no account, ranking or draft.
   st.parkPacers=[];
   if(typeof r.makeRider==="function"&&typeof r.animRider==="function")for(let k=0;k<4;k++){
