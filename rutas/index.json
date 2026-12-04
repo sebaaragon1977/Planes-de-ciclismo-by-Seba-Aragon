@@ -361,10 +361,21 @@
   "nombre": "Social Ride Neo City (4 km)",
   "pais": "Mundo RutaViva",
   "tipo": "Circuito",
-  "km": 4.0,
+  "km": 4,
   "archivo": "rutas/neo-circuito.gpx",
   "aprox": false,
   "mundo": "neo",
+  "vueltas": true
+ },
+ {
+  "id": "central-park",
+  "nombre": "Social Ride Central Park (6 km)",
+  "pais": "Mundo RutaViva",
+  "tipo": "Circuito",
+  "km": 6,
+  "archivo": "rutas/central-park.gpx",
+  "aprox": false,
+  "mundo": "park",
   "vueltas": true
  }
 ]
