@@ -64,13 +64,7 @@ async function load(gk = gender) {
   if (gk !== "h") armsDown(geo);
   geo.computeVertexNormals();
   const img = mesh.material.map && mesh.material.map.image;
-  const weighted = skinWeights(geo, skinSampler(img, mesh.material.map));
-  refineSilhouette(weighted, gk);
-  const mat = mesh.material.clone();
-  if (typeof mat.roughness === "number") mat.roughness = Math.max(.68, mat.roughness);
-  if (typeof mat.metalness === "number") mat.metalness = 0;
-  if (mat.map) mat.map.anisotropy = Math.min(8, R()?.renderer?.capabilities?.getMaxAnisotropy?.() || 4);
-  const b = { geo: weighted, mat, img, mats: {}, gk };
+  const b = { geo: skinWeights(geo, skinSampler(img, mesh.material.map)), mat: mesh.material, img, mats: {}, gk };
   bases[gk] = b; if (gk === gender) base = b;
   loadingG[gk] = false;
 }
@@ -126,7 +120,7 @@ function skinSampler(img, tex) {
 function skinWeights(geo, isSkinUV) {
   const uv = geo.attributes.uv;
   const pos = geo.attributes.position, n = pos.count, idx = new Uint16Array(n * 4), wt = new Float32Array(n * 4), region = new Uint8Array(n);
-  const sm = (a, b, t) => { const u = Math.min(1, Math.max(0, (t-a)/(b-a))); return u*u*(3-2*u); }, B = 0.035;
+  const sm = (a, b, t) => Math.min(1, Math.max(0, (t - a) / (b - a))), B = 0.035;
   for (let i = 0; i < n; i++) {
     const x = pos.getX(i), f = pos.getY(i) / HEIGHT, ax = Math.abs(x), side = x >= 0 ? 0 : 1; // 0 = izquierda (+x)
     let a, b, t; // hueso a con peso (1-t), hueso b con peso t
@@ -136,15 +130,13 @@ function skinWeights(geo, isSkinUV) {
     if (f > F.neck + 0.01) { a = 0; b = 1; t = sm(F.neck - 0.01, F.neck + 0.04, f); }
     else if (isArm) {
       const o = 2 + side * 3;
-      if (f > F.shoulder - .04) { a = o; b = 0; t = sm(F.shoulder - .04, F.shoulder + .03, f) * .6; }
-      else if (f > F.elbow - B) { a = o + 1; b = o; t = sm(F.elbow - B, F.elbow + B, f); }
-      else if (f > F.wrist - B * .6) { a = o + 2; b = o + 1; t = sm(F.wrist - B * .6, F.wrist + B * .6, f); }
+      if (f > F.elbow) { a = o + 1; b = o; t = sm(F.elbow - B, F.elbow + B, f); if (f > F.shoulder - 0.04) { a = o; b = 0; t = sm(F.shoulder - 0.04, F.shoulder + 0.03, f) * 0.6; } }
+      else if (f > F.wrist) { a = o + 2; b = o + 1; t = sm(F.wrist - B * 0.6, F.wrist + B * 0.6, f); }
       else { a = o + 2; b = o + 2; t = 0; }
-    } else if (f < F.hip + .055) {
+    } else if (f < F.hip + 0.025) {
       const o = 8 + side * 3;
-      if (f > F.hip - .035) { a = o; b = 0; t = sm(F.hip - .035, F.hip + .055, f); }
-      else if (f > F.knee - B) { a = o + 1; b = o; t = sm(F.knee - B, F.knee + B, f); }
-      else if (f > F.ankle - .02) { a = o + 2; b = o + 1; t = sm(F.ankle - .02, F.ankle + .03, f); }
+      if (f > F.knee) { a = o + 1; b = o; t = sm(F.knee - B, F.knee + B, f); if (f > F.hip - 0.02) { a = o; b = 0; t = sm(F.hip, F.hip + 0.025, f) * 0.35; } }
+      else if (f > F.ankle) { a = o + 2; b = o + 1; t = sm(F.ankle - 0.02, F.ankle + 0.03, f); }
       else { a = o + 2; b = o + 2; t = 0; }
     } else { a = 0; b = 0; t = 0; }
     idx[i * 4] = a; idx[i * 4 + 1] = b; wt[i * 4] = 1 - t; wt[i * 4 + 1] = t;
@@ -165,26 +157,6 @@ function skinWeights(geo, isSkinUV) {
   geo.setAttribute("skinIndex", new THREE.Uint16BufferAttribute(idx, 4));
   geo.setAttribute("skinWeight", new THREE.Float32BufferAttribute(wt, 4));
   return geo;
-}
-
-// Ajuste de silueta sobre los modelos originales; conserva UV, altura y centros articulares.
-function refineSilhouette(geo, gk) {
-  const p = geo.attributes.position, ix = geo.attributes.skinIndex, wt = geo.attributes.skinWeight;
-  const female = gk === "m";
-  const bell = (f, c, w) => Math.exp(-Math.pow((f-c)/w, 2));
-  for (let i=0; i<p.count; i++) {
-    const x=p.getX(i), y=p.getY(i), z=p.getZ(i), f=y/HEIGHT;
-    const a=ix.getX(i), b=ix.getY(i), wa=wt.getX(i), wb=wt.getY(i);
-    const torso=(a===0?wa:0)+(b===0?wb:0);
-    const head=(a===1?wa:0)+(b===1?wb:0);
-    // Cambios moderados en hombros, cintura y cadera, sin mover las manos ni los pies.
-    const shoulder=bell(f,.77,.065), waist=bell(f,.63,.055), hip=bell(f,.535,.07);
-    const sx=1+torso*(female?-.065*shoulder-.035*waist+.065*hip:.065*shoulder+.015*waist-.025*hip);
-    const sz=1+torso*(female?.018*hip-.015*waist:.025*shoulder);
-    const headScale=1-.025*head;
-    p.setXYZ(i,x*sx*headScale,y,z*sz*headScale);
-  }
-  p.needsUpdate=true;geo.computeVertexNormals();geo.computeBoundingBox();geo.computeBoundingSphere();
 }
 
 // Máscara (en la textura) de la parte de abajo del cuerpo: triángulos con los tres vértices debajo de la cadera
@@ -344,18 +316,40 @@ function riders() {
   r.scene.traverse((o) => { if (o.userData && o.userData.T && o.userData.legs && o.userData.arms) out.push(o); });
   return out;
 }
+// La geometría básica nunca se oculta hasta disponer de una pose válida.
+const basicOnly = new URLSearchParams(location.search).get("ciclista") === "0";
+const failed = new WeakMap();
+function showBasic(root, state) {
+  if(state){state.sk.visible=false;for(const o of state.body)if(o)o.visible=true;}
+  else {
+    const u=root.userData;
+    for(const o of [u.T,u.H,u.neck])if(o)o.visible=true;
+    for(const L of u.legs||[])for(const o of [L.thS,L.thK,L.knee,L.c1,L.c2,L.sock,L.shoe])if(o)o.visible=true;
+    for(const A of u.arms||[])for(const o of [A.sl,A.up,A.elb,A.fo,A.gv])if(o)o.visible=true;
+  }
+}
 function frame() {
   requestAnimationFrame(frame);
-  if (!base) return;
-  try {
-    for (const root of riders()) {
-      let s = st.get(root); if (!s) { if (!enabled) continue; s = setup(root); }
-      s.sk.visible = enabled; for (const o of s.body) o.visible = !enabled;
-      if (s.gk !== base.gk) { s.sk.geometry = base.geo; s.sk.material = kitMaterial(kitId); s.kit = kitId; s.gk = base.gk; }
-      if (s.kit !== kitId || s.skin !== skinId) { s.sk.material = kitMaterial(kitId); s.kit = kitId; s.skin = skinId; }
-      if (enabled) pose(root, s);
+  if (!R() || !R().scene) return;
+  for (const root of riders()) {
+    let s=st.get(root);
+    if(!enabled||basicOnly||!base||failed.get(root)===base){
+      if(s)showBasic(root,s);
+      else if(basicOnly||!base)showBasic(root,null);
+      continue;
     }
-  } catch (e) { console.warn("[ciclista]", e); }
+    try {
+      if(!s)s=setup(root);
+      if(s.gk!==base.gk){s.sk.geometry=base.geo;s.sk.material=kitMaterial(kitId);s.kit=kitId;s.skin=skinId;s.gk=base.gk;}
+      if(s.kit!==kitId||s.skin!==skinId){s.sk.material=kitMaterial(kitId);s.kit=kitId;s.skin=skinId;}
+      pose(root,s);
+      if(!s.bones.every(b=>b.matrix.elements.every(Number.isFinite)))throw new Error("Pose inválida");
+      s.sk.visible=true;
+      for(const o of s.body)if(o)o.visible=false;
+    }catch(e){
+      failed.set(root,base);showBasic(root,s);console.warn("[ciclista] se conserva modelo básico",e);
+    }
+  }
 }
 function addUI() {
   if (document.getElementById("chkCiclistaPro")) return;
@@ -383,5 +377,5 @@ function start() {
   requestAnimationFrame(frame);
   setInterval(() => { try { addUI(); if (enabled && (!base || base.gk !== gender) && loadingG[gender] !== "error") load(gender).catch((e) => console.warn("[ciclista]", e)); } catch (e) { console.warn("[ciclista]", e); } }, 1000);
 }
-window.__CIC = { get base() { return base; }, get gender() { return gender; }, get enabled() { return enabled; }, setSkin: (v) => { if (SKINS.some((x) => x.id === v)) skinId = v; }, SKINS };
+window.__CIC = { get base() { return base; }, get gender() { return gender; }, get enabled() { return enabled && !basicOnly; }, setSkin: (v) => { if (SKINS.some((x) => x.id === v)) skinId = v; }, SKINS };
 if (window.__R) start(); else addEventListener("rodillo-listo", start, { once: true });
