@@ -54,7 +54,7 @@ let base = null;
 async function load(gk = gender) {
   if (bases[gk] || loadingG[gk]) { if (bases[gk] && gk === gender) base = bases[gk]; return; } loadingG[gk] = true;
   let g;
-  try { g = await new GLTFLoader().loadAsync(BODIES[gk].file); } catch (e) { loadingG[gk] = "error"; if (gk !== "h") { gender = "h"; } throw e; }
+  try { g = await new GLTFLoader().loadAsync(BODIES[gk].file); } catch (e) { loadingG[gk] = "error"; if (gk !== "h" && gender===gk) { gender = "h"; } throw e; }
   let mesh = null; g.scene.traverse((o) => { if (o.isMesh && !mesh) mesh = o; });
   mesh.updateMatrixWorld(true);
   const geo = mesh.geometry.clone().applyMatrix4(mesh.matrixWorld);
@@ -251,7 +251,8 @@ function paintLogo(g, w, h, img, front) {
   }
 }
 // Material por equipo (recolorea la textura: azul noche → color principal, naranja → color de acento)
-function kitMaterial(id, skin = skinId) {
+function kitMaterial(id, skin = skinId, model = base) {
+  const base = model;
   const key = id + "|" + skin;
   if (base.mats[key]) return base.mats[key];
   const k = KITS.find((x) => x.id === id) || KITS[0], sk = SKINS.find((x) => x.id === skin) || SKINS[0];
@@ -294,10 +295,10 @@ function ends(mesh, out0, out1) { // extremos de un tubo ubicado con rs(): posic
   const up = new THREE.Vector3(0, 1, 0).applyQuaternion(mesh.quaternion).multiplyScalar(mesh.scale.y / 2);
   out0.copy(mesh.position).sub(up); out1.copy(mesh.position).add(up);
 }
-function setup(root) {
+function setup(root, model = base, kit = kitId, skin = skinId) {
   const u = root.userData;
   const bones = BONE_REST.map((p) => { const b = new THREE.Bone(); b.position.copy(p); return b; });
-  const sk = new THREE.SkinnedMesh(base.geo, kitMaterial(kitId)); sk.name = "rv-ciclista-pro"; sk.castShadow = true; sk.frustumCulled = false;
+  const sk = new THREE.SkinnedMesh(model.geo, kitMaterial(kit, skin, model)); sk.name = "rv-ciclista-pro"; sk.castShadow = true; sk.frustumCulled = false;
   bones.forEach((b) => sk.add(b)); sk.updateMatrixWorld(true);
   sk.bind(new THREE.Skeleton(bones));
   bones.forEach((b) => (b.matrixAutoUpdate = false));
@@ -306,7 +307,7 @@ function setup(root) {
   const body = [u.T, u.H, u.neck];
   for (const L of u.legs) body.push(L.thS, L.thK, L.knee, L.c1, L.c2, L.sock, L.shoe);
   for (const A of u.arms) body.push(A.sl, A.up, A.elb, A.fo, A.gv);
-  const s = { sk, bones, body, kit: kitId, skin: skinId, gk: base.gk };
+  const s = { sk, bones, body, kit, skin, gk: model.gk };
   st.set(root, s); return s;
 }
 // hueso rígido que lleva el segmento de reposo A0→B0 al segmento actual A→B.
@@ -360,24 +361,34 @@ function showBasic(root, state) {
 }
 function frame() {
   requestAnimationFrame(frame);
-  if (!R() || !R().scene) return;
+  const r=R();if(!r||!r.scene)return;
+  const park=(window.__S?.route?.name||"").trim()==="Social Ride Central Park (6 km)";
   for (const root of riders()) {
     let s=st.get(root);
-    if(!enabled||basicOnly||!base||failed.get(root)===base){
-      if(s)showBasic(root,s);
-      else if(basicOnly||!base)showBasic(root,null);
+    const pacer=park&&root.userData.parkPacer;
+    const profile=pacer?root.userData.parkProfile:null;
+    const model=profile?(bases[profile.gender]||base):(bases[gender]||base);
+    const kit=profile?.kit||kitId,skin=profile?.skin||skinId;
+    const force=park&&!basicOnly;
+    if((!enabled&&!force)||basicOnly||!model||failed.get(root)===model){
+      root.userData.rvPremiumReady=false;
+      if(pacer&&!basicOnly){if(s)s.sk.visible=false;root.visible=false;}
+      else showBasic(root,s);
       continue;
     }
     try {
-      if(!s)s=setup(root);
-      if(s.gk!==base.gk){s.sk.geometry=base.geo;s.sk.material=kitMaterial(kitId);s.kit=kitId;s.skin=skinId;s.gk=base.gk;}
-      if(s.kit!==kitId||s.skin!==skinId){s.sk.material=kitMaterial(kitId);s.kit=kitId;s.skin=skinId;}
+      if(!s)s=setup(root,model,kit,skin);
+      if(s.gk!==model.gk||s.kit!==kit||s.skin!==skin){s.sk.geometry=model.geo;s.sk.material=kitMaterial(kit,skin,model);s.gk=model.gk;s.kit=kit;s.skin=skin;}
       pose(root,s);
       if(!s.bones.every(b=>b.matrix.elements.every(Number.isFinite)))throw new Error("Pose inválida");
       s.sk.visible=true;
       for(const o of s.body)if(o)o.visible=false;
+      root.userData.rvPremiumReady=true;
+      root.userData.rvPremiumGender=model.gk;
     }catch(e){
-      failed.set(root,base);showBasic(root,s);console.warn("[ciclista] se conserva modelo básico",e);
+      failed.set(root,model);root.userData.rvPremiumReady=false;
+      if(pacer){if(s)s.sk.visible=false;root.visible=false;}else showBasic(root,s);
+      console.warn("[ciclista] pose premium falló",e);
     }
   }
 }
@@ -405,7 +416,7 @@ function addUI() {
 }
 function start() {
   requestAnimationFrame(frame);
-  setInterval(() => { try { addUI(); if (enabled && (!base || base.gk !== gender) && loadingG[gender] !== "error") load(gender).catch((e) => console.warn("[ciclista]", e)); } catch (e) { console.warn("[ciclista]", e); } }, 1000);
+  setInterval(() => { try { addUI(); const park=(window.__S?.route?.name||'').trim()==='Social Ride Central Park (6 km)'; if (park) { for(const g of ['h','m']) if(!bases[g]&&!loadingG[g])load(g).catch(e=>console.warn('[ciclista]',e)); } else if (enabled && (!base || base.gk !== gender) && loadingG[gender] !== 'error') load(gender).catch(e=>console.warn('[ciclista]',e)); } catch (e) { console.warn("[ciclista]", e); } }, 1000);
 }
-window.__CIC = { get base() { return base; }, get gender() { return gender; }, get enabled() { return enabled && !basicOnly; }, setSkin: (v) => { if (SKINS.some((x) => x.id === v)) skinId = v; }, SKINS };
+window.__CIC = { get base() { return base; }, get gender() { return gender; }, get enabled() { return enabled && !basicOnly; }, get models(){return Object.keys(bases);}, setSkin: (v) => { if (SKINS.some((x) => x.id === v)) skinId = v; }, SKINS };
 if (window.__R) start(); else addEventListener("rodillo-listo", start, { once: true });

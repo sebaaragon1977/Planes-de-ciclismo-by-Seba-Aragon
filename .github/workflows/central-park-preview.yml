@@ -1,19 +1,19 @@
-name: Central Park preview
+name: Central Park premium preview
 on:
   push:
-    branches: [feature/social-ride-central-park]
+    branches: [feature/central-park-premium]
 permissions:
   contents: read
 jobs:
   preview:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --check neo.js && node -e 'const a=require("./rutas/index.json"); if(!a.some(r=>r.id==="central-park"&&r.vueltas))process.exit(1)'
+      - run: node --check neo.js && node --check ciclista.js && node -e 'const a=require("./rutas/index.json"); if(!a.some(r=>r.id==="central-park"&&r.vueltas))process.exit(1)'
       - run: npm install --no-save --no-package-lock playwright
       - run: npx playwright install --with-deps chromium
       - run: |
@@ -37,15 +37,18 @@ jobs:
               await p.evaluate(async()=>{const f=await fetch('/rutas/central-park.gpx');window.__R.loadGpxFile(new File([await f.text()],'central-park.gpx',{type:'application/gpx+xml'}));});
               await p.waitForFunction(()=>window.__NEO_ON&&window.__S.loop&&window.__R.world().getObjectByName('rv-central-park'),{timeout:180000});
               await p.evaluate(()=>{window.__S.simPower=200;document.querySelector('#btnStart').click()});
+              await p.waitForFunction(()=>{const r=window.__R,g=r.world().getObjectByName('rv-central-park');let pacers=0;g.traverse(o=>{if(o.userData.parkPacer&&o.userData.rvPremiumReady&&o.getObjectByName('rv-ciclista-pro')?.visible)pacers++});return pacers===4&&window.__CIC?.models?.length===2&&g.userData.parkHDTrees>0&&g.userData.parkMeshyPeople>=6&&g.userData.parkLandscapePremium===true&&g.userData.parkAutumnArt===true&&g.userData.parkThemeCounts?.every(n=>n>=6);},{timeout:150000});
+              console.log('Premium models validated',await p.evaluate(()=>({models:window.__CIC.models,trees:window.__R.world().getObjectByName('rv-central-park').userData.parkHDTrees,people:window.__R.world().getObjectByName('rv-central-park').userData.parkMeshyPeople})));
               const park=await p.evaluate(()=>{const g=window.__R.world().getObjectByName('rv-central-park');let characters=0,pacers=0;g.traverse(o=>{if(o.userData.parkCharacter)characters++;if(o.userData.parkPacer)pacers++});return {characters,pacers}});console.log('Park objects',JSON.stringify(park));if(park.characters<15||park.pacers!==4)throw Error('Missing park characters or pacers');
-              for(const [i,d] of [[0,100],[1,1100],[2,2150],[3,3100],[4,4150],[5,5200]]){
+              for(const [i,d] of [[0,35],[1,1035],[2,2035],[3,3035],[4,4035],[5,5035]]){
                 await p.evaluate(d=>{window.__S.d=d;window.__R.snapCam()},d);
                 await p.waitForTimeout(2500);
+                const view=await p.evaluate(zi=>{const r=window.__R,g=r.world().getObjectByName('rv-central-park'),cam=r.camera;g.updateMatrixWorld(true);cam.updateMatrixWorld(true);let people=0,landmarks=0;g.traverse(o=>{if(o.userData.parkTheme!==zi)return;const p=o.getWorldPosition(cam.position.clone());p.y+=o.userData.parkCharacter?1.4:2.3;const q=p.clone().project(cam);if(Math.abs(q.x)<.98&&Math.abs(q.y)<.98&&q.z>-1&&q.z<1&&p.distanceTo(cam.position)<110){if(o.userData.parkCharacter)people++;else if(o.userData.parkThemeDistance!=null)landmarks++;}});return {people,landmarks,trees:g.userData.parkHDTrees};},i);console.log('Themed scene in camera',i,JSON.stringify(view));if(view.people<2||view.landmarks<1||view.trees<10)throw Error('Theme not visible in camera for sector '+i);
                 const data=await p.evaluate(()=>{const c=[...document.querySelectorAll('canvas')].sort((a,b)=>b.width*b.height-a.width*a.height)[0];return c.toDataURL('image/png').split(',')[1]});
                 require('fs').writeFileSync('preview/park-'+i+'.png',Buffer.from(data,'base64'));
                 console.log('Captured sector',i);
                 if(i===0){await p.evaluate(()=>{const el=document.querySelector('#selGenPro');if(el){const v=[...el.options].find(o=>o.value!==el.value);if(v){el.value=v.value;el.dispatchEvent(new Event('change'))}}});}
-                console.log('Avatar',await p.evaluate(()=>({gender:window.__CIC?.gender,body:!!window.__CIC?.base,localVisible:window.__R.rider.visible})));
+                const riders=await p.evaluate(()=>{let arr=[];window.__R.scene.traverse(o=>{if(o.userData.T&&o.userData.legs&&o.userData.arms){const mesh=o.getObjectByName('rv-ciclista-pro');arr.push({pacer:!!o.userData.parkPacer,ready:!!o.userData.rvPremiumReady,model:o.userData.rvPremiumGender,visible:!!mesh?.visible,vertices:mesh?.geometry?.attributes?.position?.count||0})}});return arr});console.log('Premium rider meshes',JSON.stringify(riders));if(riders.filter(o=>o.pacer&&o.ready&&o.visible&&o.vertices>500).length!==4||!riders.some(o=>!o.pacer&&o.ready&&o.visible&&o.vertices>500))throw Error('Basic rider fallback still present');
               }
               console.log(await p.evaluate(()=>({name:window.__S.route.name,total:window.__S.route.total,loop:window.__S.loop,park:!!window.__R.world().getObjectByName('rv-central-park')})));
             }finally{await b.close()}
