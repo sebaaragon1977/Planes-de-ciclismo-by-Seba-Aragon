@@ -519,6 +519,7 @@
     const o = S && S.origin; if (!o || !sun) return;
     const p = solarPosition(sunDate(o.lat, o.lon), o.lat, o.lon);
     const night = p.el < 0.035, el = Math.max(p.el, 0.035);
+    window.__M3D.solarElevation = p.el * 180 / Math.PI;
     // escena: x = este, -z = norte, y = arriba
     sunDir.set(Math.sin(p.az) * Math.cos(el), Math.sin(el), -Math.cos(p.az) * Math.cos(el)).normalize();
     const k = Math.min(1, el / (25 * D2R)); // 0 al amanecer, 1 con el sol alto
