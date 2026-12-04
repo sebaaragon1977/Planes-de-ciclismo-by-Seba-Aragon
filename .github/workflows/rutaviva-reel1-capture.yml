@@ -34,11 +34,16 @@ jobs:
             await page.evaluate(async()=>{const res=await fetch('/rutas/alpe-dhuez.gpx');if(!res.ok)throw Error('GPX '+res.status);document.querySelector('#chkTiles').checked=true;window.__R.loadGpxFile(new File([await res.text()],'alpe-dhuez.gpx',{type:'application/gpx+xml'}));});
             await page.waitForFunction(()=>window.__S.route&&!window.__S.loading,{timeout:180000});
             await page.addStyleTag({content:'#panel,#togglePanel,#hud,#sub,#minimap,#profileWrap,#wo,#toast,#rvDemoPlay,.rv-own {visibility:hidden!important} #view,#view *{visibility:visible!important}'});
-            await page.evaluate(()=>document.querySelector('#btnStart').click());
+            await page.addStyleTag({content:'body > :not(#view):not(#attrib):not(script):not(style) {visibility:hidden!important} body > #view {visibility:visible!important}'});
+            await page.evaluate(()=>{window.__S.simPower=300;document.querySelector('#btnStart').click();});
             await page.waitForTimeout(4000);
             await page.evaluate(()=>{if(window.__S.riding!==true)throw Error('Demo is not running'); console.log('offline demo active');});
             console.log('Route loaded; recording frames');
-            await page.waitForTimeout(20000);
+            for(const [start,mode] of [[25,0],[620,3],[2600,2],[6700,1]]){
+              await page.evaluate(({start,mode})=>{const s=window.__S;clearInterval(window.__captureSeek);s.d=start;s.camMode=mode;s.v=7;window.__R.snapCam();const t=performance.now();window.__captureSeek=setInterval(()=>{s.d=Math.min(s.route.total-20,start+(performance.now()-t)*.007);s.v=7;},150);},{start,mode});
+              await page.waitForTimeout(6500);
+            }
+            await page.evaluate(()=>clearInterval(window.__captureSeek));
             console.log(await page.evaluate(()=>({distance:window.__S.d,riding:window.__S.riding,routeInfo:document.querySelector('#routeInfo').textContent,toast:document.querySelector('#toast').textContent})));
             } finally { await context.close(); await browser.close(); }
           })().catch(e=>{console.error(e);process.exit(1)});
