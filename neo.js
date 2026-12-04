@@ -160,6 +160,61 @@ function finishPark(st, halfW, near, ry, base) {
     add(box,windows,x,base+h/2,z,width,h,depth);
     if(j%5===0){add(box,stone,x,base+h+9,z,width*.56,18,depth*.55);add(cyl,iron,x,base+h+29,z,.6,22,.6);}
   }
+
+  // Daylight dome, independent of the real-world atmospheric modules.
+  const [skyCanvas,skyCtx]=canvas(64,512),skyGrad=skyCtx.createLinearGradient(0,0,0,512);
+  skyGrad.addColorStop(0,"#438acb");skyGrad.addColorStop(.38,"#8ec8ef");skyGrad.addColorStop(.51,"#dbeef6");skyGrad.addColorStop(1,"#a5bf9e");
+  skyCtx.fillStyle=skyGrad;skyCtx.fillRect(0,0,64,512);
+  const skyGroup=new THREE.Group(),dome=new THREE.Mesh(new THREE.SphereGeometry(13000,48,24),new THREE.MeshBasicMaterial({map:tex(skyCanvas,true,false),side:THREE.BackSide,fog:false,depthWrite:false,depthTest:false}));
+  dome.renderOrder=-.1;dome.frustumCulled=false;skyGroup.add(dome);r.scene.add(skyGroup);st.sky=skyGroup;
+  // Original stylized NYC street characters; never enter the bike lane.
+  const humanGeo={head:new THREE.SphereGeometry(.125,12,9),body:new THREE.CapsuleGeometry(.18,.30,3,10),limb:new THREE.CapsuleGeometry(.055,.25,3,8),leg:new THREE.CapsuleGeometry(.075,.31,3,8),shoe:new THREE.BoxGeometry(.16,.11,.26)};
+  const palette=new Map(),paint=(v)=>{if(!palette.has(v))palette.set(v,mat(v));return palette.get(v)};
+  const person=(x,z,angle,type,phase)=>{
+    const root=new THREE.Group();root.position.set(x,H(x,z)+.02,z);root.rotation.y=angle;root.userData.neo=true;st.group.add(root);
+    const looks={runner:[0x16a2aa,0x283344,0xc78f67],tourist:[0xd7a745,0x334760,0x8c5740],sax:[0x292b37,0x22242c,0x916343],liberty:[0x6aab91,0x6aab91,0x86b9a0],hero:[0xbd2636,0x1c417f,0xbd2636],broadway:[0xe5e2db,0x25232c,0xdfad83],vendor:[0xf0e1ba,0x343c4b,0xa06d49]};
+    const [shirt,pants,skin]=looks[type],sm=paint(skin),tm=paint(shirt),pm=paint(pants),black=paint(0x292c30);
+    add(humanGeo.head,sm,0,1.62,0,1,1,1,root);
+    add(humanGeo.body,tm,0,1.18,0,1,1,.72,root);
+    const arms=[],legs=[];
+    for(const side of [-1,1]){
+      const shoulder=new THREE.Group();shoulder.position.set(side*.22,1.4,0);root.add(shoulder);
+      add(humanGeo.limb,tm,0,-.16,0,1,1,1,shoulder);add(humanGeo.head,sm,0,-.34,0,.42,.48,.42,shoulder);arms.push(shoulder);
+      const hip=new THREE.Group();hip.position.set(side*.09,.91,0);root.add(hip);add(humanGeo.leg,pm,0,-.22,0,1,1,1,hip);add(humanGeo.leg,pm,0,-.59,0,.83,.85,.83,hip);add(humanGeo.shoe,black,0,-.83,.055,1,1,1,hip);legs.push(hip);
+    }
+    if(type==="hero"){for(const side of [-1,1]){const eye=add(sphere,cream,side*.055,1.635,.108,.043,.026,.018,root);eye.rotation.z=side*.4;}add(box,black,0,1.23,.145,.07,.1,.016,root);}
+    else if(type==="liberty"){add(cyl,tm,0,.58,0,.34,1.12,.34,root);add(cyl,tm,0,1.74,0,.135,.075,.135,root);
+      for(let k=0;k<7;k++){const a=k*Math.PI/3,sp=add(new THREE.ConeGeometry(.035,.15,5),tm,Math.sin(a)*.13,1.8,Math.cos(a)*.13,1,1,1,root);sp.rotation.z=-Math.sin(a)*.65;sp.rotation.x=Math.cos(a)*.65;}
+      arms[1].rotation.z=2.65;add(cyl,paint(0xd7ae59),.39,1.95,0,.04,.27,.04,root);add(sphere,paint(0xffb741),.39,2.11,0,.07,.10,.07,root);
+    }else if(type==="sax"){add(cyl,black,0,1.74,0,.15,.08,.15,root);add(cyl,black,0,1.69,0,.205,.025,.205,root);arms[0].rotation.x=-.8;arms[1].rotation.x=-1.05;const gold=paint(0xd8ac48),tube=new THREE.TorusGeometry(.13,.038,8,20,Math.PI);const sax=add(tube,gold,.06,1.06,.24,1,1,1,root);sax.rotation.z=Math.PI;add(cyl,gold,.17,1.22,.24,.07,.20,.07,root);}
+    else if(type==="tourist"){add(box,paint(0xb43e37),0,1.2,-.19,.28,.4,.15,root);}
+    else if(type==="broadway"){add(cyl,black,0,1.77,0,.13,.16,.13,root);add(cyl,black,0,1.69,0,.2,.035,.2,root);arms[1].rotation.z=1.2;}
+    else {add(sphere,tm,0,1.7,0,.14,.07,.14,root);add(box,tm,0,1.69,.12,.22,.035,.13,root);}
+    const walk=type==="runner"||type==="tourist";root.userData.parkCharacter=type;
+    st.anim.push(t=>{const cam=r.camera.position,dist=Math.hypot(cam.x-root.position.x,cam.z-root.position.z);root.visible=dist<180;if(!root.visible)return;const a=Math.sin(t*(type==="runner"?7:3)+phase);if(walk){arms[0].rotation.x=a*.65;arms[1].rotation.x=-a*.65;legs[0].rotation.x=-a*.65;legs[1].rotation.x=a*.65;}else if(type==="hero"||type==="broadway"){arms[1].rotation.z=1.6+a*.32;arms[1].rotation.x=-.3;}else if(type==="sax"){root.rotation.z=.025*a;}});
+    return root;
+  };
+  const characters=["runner","tourist","sax","liberty","hero","broadway","vendor"];
+  for(let k=10,j=0;k<rt.n-10;k+=Math.max(10,Math.round(rt.n/52)),j++){
+    const [tx,tz]=tangent(rt,k),side=j%2?1:-1,off=halfW+3.8,x=rt.x[k]-tz*off*side,z=rt.z[k]+tx*off*side;
+    if(near(x,z,30)[0]<halfW+2)continue;
+    const type=characters[j%characters.length];person(x,z,Math.atan2(tz*side,-tx*side),type,j*.7);
+    if(type==="vendor"){add(box,cream,x-tz*side*1.1,H(x,z)+.65,z+tx*side*1.1,1.45,1.3,.85);add(new THREE.ConeGeometry(1.3,.48,12),paint(0xdbb842),x-tz*side*1.1,H(x,z)+2.15,z+tx*side*1.1);}
+  }
+  // Four local visual pacers using the real cycling model; no account, ranking or draft.
+  st.parkPacers=[];
+  if(typeof r.makeRider==="function"&&typeof r.animRider==="function")for(let k=0;k<4;k++){
+    const rider=r.makeRider();rider.userData.rvKeep=true;rider.userData.parkPacer=true;st.group.add(rider);st.parkPacers.push(rider);
+    const kits=["rutaviva","azul","celeste","rutaviva"];try{r.fx&&r.fx.dressRider(rider,kits[k]);}catch{}
+    const qstate={wheel:0,crank:0,v:7.4+k*.3,ftp:225,cad:85,p:160,grade:0};let lastT=null,d=20+k*13;
+    st.anim.push(t=>{const dt=lastT===null?0:Math.min(.1,Math.max(0,t-lastT));lastT=t;d=(d+qstate.v*dt)%rt.total;
+      const a=r.Me(d),b=r.Me((d+6)%rt.total),c=r.Me((d+rt.total-6)%rt.total);
+      const dx=b.x-c.x,dz=b.z-c.z,l=Math.hypot(dx,dz)||1,lane=(k%2?1:-1)*1.25;
+      rider.position.set(a.x-dz/l*lane,a.y+.25,a.z+dx/l*lane);rider.lookAt(rider.position.x+dx/l,rider.position.y+(b.y-c.y)/12,rider.position.z+dz/l);qstate.grade=a.grade||0;
+      rider.visible=r.camera.position.distanceTo(rider.position)<220;if(rider.visible)r.animRider(dt,rider,qstate);
+    });
+  }
+
   // Road material remains on the existing physics mesh.
   st.styleRoad=()=>{
     const m=st.road.material;if(!m||m.userData.park)return;
@@ -391,7 +446,8 @@ function build(w, rt) {
 function under(o, g) { for (let a = o; a; a = a.parent) if (a === g) return true; return false; }
 function hideStuff(st) {
   st.world.traverse((o) => {
-    if (o.userData.neo || o.userData.rvKeep) return;
+    if (o.userData.neo || o.userData.rvKeep || under(o,st.group)) return;
+    for(let a=o;a;a=a.parent)if(a.userData&&(a.userData.rvKeep||(a.userData.T&&a.userData.legs&&a.userData.arms)))return;
     if (o.isInstancedMesh && o.visible && !under(o, st.group)) { o.visible = false; st.hidden.push(o); }
     const n = (o.name || "").toLowerCase();
     if ((o.isMesh) && o.visible && /poste|delinea|tacha|reflect|guard|bolardo/.test(n)) { o.visible = false; st.hidden.push(o); }
