@@ -24,8 +24,7 @@
 
   const paso = (nombre, fn) => { try { fn(); } catch (e) { console.warn("[definicion] " + nombre, e); } };
 
-  const HORIZONTE = "#dfe9f2";   // el cielo cerca del suelo y la niebla comparten este color
-  const CENIT     = "#4a86c8";
+  // Cielo y horizonte se controlan en rutaviva.js.
 
   // ─────────── 1. Tone mapping real, en lugar del filtro CSS ───────────
   // mejoras3d.js simula el grado de color con un filtro CSS sobre el canvas.
@@ -73,39 +72,13 @@
       const lista = Array.isArray(m) ? m : [m];
       for (const mat of lista) for (const k of RANURAS) if (mat[k]) n += afilarTex(mat[k]);
     });
-    if (sc.fog && sc.fog.color) sc.fog.color.set(HORIZONTE);   // el mundo se rearma al cargar un GPX
+    // La niebla pertenece al módulo de clima/paisaje; no sobrescribir su color.
     return n;
   };
   paso("nitidez", barrer);
   setInterval(() => paso("nitidez", barrer), 2500);
 
-  // ─────────── 3. Cielo con degradé y niebla del mismo color ───────────
-  // R.T no expone ShaderMaterial, así que el degradé va pintado en un canvas.
-  paso("cielo", () => {
-    const c = document.createElement("canvas"); c.width = 8; c.height = 256;
-    const cx = c.getContext("2d");
-    const g = cx.createLinearGradient(0, 0, 0, 256);
-    g.addColorStop(0, CENIT); g.addColorStop(0.55, "#9fc4e4"); g.addColorStop(1, HORIZONTE);
-    cx.fillStyle = g; cx.fillRect(0, 0, 8, 256);
-
-    const tex = new T.CanvasTexture(c);
-    tex.colorSpace = T.SRGB; tex.minFilter = 1006; tex.generateMipmaps = false;
-    vistas.add(tex);   // que el barrido no le toque el filtrado
-
-    // La esfera arranca por el polo norte, así que el arriba del canvas cae en el cenit.
-    const domo = new T.Mesh(
-      new T.SphereGeometry(16000, 32, 16),
-      new T.MeshBasicMaterial({ map: tex, side: 1, depthWrite: false, fog: false })
-    );
-    domo.frustumCulled = false; domo.renderOrder = -1;
-    sc.add(domo);
-
-    if (sc.fog && sc.fog.color) sc.fog.color.set(HORIZONTE);
-    if (sc.background && sc.background.set) sc.background.set(HORIZONTE);
-
-    const seguir = () => { try { if (cam) domo.position.copy(cam.position); } catch {} requestAnimationFrame(seguir); };
-    requestAnimationFrame(seguir);
-  });
+  // El único cielo visible lo crea rutaviva.js. Evita domos superpuestos y conserva el clima.
 
   // ─────────── 4. Calidad adaptativa ───────────
   // Subimos el mapa de sombras a 4096 (texel de 2,4 cm en vez de 4,9 cm) y lo bajamos
@@ -125,12 +98,13 @@
     const aplicar = (k) => {
       nivel = Math.max(0, Math.min(NIV.length - 1, k));
       const L = NIV[nivel];
+      const shadowSize = Math.min(L.sombra, ren.capabilities.maxTextureSize || L.sombra);
       try { ren.setPixelRatio(L.pr); ren.setSize(innerWidth, innerHeight); } catch {}
       try {
         const sh = R.sun && R.sun.shadow;
-        if (sh && sh.mapSize.width !== L.sombra) {
+        if (sh && sh.mapSize.width !== shadowSize) {
           if (sh.map) { sh.dispose(); sh.map = null; }      // three lo rearma solo en el próximo frame
-          sh.mapSize.set(L.sombra, L.sombra);
+          sh.mapSize.set(shadowSize, shadowSize);
         }
       } catch {}
       window.rvPerf.calidad = L.n;
