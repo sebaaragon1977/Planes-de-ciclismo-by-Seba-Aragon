@@ -361,10 +361,21 @@
   "nombre": "Social Ride Neo City (4 km)",
   "pais": "Mundo RutaViva",
   "tipo": "Circuito",
-  "km": 4.0,
+  "km": 4,
   "archivo": "rutas/neo-circuito.gpx",
   "aprox": false,
   "mundo": "neo",
+  "vueltas": true
+ },
+ {
+  "id": "central-park-fun-loop",
+  "nombre": "Central Park Fun Loop (4 km)",
+  "pais": "Mundo RutaViva · NYC",
+  "tipo": "Circuito",
+  "km": 4,
+  "archivo": "rutas/central-park-fun-loop.gpx",
+  "aprox": false,
+  "mundo": "central-park",
   "vueltas": true
  }
 ]
