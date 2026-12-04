@@ -1,0 +1,46 @@
+name: RutaViva capture for Reel 1
+on:
+  push:
+    branches: [media/reel1-capture]
+permissions:
+  contents: read
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --no-package-lock playwright
+      - run: npx playwright install --with-deps chromium
+      - run: |
+          mkdir -p captures
+          python3 -m http.server 8765 > /tmp/rv-http.log 2>&1 &
+          cat > capture.cjs <<'JS'
+          const {chromium}=require('playwright');
+          (async()=>{
+            const browser=await chromium.launch({headless:true,args:['--enable-unsafe-swiftshader','--use-angle=swiftshader']});
+            const context=await browser.newContext({viewport:{width:1280,height:720},recordVideo:{dir:'captures',size:{width:1280,height:720}}});
+            const page=await context.newPage();
+            page.on('pageerror',e=>console.log('page error:',e.message));
+            await page.goto('http://127.0.0.1:8765/',{waitUntil:'domcontentloaded'});
+            await page.waitForFunction(()=>window.__R && window.__S,{timeout:60000});
+            await page.evaluate(()=>document.querySelector('#btnDemo').click());
+            await page.waitForFunction(()=>window.__S.route&&!window.__S.loading,{timeout:60000});
+            await page.evaluate(()=>document.querySelector('#btnStart').click());
+            await page.waitForTimeout(4000);
+            await page.screenshot({path:'captures/current-demo.png'});
+            await page.waitForTimeout(16000);
+            await context.close();
+            await browser.close();
+          })().catch(e=>{console.error(e);process.exit(1)});
+          JS
+          node capture.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: rutaviva-real-capture
+          path: captures/
+          retention-days: 3
