@@ -22,22 +22,24 @@ jobs:
           const {chromium}=require('playwright');
           (async()=>{
             const browser=await chromium.launch({headless:true,args:['--enable-unsafe-swiftshader','--use-angle=swiftshader']});
-            const context=await browser.newContext({viewport:{width:720,height:720},recordVideo:{dir:'captures',size:{width:720,height:720}}});
+            const context=await browser.newContext({viewport:{width:540,height:960},recordVideo:{dir:'captures',size:{width:540,height:960}}});
             const page=await context.newPage();
-            await context.route('**/*',route=>{const q=route.request();return !q.url().startsWith('http://127.0.0.1:8765/') || !['GET','HEAD'].includes(q.method())?route.abort():route.continue();});
+            await context.route('**/*',route=>{const q=route.request();const u=new URL(q.url()); const allowed=u.origin==='http://127.0.0.1:8765'||(u.hostname==='s3.amazonaws.com'&&u.pathname.startsWith('/elevation-tiles-prod/'))||(u.hostname==='server.arcgisonline.com'&&u.pathname.startsWith('/ArcGIS/rest/services/World_Imagery/')); return !allowed||!['GET','HEAD'].includes(q.method())?route.abort():route.continue();});
             try {
             page.on('pageerror',e=>console.log('page error:',e.message));
             await page.goto('http://127.0.0.1:8765/',{waitUntil:'domcontentloaded'});
             await page.waitForFunction(()=>window.__R && window.__S,{timeout:60000});
             // Offline developer preview only: hide the presentation overlay, never authenticate or access accounts.
             await page.addStyleTag({content:'#rv-login {display:none!important} body:has(#rv-login) {overflow:hidden}'});
-            await page.evaluate(()=>document.querySelector('#btnDemo').click());
-            await page.waitForFunction(()=>window.__S.route&&!window.__S.loading,{timeout:60000});
+            await page.evaluate(async()=>{const res=await fetch('/rutas/alpe-dhuez.gpx');if(!res.ok)throw Error('GPX '+res.status);document.querySelector('#chkTiles').checked=true;window.__R.loadGpxFile(new File([await res.text()],'alpe-dhuez.gpx',{type:'application/gpx+xml'}));});
+            await page.waitForFunction(()=>window.__S.route&&!window.__S.loading,{timeout:180000});
+            await page.addStyleTag({content:'#panel,#togglePanel,#hud,#sub,#minimap,#profileWrap,#wo,#toast,#rvDemoPlay,.rv-own {visibility:hidden!important} #view,#view *{visibility:visible!important}'});
             await page.evaluate(()=>document.querySelector('#btnStart').click());
             await page.waitForTimeout(4000);
             await page.evaluate(()=>{if(window.__S.riding!==true)throw Error('Demo is not running'); console.log('offline demo active');});
             console.log('Route loaded; recording frames');
-            await page.waitForTimeout(16000);
+            await page.waitForTimeout(20000);
+            console.log(await page.evaluate(()=>({distance:window.__S.d,riding:window.__S.riding,routeInfo:document.querySelector('#routeInfo').textContent,toast:document.querySelector('#toast').textContent})));
             } finally { await context.close(); await browser.close(); }
           })().catch(e=>{console.error(e);process.exit(1)});
           JS
