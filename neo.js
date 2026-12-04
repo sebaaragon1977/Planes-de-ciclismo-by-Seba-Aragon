@@ -5,6 +5,8 @@
    - Arcos de luz sobre la ruta y puestos de hidratación con una gota holográfica.
    - Circuito cerrado: al llegar al final sigue la vuelta siguiente, sin límite (contador de vueltas arriba). */
 import * as THREE from "three";
+import { GLTFLoader } from "./lib/loaders/GLTFLoader.js";
+import * as SkeletonUtils from "./lib/utils/SkeletonUtils.js";
 
 const R = () => window.__R, S = () => window.__S;
 const NAME = "Social Ride Neo City (4 km)";
@@ -111,13 +113,13 @@ let PARK_TEX;
 function parkTextures() {
   if (PARK_TEX) return PARK_TEX;
   const rnd = rng(610);
-  const [gc,g] = canvas(256,256); g.fillStyle="#547d37";g.fillRect(0,0,256,256);
-  for(let i=0;i<15000;i++){g.fillStyle=["#678e42","#476f2c","#79994a","#41652c"][i%4];g.globalAlpha=.35+rnd()*.45;g.fillRect(rnd()*256,rnd()*256,1+rnd()*4,1+rnd()*3);}
+  const [gc,g] = canvas(512,512); g.fillStyle="#547d37";g.fillRect(0,0,512,512);
+  for(let i=0;i<55000;i++){g.fillStyle=["#678e42","#476f2c","#79994a","#41652c"][i%4];g.globalAlpha=.35+rnd()*.45;g.fillRect(rnd()*512,rnd()*512,1+rnd()*3,1+rnd()*3);}
   g.globalAlpha=1;
-  const [rc,r]=canvas(128,512);r.fillStyle="#41474b";r.fillRect(0,0,128,512);
-  for(let i=0;i<5000;i++){let v=45+rnd()*47|0;r.fillStyle="rgb("+v+","+v+","+v+")";r.fillRect(rnd()*128,rnd()*512,1,1);}
-  r.fillStyle="#eeeae0";r.fillRect(5,0,3,512);r.fillRect(120,0,3,512);
-  r.fillStyle="#e3bc54";for(let y=0;y<512;y+=128)r.fillRect(62,y+12,4,62);
+  const [rc,r]=canvas(512,1024);r.fillStyle="#55595b";r.fillRect(0,0,512,1024);
+  for(let i=0;i<90000;i++){let v=66+rnd()*35|0;r.fillStyle="rgb("+v+","+v+","+v+")";r.fillRect(rnd()*512,rnd()*1024,1,1);}
+  r.fillStyle="#eeeae0";r.fillRect(14,0,7,1024);r.fillRect(491,0,7,1024);
+  r.fillStyle="#e3bc54";for(let y=0;y<1024;y+=256)r.fillRect(253,y+24,6,124);
   const [bc,b]=canvas(128,256);b.fillStyle="#8b969b";b.fillRect(0,0,128,256);
   for(let y=0;y<256;y+=16)for(let x=0;x<128;x+=16){b.fillStyle=rnd()<.22?"#ddc7a2":"#42596d";b.fillRect(x+3,y+3,10,10);}
   PARK_TEX={grass:tex(gc),road:tex(rc),windows:tex(bc)};
@@ -131,27 +133,57 @@ function finishPark(st, halfW, near, ry, base) {
   const box=new THREE.BoxGeometry(1,1,1), cyl=new THREE.CylinderGeometry(1,1,1,8), sphere=new THREE.IcosahedronGeometry(1,1);
   const stone=mat(0xa59a89),wood=mat(0x785036),iron=mat(0x26332d),cream=mat(0xece5cb),green=mat(0x37672e);
   const m4=new THREE.Matrix4(),q=new THREE.Quaternion(),p=new THREE.Vector3(),sc=new THREE.Vector3();
-  const inst=(geo,m,rows)=>{if(!rows.length)return;const im=new THREE.InstancedMesh(geo,m,rows.length);rows.forEach((a,i)=>{p.set(a[0],a[1],a[2]);sc.set(a[3],a[4],a[5]);q.identity();m4.compose(p,q,sc);im.setMatrixAt(i,m4);});im.instanceMatrix.needsUpdate=true;im.userData.neo=true;st.group.add(im);};
+  const inst=(geo,m,rows)=>{if(!rows.length)return;const im=new THREE.InstancedMesh(geo,m,rows.length);rows.forEach((a,i)=>{p.set(a[0],a[1],a[2]);sc.set(a[3],a[4],a[5]);q.identity();m4.compose(p,q,sc);im.setMatrixAt(i,m4);});im.instanceMatrix.needsUpdate=true;im.userData.neo=true;st.group.add(im);return im;};
   const xs=Array.from(rt.x),zs=Array.from(rt.z),xmin=Math.min(...xs),xmax=Math.max(...xs),zmin=Math.min(...zs),zmax=Math.max(...zs),cx=(xmin+xmax)/2,cz=(zmin+zmax)/2;
   const lakeX=(xmax-xmin)*.29,lakeZ=(zmax-zmin)*.21;
+  const li=Math.round(rt.n*.39),[ltx,ltz]=tangent(rt,li),lside=((cx-rt.x[li])*(-ltz)+(cz-rt.z[li])*ltx)>0?1:-1;
+  const lx=rt.x[li]-ltz*lside*74,lz=rt.z[li]+ltx*lside*74,lakeAngle=Math.atan2(ltz,ltx),lakeWidth=36,lakeLength=95;
+  const closeLake=(x,z,pad=0)=>{const a=(x-lx)*ltx+(z-lz)*ltz,b=-(x-lx)*ltz+(z-lz)*ltx;return (a/(lakeLength+pad))**2+(b/(lakeWidth+pad))**2<1;};
   const insideLake=(x,z,pad=0)=>((x-cx)/(lakeX+pad))**2+((z-cz)/(lakeZ+pad))**2<1;
   // A fictional lake in the interior of the loop; no geometry touches the cycling lane.
   const lake=add(new THREE.CircleGeometry(1,96),mat(0x4a879c,{roughness:.23,metalness:.18}),cx,base+.12,cz,lakeX,lakeZ,1);
   lake.rotation.x=-Math.PI/2;
   const rim=add(new THREE.RingGeometry(1,1.035,96),mat(0xaaa18b),cx,base+.14,cz,lakeX,lakeZ,1);rim.rotation.x=-Math.PI/2;
-  const trunks=[], crowns=[[],[],[]],bushes=[];
-  for(let k=0;k<rt.n;k+=7){
+  const trunks=[], crowns=[[],[],[]],bushes=[],treePoints=[];
+  for(let k=0;k<rt.n;k+=5){
     const [tx,tz]=tangent(rt,k);
-    for(const side of [-1,1])for(let j=0;j<3;j++){
-      const off=halfW+9+j*24+rnd()*15,x=rt.x[k]-tz*off*side+(rnd()-.5)*5,z=rt.z[k]+tx*off*side+(rnd()-.5)*5;
-      if(near(x,z,65)[0]<halfW+6||insideLake(x,z,12))continue;
-      const y=H(x,z),h=6+rnd()*7,rad=2.2+rnd()*2.4;
+    for(const side of [-1,1])for(let j=0;j<4;j++){
+      const off=halfW+7.5+j*16+rnd()*9,x=rt.x[k]-tz*off*side+(rnd()-.5)*5,z=rt.z[k]+tx*off*side+(rnd()-.5)*5;
+      if(near(x,z,65)[0]<halfW+6||insideLake(x,z,12)||closeLake(x,z,7))continue;
+      const y=H(x,z),h=8+rnd()*9,rad=2.7+rnd()*2.6;
+      treePoints.push({x,y,z,h,ti:trunks.length,ci:crowns[k%3].length,kind:k%3});
       trunks.push([x,y+h*.3,z,.23,h*.6,.23]);
       crowns[k%3].push([x,y+h*.75,z,rad,h*.44,rad*.85],[x+rad*.46,y+h*.63,z-rad*.24,rad*.66,h*.29,rad*.66]);
       if(rnd()<.55)bushes.push([x+1.1,y+.75,z+2,1.3,.85,1.1]);
     }
   }
-  inst(cyl,wood,trunks);for(let j=0;j<3;j++)inst(sphere,mat([0x4f8238,0x326d38,0x779b42][j]),crowns[j]);inst(sphere,green,bushes);
+  const trunkMesh=inst(cyl,wood,trunks), crownMeshes=crowns.map((rows,j)=>inst(sphere,mat([0x4f8238,0x326d38,0x779b42][j]),rows));inst(sphere,green,bushes);
+  // Actual textured tree library already shipped by RutaViva (ez-tree/CC0 assets).
+  let hdGroups=[],hdLast=-Infinity,hdNear=[];
+  const zero=new THREE.Matrix4().makeScale(0,0,0),restore=(mesh,rows,i)=>{if(!mesh)return;const a=rows[i];p.set(a[0],a[1],a[2]);sc.set(a[3],a[4],a[5]);q.identity();m4.compose(p,q,sc);mesh.setMatrixAt(i,m4);mesh.instanceMatrix.needsUpdate=true;};
+  Promise.resolve().then(()=>window.__AR?.load()).then(lib=>{
+    if(!lib||!st.group.parent)return;
+    const keys=['roble','fresno','alamo'].filter(k=>lib[k]);if(!keys.length)keys.push(...Object.keys(lib).filter(k=>!k.includes('pino')).slice(0,3));if(!keys.length)return;
+    for(const key of keys){const v=lib[key],b=new THREE.InstancedMesh(v.bark,v.barkMat,40),l=new THREE.InstancedMesh(v.leaves,v.leafMat,40);b.count=l.count=0;b.userData.neo=l.userData.neo=true;b.frustumCulled=l.frustumCulled=false;st.group.add(b,l);hdGroups.push({b,l,v});}
+    st.group.userData.parkHDTreeLibrary=true;
+  }).catch(e=>console.warn('[park trees]',e));
+  st.anim.push(t=>{
+    if(!hdGroups.length||t-hdLast<.7)return;hdLast=t;
+    for(const a of hdNear){restore(trunkMesh,trunks,a.ti);restore(crownMeshes[a.kind],crowns[a.kind],a.ci);restore(crownMeshes[a.kind],crowns[a.kind],a.ci+1);}
+    const cam=r.camera.position;hdNear=treePoints.map(a=>[Math.hypot(a.x-cam.x,a.z-cam.z),a]).filter(v=>v[0]<155).sort((a,b)=>a[0]-b[0]).slice(0,48).map(v=>v[1]);
+    for(const g of hdGroups)g.b.count=g.l.count=0;
+    for(const a of hdNear){const g=hdGroups[a.kind%hdGroups.length],i=g.b.count;if(i>=40)continue;const h=a.h/g.v.h;p.set(a.x,a.y-.02,a.z);sc.setScalar(h);q.setFromAxisAngle(new THREE.Vector3(0,1,0),a.x*.31);m4.compose(p,q,sc);g.b.setMatrixAt(i,m4);g.l.setMatrixAt(i,m4);g.b.count=g.l.count=i+1;trunkMesh.setMatrixAt(a.ti,zero);crownMeshes[a.kind].setMatrixAt(a.ci,zero);crownMeshes[a.kind].setMatrixAt(a.ci+1,zero);}
+    trunkMesh.instanceMatrix.needsUpdate=true;for(const m of crownMeshes)if(m)m.instanceMatrix.needsUpdate=true;for(const g of hdGroups)g.b.instanceMatrix.needsUpdate=g.l.instanceMatrix.needsUpdate=true;
+    st.group.userData.parkHDTrees=hdNear.length;
+  });
+  // Roadside reservoir with a visible shoreline and animated sun glints.
+  const waterMat=mat(0x589ab2,{roughness:.23,metalness:.16});
+  const water=add(new THREE.CircleGeometry(1,96),waterMat,lx,base+.22,lz,lakeLength,lakeWidth,1);water.rotation.set(-Math.PI/2,0,-lakeAngle);
+  const shore=add(new THREE.RingGeometry(1,1.05,96),stone,lx,base+.24,lz,lakeLength,lakeWidth,1);shore.rotation.copy(water.rotation);
+  const rippleMat=new THREE.MeshBasicMaterial({color:0xc3e8ef,transparent:true,opacity:.36,depthWrite:false});
+  for(let k=0;k<24;k++){const a=(rnd()-.5)*lakeLength*1.4,b=(rnd()-.5)*lakeWidth*1.3;if((a/lakeLength)**2+(b/lakeWidth)**2>.8)continue;const x=lx+ltx*a-ltz*b,z=lz+ltz*a+ltx*b;const m=add(box,rippleMat,x,base+.27,z,2+rnd()*6,.015,.12);m.rotation.y=-lakeAngle;}
+  st.anim.push(t=>{rippleMat.opacity=.26+.11*Math.sin(t*1.3);});
+
   // Manhattan-inspired skyline beyond the park boundary.
   const windows=mat(0xffffff,{map:T.windows,roughness:.45,metalness:.15});
   for(let side of [-1,1])for(let j=0;j<23;j++){
@@ -207,9 +239,12 @@ function finishPark(st, halfW, near, ry, base) {
   const zoneMat=zones.map(z=>mat(z.color));
   const place=(d,side,off,fn)=>{const a=at(d,side,off);if(near(a.x,a.z,70)[0]<halfW+off*.15)return;const g=new THREE.Group();g.position.set(a.x,a.y,a.z);g.rotation.y=Math.atan2(a.tz*side,-a.tx*side);g.userData.neo=true;st.group.add(g);fn(g,a);};
   // Stone paving strips, aligned with the route; sidewalks stay off the asphalt.
-  const pathRows=[[],[],[],[],[],[]];
-  for(let k=5;k<rt.n-5;k+=4){const [tx,tz]=tangent(rt,k),zone=Math.min(5,Math.floor(k/rt.n*6));for(const side of [-1,1]){const off=halfW+3.7,x=rt.x[k]-tz*off*side,z=rt.z[k]+tx*off*side;if(near(x,z,25)[0]<halfW+1.5)continue;pathRows[zone].push([x,H(x,z)+.035,z,Math.atan2(tx,tz)]);}}
-  for(let zi=0;zi<6;zi++){const rows=pathRows[zi],geo=new THREE.BoxGeometry(3.4,.07,22);if(!rows.length)continue;const im=new THREE.InstancedMesh(geo,zoneMat[zi],rows.length);rows.forEach((a,i)=>{p.set(a[0],a[1],a[2]);q.setFromAxisAngle(new THREE.Vector3(0,1,0),a[3]);sc.set(1,1,1);m4.compose(p,q,sc);im.setMatrixAt(i,m4);});im.instanceMatrix.needsUpdate=true;im.userData.neo=true;st.group.add(im);}
+  // Continuous ribbon sidewalks following terrain and bends, no floating rectangular slabs.
+  for(const side of [-1,1])for(let zi=0;zi<6;zi++){
+    const start=Math.floor(zi*(rt.n-1)/6),end=Math.floor((zi+1)*(rt.n-1)/6),pos=[],uv=[],ix=[];
+    for(let k=start;k<=end;k++){const [tx,tz]=tangent(rt,k);for(const off of [halfW+1.7,halfW+4.8]){const x=rt.x[k]-tz*off*side,z=rt.z[k]+tx*off*side;pos.push(x,H(x,z)+.10,z);uv.push((off-halfW)/3,(k-start)*1.6);}if(k>start){const i=(k-start)*2;ix.push(i-2,i-1,i,i-1,i+1,i);}}
+    const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));geo.setIndex(ix);geo.computeVertexNormals();zoneMat[zi].side=THREE.DoubleSide;const m=new THREE.Mesh(geo,zoneMat[zi]);m.userData.neo=true;st.group.add(m);
+  }
   const archGeo=new THREE.TorusGeometry(4,.45,8,36,Math.PI),pillarGeo=new THREE.BoxGeometry(.85,4,.85);
   const arch=(g)=>{for(const x of [-4,4]){add(pillarGeo,stone,x,2,0,1,1,1,g);add(box,cream,x,.22,0,1.15,.44,1.15,g);}add(archGeo,stone,0,3.7,0,1,1,1,g);};
   const gazebo=(g)=>{add(cyl,stone,0,.15,0,4,.3,4,g);for(let j=0;j<8;j++){const a=j*Math.PI/4;add(cyl,cream,Math.cos(a)*3.2,1.8,Math.sin(a)*3.2,.17,3.3,.17,g);}add(new THREE.ConeGeometry(4.2,1.7,8),green,0,4.25,0,1,1,1,g);};
@@ -235,14 +270,14 @@ function finishPark(st, halfW, near, ry, base) {
   // Four local visual pacers using the real cycling model; no account, ranking or draft.
   st.parkPacers=[];
   if(typeof r.makeRider==="function"&&typeof r.animRider==="function")for(let k=0;k<4;k++){
-    const rider=r.makeRider();rider.userData.rvKeep=true;rider.userData.parkPacer=true;st.group.add(rider);st.parkPacers.push(rider);
+    const rider=r.makeRider();rider.userData.rvKeep=true;rider.userData.parkPacer=true;rider.userData.parkProfile={gender:k%2?"m":"h",kit:["rojo","celeste","verde","amarillo"][k],skin:["clara","morena","negra","clara"][k]};rider.visible=false;st.group.add(rider);st.parkPacers.push(rider);
     const kits=["rutaviva","azul","celeste","rutaviva"];try{r.fx&&r.fx.dressRider(rider,kits[k]);}catch{}
-    const qstate={wheel:0,crank:0,v:7.4+k*.3,ftp:225,cad:85,p:160,grade:0};let lastT=null,d=20+k*13;
-    st.anim.push(t=>{const dt=lastT===null?0:Math.min(.1,Math.max(0,t-lastT));lastT=t;d=(d+qstate.v*dt)%rt.total;
+    const qstate={wheel:0,crank:0,v:7.4+k*.3,ftp:225,cad:85,p:160,grade:0};let lastT=null,d=20+k*13,lastD=s.d||0;
+    st.anim.push(t=>{const dt=lastT===null?0:Math.min(.1,Math.max(0,t-lastT));lastT=t;const own=s.d||0;if(Math.abs(own-lastD)>180||Math.abs(d-own)>500)d=(own+20+k*13)%rt.total;lastD=own;d=(d+qstate.v*dt)%rt.total;
       const a=r.Me(d),b=r.Me((d+6)%rt.total),c=r.Me((d+rt.total-6)%rt.total);
       const dx=b.x-c.x,dz=b.z-c.z,l=Math.hypot(dx,dz)||1,lane=(k%2?1:-1)*1.25;
       rider.position.set(a.x-dz/l*lane,a.y+.25,a.z+dx/l*lane);rider.lookAt(rider.position.x+dx/l,rider.position.y+(b.y-c.y)/12,rider.position.z+dz/l);qstate.grade=a.grade||0;
-      rider.visible=r.camera.position.distanceTo(rider.position)<220;if(rider.visible)r.animRider(dt,rider,qstate);
+      rider.visible=!!rider.userData.rvPremiumReady&&r.camera.position.distanceTo(rider.position)<220;r.animRider(dt,rider,qstate);
     });
   }
 
