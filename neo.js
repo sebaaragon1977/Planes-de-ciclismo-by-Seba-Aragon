@@ -113,13 +113,13 @@ let PARK_TEX;
 function parkTextures() {
   if (PARK_TEX) return PARK_TEX;
   const rnd = rng(610);
-  const [gc,g] = canvas(512,512); g.fillStyle="#547d37";g.fillRect(0,0,512,512);
-  for(let i=0;i<55000;i++){g.fillStyle=["#678e42","#476f2c","#79994a","#41652c"][i%4];g.globalAlpha=.35+rnd()*.45;g.fillRect(rnd()*512,rnd()*512,1+rnd()*3,1+rnd()*3);}
+  const [gc,g] = canvas(512,512); g.fillStyle="#747e38";g.fillRect(0,0,512,512);
+  for(let i=0;i<55000;i++){g.fillStyle=["#839646","#606e31","#a2a052","#536632","#b59b4b","#7c7736"][i%4];g.globalAlpha=.35+rnd()*.45;g.fillRect(rnd()*512,rnd()*512,1+rnd()*3,1+rnd()*3);}
   g.globalAlpha=1;
-  const [rc,r]=canvas(512,1024);r.fillStyle="#55595b";r.fillRect(0,0,512,1024);
+  const [rc,r]=canvas(512,1024);r.fillStyle="#575653";r.fillRect(0,0,512,1024);
   for(let i=0;i<90000;i++){let v=66+rnd()*35|0;r.fillStyle="rgb("+v+","+v+","+v+")";r.fillRect(rnd()*512,rnd()*1024,1,1);}
   r.fillStyle="#eeeae0";r.fillRect(14,0,7,1024);r.fillRect(491,0,7,1024);
-  r.fillStyle="#e3bc54";for(let y=0;y<1024;y+=256)r.fillRect(253,y+24,6,124);
+  r.fillStyle="#eee9da";r.fillRect(246,0,5,1024);r.fillRect(261,0,5,1024);
   const [bc,b]=canvas(512,1024);b.fillStyle="#9b9386";b.fillRect(0,0,512,1024);
   for(let y=0;y<1024;y+=64)for(let x=0;x<512;x+=64){b.fillStyle="#5b6469";b.fillRect(x+8,y+6,48,48);const gr=b.createLinearGradient(x,y,x+50,y+50);gr.addColorStop(0,"#a3c2d1");gr.addColorStop(.35,rnd()<.15?"#bcae8d":"#69899e");gr.addColorStop(1,"#3e586a");b.fillStyle=gr;b.fillRect(x+12,y+10,40,40);b.fillStyle="#c5b8a3";b.fillRect(x,y+56,64,3);b.fillRect(x+31,y+10,2,40);}
   
@@ -158,14 +158,14 @@ function finishPark(st, halfW, near, ry, base) {
       if(rnd()<.55)bushes.push([x+1.1,y+.75,z+2,1.3,.85,1.1]);
     }
   }
-  const trunkMesh=inst(cyl,wood,trunks), crownMeshes=crowns.map((rows,j)=>inst(sphere,mat([0x4f8238,0x326d38,0x779b42][j]),rows));inst(sphere,green,bushes);
+  const trunkMesh=inst(cyl,wood,trunks), crownMeshes=crowns.map((rows,j)=>inst(sphere,mat([0xc4a13e,0x797c34,0xc98031][j]),rows));inst(sphere,green,bushes);
   // Actual textured tree library already shipped by RutaViva (ez-tree/CC0 assets).
   let hdGroups=[],hdLast=-Infinity,hdNear=[],hdDistance=-Infinity;
   const zero=new THREE.Matrix4().makeScale(0,0,0),restore=(mesh,rows,i)=>{if(!mesh)return;const a=rows[i];p.set(a[0],a[1],a[2]);sc.set(a[3],a[4],a[5]);q.identity();m4.compose(p,q,sc);mesh.setMatrixAt(i,m4);mesh.instanceMatrix.needsUpdate=true;};
   Promise.resolve().then(()=>window.__AR?.load()).then(lib=>{
     if(!lib||!st.group.parent)return;
     const keys=['roble','fresno','alamo'].filter(k=>lib[k]);if(!keys.length)keys.push(...Object.keys(lib).filter(k=>!k.includes('pino')).slice(0,3));if(!keys.length)return;
-    for(const key of keys){const v=lib[key],b=new THREE.InstancedMesh(v.bark,v.barkMat,64),l=new THREE.InstancedMesh(v.leaves,v.leafMat,64);b.count=l.count=0;b.userData.neo=l.userData.neo=true;b.frustumCulled=l.frustumCulled=false;st.group.add(b,l);hdGroups.push({b,l,v});}
+    for(let ki=0;ki<keys.length;ki++){const v=lib[keys[ki]],leaf=v.leafMat.clone();leaf.color.setHex([0xe6bb60,0xa4b069,0xd58b43][ki%3]);const b=new THREE.InstancedMesh(v.bark,v.barkMat,64),l=new THREE.InstancedMesh(v.leaves,leaf,64);b.count=l.count=0;b.userData.neo=l.userData.neo=true;b.frustumCulled=l.frustumCulled=false;st.group.add(b,l);hdGroups.push({b,l,v});}
     st.group.userData.parkHDTreeLibrary=true;
   }).catch(e=>console.warn('[park trees]',e));
   st.anim.push(t=>{
@@ -177,6 +177,22 @@ function finishPark(st, halfW, near, ry, base) {
     trunkMesh.instanceMatrix.needsUpdate=true;for(const m of crownMeshes)if(m)m.instanceMatrix.needsUpdate=true;for(const g of hdGroups)g.b.instanceMatrix.needsUpdate=g.l.instanceMatrix.needsUpdate=true;
     st.group.userData.parkHDTrees=hdNear.length;
   });
+  // Soft projected canopy shade on the actual road mesh. A merged ribbon avoids enabling expensive global shadow maps.
+  const [shc,shg]=canvas(256,256),sr=rng(197);shg.clearRect(0,0,256,256);
+  for(let j=0;j<420;j++){const x=25+sr()*206,y=25+sr()*206,rad=4+sr()*20,edge=Math.max(0,1-Math.hypot((x-128)/125,(y-128)/125));const gr=shg.createRadialGradient(x,y,0,x,y,rad);gr.addColorStop(0,'rgba(32,41,35,'+(.22+edge*.48)+')');gr.addColorStop(1,'rgba(32,41,35,0)');shg.fillStyle=gr;shg.fillRect(x-rad,y-rad,rad*2,rad*2);}
+  const sp=[],su=[],si=[];let sn=0;
+  for(let k=3;k<rt.n-4;k+=Math.max(4,Math.round(rt.n/420))){const zi=Math.floor(k/rt.n*6),chance=zi===2?.28:zi===3?.95:.77;if(sr()>chance)continue;const len=4+sr()*8,off=(sr()-.5)*halfW,wide=halfW*(.55+sr()*.65);
+    for(const [u,v] of [[0,0],[1,0],[0,1],[1,1]]){const kk=Math.max(0,Math.min(rt.n-1,k+Math.round((v-.5)*len))),[tx,tz]=tangent(rt,kk),w=off+(u-.5)*wide*2;
+      sp.push(rt.x[kk]-tz*w,ry[kk]+.037,rt.z[kk]+tx*w);su.push(u,v);}
+    si.push(sn,sn+1,sn+2,sn+1,sn+3,sn+2);sn+=4;
+  }
+  const shadeGeo=new THREE.BufferGeometry();shadeGeo.setAttribute('position',new THREE.Float32BufferAttribute(sp,3));shadeGeo.setAttribute('uv',new THREE.Float32BufferAttribute(su,2));shadeGeo.setIndex(si);
+  const shade=new THREE.Mesh(shadeGeo,new THREE.MeshBasicMaterial({map:tex(shc,true,false),transparent:true,depthWrite:false,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1}));shade.userData.neo=true;shade.renderOrder=2;st.group.add(shade);
+  // Fallen leaf litter at the verge, distributed in dense little clusters.
+  const leafGeo=new THREE.PlaneGeometry(.12,.07);leafGeo.rotateX(-Math.PI/2);const rows=[[],[],[]];
+  for(let k=0;k<rt.n;k+=3){const [tx,tz]=tangent(rt,k);for(let j=0;j<3;j++){const side=sr()<.5?1:-1,off=halfW+.45+sr()*1.15,x=rt.x[k]-tz*off*side,z=rt.z[k]+tx*off*side;rows[(j+k)%3].push([x,H(x,z)+.39,z,.6+sr(),1,.6+sr()]);}}
+  for(let j=0;j<3;j++)inst(leafGeo,new THREE.MeshBasicMaterial({color:[0xbc8738,0xd5aa52,0x936036][j],side:THREE.DoubleSide}),rows[j]);
+  st.group.userData.parkAutumnArt=true;
   // Roadside reservoir with a visible shoreline and animated sun glints.
   const [wc,wg]=canvas(512,512);wg.fillStyle="#367b91";wg.fillRect(0,0,512,512);
   const wrng=rng(892);for(let k=0;k<18000;k++){const x=wrng()*512,y=wrng()*512;wg.fillStyle=k%3===0?"rgba(185,226,229,.12)":"rgba(18,62,81,.13)";wg.fillRect(x,y,2+wrng()*14,.4+wrng()*1.4);}
@@ -407,7 +423,7 @@ function finishPark(st, halfW, near, ry, base) {
   signAt(35,"RUTAVIVA · CENTRAL PARK");for(let zi=1;zi<6;zi++)signAt(zi*1000+25,zones[zi].name);for(const d of [1500,4500]){signAt(d,"WATER / AGUA",true);st.stations.push({d,told:-1});}
   if(r.scene.background&&r.scene.background.getHex){st.bg=r.scene.background.getHex();r.scene.background.setHex(0xb8d9f1);}
   if(r.scene.fog){st.fog={c:r.scene.fog.color.getHex(),n:r.scene.fog.near,f:r.scene.fog.far};r.scene.fog.color.setHex(0xb8d9f1);r.scene.fog.near=250;r.scene.fog.far=2200;}
-  st.group.add(new THREE.HemisphereLight(0xe1eeff,0x657647,.52));
+  st.group.add(new THREE.HemisphereLight(0xe4efff,0x8c753b,.65));const sun=new THREE.DirectionalLight(0xffe1ad,1.15);sun.position.set(-170,260,-110);st.group.add(sun);
   w.add(st.group);
   const hud=document.createElement("div");hud.id="rvNeoHud";hud.style.cssText="position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:30;padding:6px 14px;border-radius:999px;background:rgba(25,58,37,.85);border:1px solid #b8d9a1;color:#fff;font:700 14px/1.2 Inter,system-ui,sans-serif;pointer-events:none;white-space:nowrap";document.body.appendChild(hud);st.hud=hud;
   s.loop=true;s.laps=0;window.__NEO_ON=true;r.toast&&r.toast("Central Park · "+(lang()==="en"?"Endless laps":lang()==="pt"?"Voltas sem fim":"Vueltas ilimitadas"),4000);return st;
