@@ -160,20 +160,20 @@ function finishPark(st, halfW, near, ry, base) {
   }
   const trunkMesh=inst(cyl,wood,trunks), crownMeshes=crowns.map((rows,j)=>inst(sphere,mat([0x4f8238,0x326d38,0x779b42][j]),rows));inst(sphere,green,bushes);
   // Actual textured tree library already shipped by RutaViva (ez-tree/CC0 assets).
-  let hdGroups=[],hdLast=-Infinity,hdNear=[];
+  let hdGroups=[],hdLast=-Infinity,hdNear=[],hdDistance=-Infinity;
   const zero=new THREE.Matrix4().makeScale(0,0,0),restore=(mesh,rows,i)=>{if(!mesh)return;const a=rows[i];p.set(a[0],a[1],a[2]);sc.set(a[3],a[4],a[5]);q.identity();m4.compose(p,q,sc);mesh.setMatrixAt(i,m4);mesh.instanceMatrix.needsUpdate=true;};
   Promise.resolve().then(()=>window.__AR?.load()).then(lib=>{
     if(!lib||!st.group.parent)return;
     const keys=['roble','fresno','alamo'].filter(k=>lib[k]);if(!keys.length)keys.push(...Object.keys(lib).filter(k=>!k.includes('pino')).slice(0,3));if(!keys.length)return;
-    for(const key of keys){const v=lib[key],b=new THREE.InstancedMesh(v.bark,v.barkMat,40),l=new THREE.InstancedMesh(v.leaves,v.leafMat,40);b.count=l.count=0;b.userData.neo=l.userData.neo=true;b.frustumCulled=l.frustumCulled=false;st.group.add(b,l);hdGroups.push({b,l,v});}
+    for(const key of keys){const v=lib[key],b=new THREE.InstancedMesh(v.bark,v.barkMat,64),l=new THREE.InstancedMesh(v.leaves,v.leafMat,64);b.count=l.count=0;b.userData.neo=l.userData.neo=true;b.frustumCulled=l.frustumCulled=false;st.group.add(b,l);hdGroups.push({b,l,v});}
     st.group.userData.parkHDTreeLibrary=true;
   }).catch(e=>console.warn('[park trees]',e));
   st.anim.push(t=>{
-    if(!hdGroups.length||t-hdLast<.7)return;hdLast=t;
+    const dNow=s.d||0;if(!hdGroups.length||(t-hdLast<.7&&Math.abs(dNow-hdDistance)<25))return;hdLast=t;hdDistance=dNow;
     for(const a of hdNear){restore(trunkMesh,trunks,a.ti);restore(crownMeshes[a.kind],crowns[a.kind],a.ci);restore(crownMeshes[a.kind],crowns[a.kind],a.ci+1);}
-    const cam=r.camera.position;hdNear=treePoints.map(a=>[Math.hypot(a.x-cam.x,a.z-cam.z),a]).filter(v=>v[0]<155).sort((a,b)=>a[0]-b[0]).slice(0,48).map(v=>v[1]);
+    const cam=r.Me(dNow),front=r.Me((dNow+65)%rt.total);hdNear=treePoints.map(a=>[Math.min(Math.hypot(a.x-cam.x,a.z-cam.z),Math.hypot(a.x-front.x,a.z-front.z)*.72),a]).filter(v=>v[0]<125).sort((a,b)=>a[0]-b[0]).slice(0,72).map(v=>v[1]);
     for(const g of hdGroups)g.b.count=g.l.count=0;
-    for(const a of hdNear){const g=hdGroups[a.kind%hdGroups.length],i=g.b.count;if(i>=40)continue;const h=a.h/g.v.h;p.set(a.x,a.y-.02,a.z);sc.setScalar(h);q.setFromAxisAngle(new THREE.Vector3(0,1,0),a.x*.31);m4.compose(p,q,sc);g.b.setMatrixAt(i,m4);g.l.setMatrixAt(i,m4);g.b.count=g.l.count=i+1;trunkMesh.setMatrixAt(a.ti,zero);crownMeshes[a.kind].setMatrixAt(a.ci,zero);crownMeshes[a.kind].setMatrixAt(a.ci+1,zero);}
+    for(const a of hdNear){const g=hdGroups[a.kind%hdGroups.length],i=g.b.count;if(i>=64)continue;const h=a.h/g.v.h;p.set(a.x,a.y-.02,a.z);sc.setScalar(h);q.setFromAxisAngle(new THREE.Vector3(0,1,0),a.x*.31);m4.compose(p,q,sc);g.b.setMatrixAt(i,m4);g.l.setMatrixAt(i,m4);g.b.count=g.l.count=i+1;trunkMesh.setMatrixAt(a.ti,zero);crownMeshes[a.kind].setMatrixAt(a.ci,zero);crownMeshes[a.kind].setMatrixAt(a.ci+1,zero);}
     trunkMesh.instanceMatrix.needsUpdate=true;for(const m of crownMeshes)if(m)m.instanceMatrix.needsUpdate=true;for(const g of hdGroups)g.b.instanceMatrix.needsUpdate=g.l.instanceMatrix.needsUpdate=true;
     st.group.userData.parkHDTrees=hdNear.length;
   });
@@ -305,20 +305,44 @@ function finishPark(st, halfW, near, ry, base) {
   place(4220,1,halfW+19,g=>court(g));place(4630,-1,halfW+15,g=>court(g));
   place(5280,1,halfW+16,g=>fountain(g));place(5680,-1,halfW+14,g=>stage(g));
   st.zones=zones;
-  for(let k=10,j=0;k<rt.n-10;k+=Math.max(10,Math.round(rt.n/84)),j++){
-    const [tx,tz]=tangent(rt,k),side=j%2?1:-1,off=halfW+4.4,x=rt.x[k]-tz*off*side,z=rt.z[k]+tx*off*side;
-    if(near(x,z,30)[0]<halfW+2)continue;
-    const zone=zones[Math.min(5,Math.floor(k/rt.n*6))],type=zone.people[j%zone.people.length];
-    person(x,z,Math.atan2(tz*side,-tx*side),type,j*.7);
-    if(type==="vendor"){add(box,cream,x-tz*side*1.4,H(x,z)+.65,z+tx*side*1.4,1.45,1.3,.85);add(new THREE.ConeGeometry(1.3,.48,12),paint(0xdbb842),x-tz*side*1.4,H(x,z)+2.15,z+tx*side*1.4);}
+  // A readable scene roughly every 100 metres, not isolated figures a block away.
+  const themeColors=[0x355779,0x8e3947,0x438d9e,0x506b38,0x29674d,0x9b6330];
+  const label=(g,txt,zi,w=5,h=1.25,y=3.4,z=0)=>{const [can,ctx]=canvas(768,192);ctx.fillStyle="#"+themeColors[zi].toString(16).padStart(6,"0");ctx.fillRect(0,0,768,192);ctx.strokeStyle="#ffeac2";ctx.lineWidth=9;ctx.strokeRect(8,8,752,176);ctx.fillStyle="#fff7e7";ctx.font="bold 57px Arial";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(txt,384,96,720);const m=add(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:tex(can,true,false),side:THREE.DoubleSide}),0,y,z,1,1,1,g);return m;};
+  const pavement=mat(0xb9aa92),gold=mat(0xb58a44),red=mat(0xb84537),white=mat(0xe8e4d6),blue=mat(0x3d6795);
+  const canopy=(g,zi)=>{add(box,pavement,0,.12,0,6,.24,3.2,g);for(const x of [-2.6,2.6])for(const z of [-1.2,1.2])add(cyl,iron,x,1.65,z,.065,3.3,.065,g);for(let j=0;j<8;j++)add(box,j%2?white:mat(themeColors[zi]),-2.8+j*.8,3.4,0,.8,.15,3.5,g);};
+  const subway=(g)=>{add(box,pavement,0,.12,0,6,.24,3.4,g);for(const x of [-2.7,2.7]){add(cyl,iron,x,1.55,0,.09,3.1,.09,g);add(sphere,mat(0x80cb86,{emissive:0x27452b}),x,3.18,0,.22,.22,.22,g);add(box,green,x*.55,.55,0,2.5,1.1,.16,g);}label(g,"SUBWAY · NYC",0,5.3,1.1,2.5,.15);};
+  const music=(g)=>{add(box,wood,0,.26,0,6,.52,3.8,g);add(box,red,0,2.1,-1.6,5.8,3.1,.15,g);for(const x of [-2.5,2.5]){add(box,iron,x,1.1,.4,.65,1.4,.5,g);add(cyl,gold,x*.7,1.8,-.4,.045,1.6,.045,g);}label(g,"LIVE JAZZ",1,5.5,1.1,3.8,-1.4);};
+  const boathouse=(g)=>{add(box,wood,0,.25,0,7,.5,4,g);for(const x of [-3,3])for(const z of [-1.6,1.6])add(cyl,cream,x,1.6,z,.12,3,.12,g);const roof=add(new THREE.CylinderGeometry(0,1,1,4),green,0,3.55,0,5.2,1.5,3.2,g);roof.rotation.y=Math.PI/4;label(g,"LAKE VIEW",2,5.2,1,2.4,1.7);};
+  const woodland=(g)=>{for(const x of [-2.4,2.4]){add(box,stone,x,1.15,0,1.1,2.3,1.4,g);add(box,cream,x,2.35,0,1.35,.2,1.65,g);}add(new THREE.TorusGeometry(2.4,.46,8,28,Math.PI),stone,0,2.2,0,1,1,1,g);label(g,"NORTH WOODS",3,4.8,.8,3.1,.5);};
+  const sport=(g)=>{add(box,mat(0x396c56),0,.11,0,6,.22,4,g);for(const z of [-1.8,1.8])add(box,white,0,.24,z,5.8,.025,.06,g);add(cyl,iron,0,1.55,-1.4,.08,3.1,.08,g);add(box,white,0,2.9,-1.25,1.6,.9,.12,g);const rim=add(new THREE.TorusGeometry(.25,.035,6,18),red,0,2.66,-.95,1,1,1,g);rim.rotation.x=Math.PI/2;label(g,"RUN CLUB",4,4.7,.85,3.9,-1.4);};
+  const plaza=(g)=>{canopy(g,5);label(g,"BROADWAY · NYC",5,5.5,1.2,3.95,.8);};
+  const sceneFns=[subway,music,boathouse,woodland,sport,plaza];
+  const sceneCount=[0,0,0,0,0,0];
+  for(let zi=0;zi<6;zi++)for(let j=0;j<9;j++){
+    const d=zi*1000+65+j*101,side=j%2?1:-1;
+    // Place the main landmark on a pavement terrace facing the approach, not hidden behind trees.
+    const a=at(d,side,halfW+10.5);
+    if(near(a.x,a.z,45)[0]<halfW+6.2)continue;
+    const g=new THREE.Group();g.position.set(a.x,a.y+.18,a.z);g.rotation.y=Math.atan2(-a.tx,-a.tz)+side*.42;g.userData.neo=true;g.userData.parkTheme=zi;g.userData.parkThemeDistance=d;st.group.add(g);
+    sceneFns[zi](g);sceneCount[zi]++;
+    // Crowds are grouped at both ends of the scene, safely outside the cycling lane.
+    for(let k=0;k<4;k++){const dd=d-15+k*8,loc=at(dd,side,halfW+2.55+(k%2)*.55);if(near(loc.x,loc.z,30)[0]<halfW+1.5)continue;
+      const type=zones[zi].people[(j+k)%zones[zi].people.length];
+      const p=person(loc.x,loc.z,Math.atan2(-loc.tx,-loc.tz)+side*.4,type,k+j*.7);
+      p.userData.parkTheme=zi;p.userData.parkThemeDistance=dd;
+      if(type==="hero"||type==="liberty"||type==="sax")p.scale.setScalar(1.35);
+      // Make a thematic performer visible above the crowd in entrance/plaza scenes.
+      if((zi===0||zi===5)&&k===2&&j%3===0){const pp=at(d+2,side,halfW+6.6),statue=person(pp.x,pp.z,Math.atan2(-pp.tx,-pp.tz),"liberty",j);statue.scale.setScalar(2.7);statue.userData.parkTheme=zi;statue.userData.parkThemeDistance=d+2;}
+    }
   }
+  st.group.userData.parkThemeCounts=sceneCount;
   // Use the existing rigged Meshy spectator close to the road; preserve the distinctive costumes.
   const people=[];st.group.traverse(o=>{if(o.userData.parkCharacter&&["runner","tourist","vendor","broadway"].includes(o.userData.parkCharacter))people.push(o);});
   const crowdPool=[];let crowdLast=-Infinity;
   new GLTFLoader().loadAsync("personas/hincha.glb").then(g=>{
     if(!st.group.parent)return;
     const clips=g.animations||[],clip=clips.find(a=>a.name.startsWith("Cheer"))||clips[0];
-    for(let k=0;k<10;k++){
+    for(let k=0;k<16;k++){
       const model=SkeletonUtils.clone(g.scene);model.visible=false;
       const bb=new THREE.Box3().setFromObject(model),height=bb.max.y-bb.min.y;
       if(!Number.isFinite(height)||height<=0)continue;
@@ -333,7 +357,7 @@ function finishPark(st, halfW, near, ry, base) {
   st.anim.push(t=>{
     if(!crowdPool.length)return;
     const dt=Math.min(.1,Math.max(0,t-crowdPrev));crowdPrev=t;
-    if(t-crowdLast>.6){crowdLast=t;const cam=r.camera.position;
+    if(t-crowdLast>.3||Math.abs((s.d||0)-(st.crowdDistance||0))>25){crowdLast=t;st.crowdDistance=s.d||0;const cam=r.Me((st.crowdDistance+18)%rt.total);
       const near=people.map(o=>[Math.hypot(o.position.x-cam.x,o.position.z-cam.z),o]).filter(a=>a[0]<90).sort((a,b)=>a[0]-b[0]).slice(0,crowdPool.length);
       for(let i=0;i<crowdPool.length;i++){const q=crowdPool[i];if(q.source)q.source.userData.parkReplaced=false;q.source=near[i]?.[1]||null;q.model.visible=!!q.source;if(q.source){q.group.position.copy(q.source.position);q.group.rotation.copy(q.source.rotation);q.source.userData.parkReplaced=true;}}
     }
