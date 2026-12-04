@@ -82,6 +82,15 @@
     add("cap",new T.BoxGeometry(1,1,1),mat({color:0x9c978b}),120);
     add("rock",rockGeo(),mat({color:0xffffff,flatShading:true}),100);
     add("house",new T.BoxGeometry(1,1,1),mat({color:0xffffff,map:facade}),12);
+    // Gable infill closes the triangular wall under the two roof panels.
+    const gable=new T.BufferGeometry();
+    gable.setAttribute("position",new T.BufferAttribute(new Float32Array([
+      -.5,0,-.5,.5,0,-.5,0,1,-.5,
+      .5,0,.5,-.5,0,.5,0,1,.5,
+      -.5,0,-.5,0,1,-.5,0,1,.5, -.5,0,-.5,0,1,.5,-.5,0,.5,
+      .5,0,.5,0,1,.5,0,1,-.5, .5,0,.5,0,1,-.5,.5,0,-.5
+    ]),3));gable.computeVertexNormals();
+    add("gable",gable,mat({color:0x84705d,side:2}),12);
     add("roof",new T.BoxGeometry(1,1,1),mat({color:0xffffff,map:roof}),24);
     add("chimney",new T.BoxGeometry(1,1,1),mat({color:0x8f8071}),12);
     R.scene.add(group);
@@ -110,12 +119,12 @@
     // Parapetos bajos solo en bordes con caída; muros de contención donde la ladera sube.
     for(let d=Math.ceil(begin/5)*5;d<end;d+=5){
       const f=frame(d);if(!f||d<450||urban(f.p))continue;
-      const {p,nx,nz,angle}=f,r=rnd(Math.round(d)*11+42);
+      const {p,ux,uz,nx,nz,angle}=f,r=rnd(Math.round(d)*11+42);
       for(const side of [-1,1]){
         const off=half+1.05,x=p.x+nx*off*side,z=p.z+nz*off*side;
         const farX=p.x+nx*(off+3.0)*side,farZ=p.z+nz*(off+3.0)*side;
         const y=soil.at(x,z),far=soil.at(farX,farZ);
-        if(!Number.isFinite(y)||!Number.isFinite(far)||Math.abs(y-p.y)>1.2||!roadClear(x,z,half+.75))continue;
+        if(!Number.isFinite(y)||!Number.isFinite(far)||Math.abs(y-p.y)>1.2||!roadClear(x,z,half+.75)||!roadClear(x+ux*2.4,z+uz*2.4,half+.55)||!roadClear(x-ux*2.4,z-uz*2.4,half+.55))continue;
         const slope=far-y;
         if(slope<-.70&&d%70<35){
           // Tramos discontinuos, no barrera universal. Cuerpo de piedra y coronamiento.
@@ -146,7 +155,8 @@
       const floor=Math.min(y,...heights)-.15,top=Math.max(y,...heights)+h,bh=top-floor;
       put("house",x,floor+bh/2,z,w,bh,l,angle);
       const run=w/4+.28,rise=run*.55,roofLen=Math.hypot(w/2+.56,(w/2+.56)*.55);
-      for(const k of [-1,1])put("roof",x+nx*k*run,top+rise,z,roofLen,.23,l+.65,angle,-k*Math.atan(.55));
+      put("gable",x,top,z,w,w*.275,l,angle);
+      for(const k of [-1,1])put("roof",x+nx*k*run,top+rise,z+nz*k*run,roofLen,.23,l+.65,angle,k*Math.atan(.55));
       put("chimney",x+ux*l*.23,top+rise*2+.35,z+uz*l*.23,.65,1.1,.65,angle);
       placed.push({x,z,radius});
     }
