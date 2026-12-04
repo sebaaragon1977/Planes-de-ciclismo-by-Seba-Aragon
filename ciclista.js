@@ -64,9 +64,39 @@ async function load(gk = gender) {
   if (gk !== "h") armsDown(geo);
   geo.computeVertexNormals();
   const img = mesh.material.map && mesh.material.map.image;
-  const b = { geo: skinWeights(geo, skinSampler(img, mesh.material.map)), mat: mesh.material, img, mats: {}, gk };
+  const original = skinWeights(geo, skinSampler(img, mesh.material.map));
+  const b = { geo: refinedBody(original, gk), original, mat: mesh.material, img, mats: {}, gk };
   bases[gk] = b; if (gk === gender) base = b;
   loadingG[gk] = false;
+}
+
+// Diferenciar siluetas conservando UV, articulaciones y pesos del esqueleto.
+function refinedBody(original, gk) {
+  if (new URLSearchParams(location.search).get("proporciones") === "0") return original;
+  let candidate;
+  try {
+    candidate = original.clone();
+    const p=candidate.attributes.position, j=candidate.attributes.skinIndex, w=candidate.attributes.skinWeight;
+    if (!p || !j || !w || p.count!==j.count || p.count!==w.count) throw Error("Geometría incompleta");
+    const female=gk==="m", bell=(f,c,r)=>Math.exp(-Math.pow((f-c)/r,2));
+    for (let i=0;i<p.count;i++) {
+      const x=p.getX(i),y=p.getY(i),z=p.getZ(i),f=y/HEIGHT;
+      const torso=(j.getX(i)===0?w.getX(i):0)+(j.getY(i)===0?w.getY(i):0);
+      const shoulder=bell(f,.78,.055),waist=bell(f,.635,.06),hip=bell(f,.545,.065);
+      const sx=1+torso*(female?-.055*shoulder-.04*waist+.055*hip:.055*shoulder+.015*waist-.025*hip);
+      const sz=1+torso*(female?.02*hip-.015*waist:.025*shoulder);
+      const nx=x*sx,nz=z*sz;
+      if(!Number.isFinite(nx)||!Number.isFinite(y)||!Number.isFinite(nz))throw Error("Vértice inválido");
+      p.setXYZ(i,nx,y,nz);
+    }
+    p.needsUpdate=true;candidate.computeVertexNormals();candidate.computeBoundingBox();candidate.computeBoundingSphere();
+    if(!Number.isFinite(candidate.boundingSphere.radius)||candidate.boundingSphere.radius<=0)throw Error("Límite inválido");
+    return candidate;
+  } catch(e) {
+    if(candidate)candidate.dispose();
+    console.warn("[ciclista] proporciones originales conservadas",e);
+    return original;
+  }
 }
 
 // Modelos en pose "A" con los brazos abiertos (ej. la ciclista): se bajan los brazos al costado del cuerpo como
