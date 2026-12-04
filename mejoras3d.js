@@ -95,7 +95,7 @@
   const photo = {};
   for (const n of ["asfalto", "pasto"]) { const im = new Image(); im.onload = () => { photo[n] = im; photoReady(n); }; im.src = "texturas/" + n + ".jpg?v=1"; }
   function photoReady(n) {
-    if (n === "asfalto" && roadMats) { const { col, rgh, height } = asphaltCanvases(); roadMats.map.image = col; roadMats.rough.image = rgh; roadMats.height.image = height; roadMats.map.needsUpdate = roadMats.rough.needsUpdate = roadMats.height.needsUpdate = true; }
+    if (n === "asfalto") for (const [theme, mats] of Object.entries(roadMats)) { const { col, rgh, height } = asphaltCanvases(theme); mats.map.image = col; mats.rough.image = rgh; mats.height.image = height; mats.map.needsUpdate = mats.rough.needsUpdate = mats.height.needsUpdate = true; }
     if (n === "pasto") for (const [k, t] of cache) if (k.startsWith("grass")) { drawGrass(t.image.getContext("2d"), t.image.width, t.image.height); t.needsUpdate = true; }
   }
   const tex = {
@@ -316,52 +316,85 @@
 
   // ───────────── Ruta: asfalto en alta resolución con brillo en las huellas ─────────────
   // Misma disposición que la textura original (64×256 → 512×2048): bordes blancos y línea central discontinua.
-  function asphaltCanvases() {
+  function asphaltCanvases(theme = "default") {
+    const alpine = theme === "alpe";
     const W = 1024, H = 4096, r = rand(123);
     const col = document.createElement("canvas"), rgh = document.createElement("canvas"); col.width = rgh.width = W; col.height = rgh.height = H;
     const g = col.getContext("2d"), q = rgh.getContext("2d");
-    g.fillStyle = "#535456"; g.fillRect(0, 0, W, H); q.fillStyle = grey(238); q.fillRect(0, 0, W, H);
-    if (photo.asfalto) { const T0 = 512; for (let y = 0; y < H; y += T0) for (let x = 0; x < W; x += T0) g.drawImage(photo.asfalto, x, y, T0, T0); g.fillStyle = "rgba(72,72,70,.08)"; g.fillRect(0, 0, W, H); }
+    g.fillStyle = alpine ? "#666768" : "#535456"; g.fillRect(0, 0, W, H); q.fillStyle = grey(238); q.fillRect(0, 0, W, H);
+    if (photo.asfalto) { const T0 = 512; for (let y = 0; y < H; y += T0) for (let x = 0; x < W; x += T0) g.drawImage(photo.asfalto, x, y, T0, T0); g.fillStyle = alpine ? "rgba(103,105,106,.19)" : "rgba(72,72,70,.08)"; g.fillRect(0, 0, W, H); }
     // manchas y parches de reparación
     for (let i = 0; i < 32; i++) { const v = 45 + r() * 55 | 0; blob(g, W, H, r()*W, r()*H, 55+r()*200, `rgba(${v},${v},${v},.19)`, `rgba(${v},${v},${v},0)`); }
     // El borde de asfalto se mezcla con polvo, grava y tierra de la banquina.
     for (const flip of [false,true]) {
-      const a=flip?W:0, b=flip?W-105:105;
+      const edgeWidth = alpine ? 74 : 105;
+      const a=flip?W:0, b=flip?W-edgeWidth:edgeWidth;
       const edge=g.createLinearGradient(a,0,b,0);
-      edge.addColorStop(0,"rgba(137,122,98,.77)"); edge.addColorStop(.45,"rgba(108,102,89,.30)"); edge.addColorStop(1,"rgba(108,102,89,0)");
+      edge.addColorStop(0,alpine?"rgba(146,141,129,.82)":"rgba(137,122,98,.77)"); edge.addColorStop(.45,alpine?"rgba(126,123,116,.30)":"rgba(108,102,89,.30)"); edge.addColorStop(1,"rgba(108,102,89,0)");
       g.fillStyle=edge; g.fillRect(Math.min(a,b),0,Math.abs(a-b),H);
     }
     // huellas de neumáticos: más oscuras y más lisas (brillan)
     for (const u of [0.27, 0.40, 0.60, 0.73]) {
-      const lg = g.createLinearGradient(W * (u - 0.07), 0, W * (u + 0.07), 0); lg.addColorStop(0, "rgba(20,20,22,0)"); lg.addColorStop(0.5, "rgba(20,20,22,.35)"); lg.addColorStop(1, "rgba(20,20,22,0)"); g.fillStyle = lg; g.fillRect(W * (u - 0.07), 0, W * 0.14, H);
-      const lq = q.createLinearGradient(W * (u - 0.07), 0, W * (u + 0.07), 0); lq.addColorStop(0, "rgba(130,130,130,0)"); lq.addColorStop(0.5, "rgba(130,130,130,.85)"); lq.addColorStop(1, "rgba(130,130,130,0)"); q.fillStyle = lq; q.fillRect(W * (u - 0.07), 0, W * 0.14, H);
+      const lg = g.createLinearGradient(W * (u - 0.07), 0, W * (u + 0.07), 0); lg.addColorStop(0, "rgba(20,20,22,0)"); lg.addColorStop(0.5, alpine ? "rgba(31,32,34,.15)" : "rgba(20,20,22,.35)"); lg.addColorStop(1, "rgba(20,20,22,0)"); g.fillStyle = lg; g.fillRect(W * (u - 0.07), 0, W * 0.14, H);
+      const lq = q.createLinearGradient(W * (u - 0.07), 0, W * (u + 0.07), 0); lq.addColorStop(0, "rgba(130,130,130,0)"); lq.addColorStop(0.5, alpine ? "rgba(175,175,175,.32)" : "rgba(130,130,130,.85)"); lq.addColorStop(1, "rgba(130,130,130,0)"); q.fillStyle = lq; q.fillRect(W * (u - 0.07), 0, W * 0.14, H);
     }
     // grano: piedritas claras y oscuras
     for (let i = 0, nG = photo.asfalto ? 45000 : 220000; i < nG; i++) { const v = r() < 0.5 ? 20 + r() * 25 : 75 + r() * 70; g.fillStyle = `rgb(${v | 0},${v | 0},${(v + 2) | 0})`; g.fillRect(r() * W, r() * H, r() < 0.9 ? 1 : 2, r() < 0.9 ? 1 : 2); }
     // grietas finas
-    g.strokeStyle = "rgba(28,27,25,.42)"; g.lineWidth = 1.0;
+    g.strokeStyle = alpine ? "rgba(34,34,33,.30)" : "rgba(28,27,25,.42)"; g.lineWidth = 1.0;
     for (let i = 0; i < 24; i++) { let x = 120 + r() * (W - 240), y = r() * H; g.beginPath(); g.moveTo(x, y); for (let k = 0; k < 14; k++) { x += (r() - 0.5) * 36; y += 12 + r() * 28; g.lineTo(x, y); } g.stroke(); }
+    if (alpine) {
+      // Juntas de reparaciones y árido angular en los bordes: la D211 no es asfalto recién colocado.
+      const a = rand(2817);
+      for(let k=0;k<14;k++){
+        const x=115+a()*700,y=a()*H,w=50+a()*140,h=90+a()*270;
+        for(const dy of [-H,0,H]){
+          g.fillStyle="rgba(34,36,39,.12)";g.beginPath();
+          g.moveTo(x,y+dy);g.lineTo(x+w,y+dy+8);g.lineTo(x+w-7,y+dy+h);
+          g.lineTo(x+5,y+dy+h-10);g.closePath();g.fill();
+        }
+      }
+      for(let k=0;k<16000;k++){
+        const x=(a()<.5?1:-1),e=Math.pow(a(),2)*95,y=a()*H,px=x===1?e:W-e;
+        const v=95+a()*75|0,size=.6+a()*2.6;
+        g.fillStyle="rgba("+v+","+(v-2)+","+(v-7)+",.56)";g.fillRect(px,y,size,size*.6);
+      }
+    }
     // pintura (bordes y centro) con desgaste
     const paint = (x0, x1, y0, y1, color) => {
       g.fillStyle = color; g.fillRect(x0, y0, x1 - x0, y1 - y0); q.fillStyle = grey(110); q.fillRect(x0, y0, x1 - x0, y1 - y0);
       for (let i = 0; i < (x1 - x0) * (y1 - y0) / 18; i++) { g.fillStyle = `rgba(52,55,60,${0.3 + r() * 0.5})`; g.fillRect(x0 + r() * (x1 - x0), y0 + r() * (y1 - y0), 1 + r() * 2, 1 + r() * 2); }
     };
-    paint(48, 80, 0, H, "#e6e6e3"); paint(944, 976, 0, H, "#e6e6e3"); paint(496, 528, 0, H / 2, "#f0c443");
+    if(alpine){
+      // Señalización francesa: blanca y más estrecha, sin línea amarilla estadounidense.
+      paint(48,62,0,H,"#dadbd7");paint(962,976,0,H,"#dadbd7");
+      // Marca central intermitente tenue; representación aproximada, no inventario vial.
+      for(let y=0;y<H;y+=H/4)paint(505,519,y,y+H/12,"#d9d9d4");
+    }else{
+      paint(48, 80, 0, H, "#e6e6e3"); paint(944, 976, 0, H, "#e6e6e3"); paint(496, 528, 0, H / 2, "#f0c443");
+    }
     // Mapa de altura independiente: no usar la rugosidad como relieve.
     const height=document.createElement("canvas"); height.width=512; height.height=2048;
     const hg=height.getContext("2d"), hr=rand(321); hg.fillStyle="#808080";hg.fillRect(0,0,512,2048);
     for(let i=0;i<85000;i++){const v=88+hr()*80|0;hg.fillStyle=grey(v);hg.fillRect(hr()*512,hr()*2048,1+hr()*1.6,1+hr()*1.6);}
     return { col, rgh, height };
   }
-  let roadMats = null;
+  const roadMats = Object.create(null);
+  function roadTheme(route) {
+    return new URLSearchParams(location.search).get("alpeasfalto")!=="0" &&
+      route && /^alpe[\s-]+d['’\s-]?huez$/i.test(String(route.name||"").trim()) ? "alpe" : "default";
+  }
   function roadMaterial(old) {
-    if (!roadMats) {
-      const { col, rgh, height } = asphaltCanvases();
+    const theme = roadTheme(window.__S?.route);
+    if (!roadMats[theme]) {
+      const { col, rgh, height } = asphaltCanvases(theme);
       const mk = (c, srgb) => { const t = new T.CanvasTexture(c); t.wrapS = t.wrapT = 1000; if (srgb) t.colorSpace = T.SRGB; try { t.anisotropy = R.renderer.capabilities.getMaxAnisotropy(); } catch {} return t; };
       const map = mk(col, true), rough = mk(rgh, false);
-      roadMats = { map, rough, height: mk(height, false) };
+      roadMats[theme] = { map, rough, height: mk(height, false) };
     }
-    const mat = std({ map: roadMats.map, roughnessMap: roadMats.rough, roughness: 1, metalness: 0, bumpMap: roadMats.height, bumpScale: 0.035, envMapIntensity: 0.45, side: old.side, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8 });
+    const mats = roadMats[theme];
+    const mat = std({ map: mats.map, roughnessMap: mats.rough, roughness: 1, metalness: 0, bumpMap: mats.height, bumpScale: theme==="alpe"?.024:.035, envMapIntensity: theme==="alpe"?.25:.45, side: old.side, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8 });
+    mat.userData.rvRoadTheme = theme;
     // La ruta siempre por delante del suelo que la rodea: en el vertex shader acercamos su profundidad a la cámara
     // a lo largo del mismo rayo de visión (no cambia dónde se dibuja, solo quién tapa a quién).
     mat.onBeforeCompile = (sh) => {
