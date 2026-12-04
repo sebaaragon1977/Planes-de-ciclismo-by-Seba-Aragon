@@ -23,12 +23,13 @@ jobs:
           const {chromium}=require('playwright');
           (async()=>{
             const b=await chromium.launch({headless:true,args:['--enable-unsafe-swiftshader','--use-angle=swiftshader']});
-            const ctx=await b.newContext({viewport:{width:1280,height:720}});
+            const ctx=await b.newContext({viewport:{width:960,height:540}});
             await ctx.route('**/*',route=>{const req=route.request(),u=new URL(req.url());return u.origin==='http://127.0.0.1:8765'&&['GET','HEAD'].includes(req.method())?route.continue():route.abort()});
             const p=await ctx.newPage();
             p.on('pageerror',e=>console.log('page error:',e.message));
             p.on('console',m=>{if(m.type()==='warning'||m.type()==='error')console.log(m.text())});
             try {
+              await p.addInitScript(()=>{const orig=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(t,opts){return orig.call(this,t,/^webgl/.test(t)?{...opts,preserveDrawingBuffer:true,antialias:false}:opts)}});
               await p.goto('http://127.0.0.1:8765/',{waitUntil:'domcontentloaded'});
               await p.waitForFunction(()=>window.__R&&window.__S,{timeout:60000});
               // Local offline developer preview; no authentication or remote accounts.
@@ -39,7 +40,9 @@ jobs:
               for(const [i,d] of [[0,40],[1,1500],[2,3000],[3,4600]]){
                 await p.evaluate(d=>{window.__S.d=d;window.__R.snapCam()},d);
                 await p.waitForTimeout(2500);
-                await p.screenshot({path:'preview/park-'+i+'.png'});
+                const data=await p.evaluate(()=>{const c=[...document.querySelectorAll('canvas')].sort((a,b)=>b.width*b.height-a.width*a.height)[0];return c.toDataURL('image/png').split(',')[1]});
+                require('fs').writeFileSync('preview/park-'+i+'.png',Buffer.from(data,'base64'));
+                console.log('Captured sector',i);
               }
               console.log(await p.evaluate(()=>({name:window.__S.route.name,total:window.__S.route.total,loop:window.__S.loop,park:!!window.__R.world().getObjectByName('rv-central-park')})));
             }finally{await b.close()}
