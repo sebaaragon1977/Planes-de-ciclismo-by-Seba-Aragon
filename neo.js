@@ -360,14 +360,18 @@ function finishPark(st, halfW, near, ry, base) {
     const clips=g.animations||[],clip=clips.find(a=>a.name.startsWith("Cheer"))||clips[0];
     for(let k=0;k<16;k++){
       const model=SkeletonUtils.clone(g.scene);model.visible=false;
+      const group=new THREE.Group(), fit=new THREE.Group();group.userData.neo=true;group.add(fit);fit.add(model);
+      model.traverse(o=>{if(o.isMesh){o.frustumCulled=false;o.userData.neo=true;}});
+      const mixer=new THREE.AnimationMixer(model);if(clip){const act=mixer.clipAction(clip);act.play();act.time=k*.19;act.timeScale=.7+k*.025;}
+      mixer.update(0);model.updateMatrixWorld(true);
+      // Normalize the animated model on an external parent: animation tracks must never overwrite this scale.
+      model.traverse(o=>{if(o.isSkinnedMesh){o.skeleton.update();o.computeBoundingBox();}});
       const bb=new THREE.Box3().setFromObject(model),height=bb.max.y-bb.min.y;
       if(!Number.isFinite(height)||height<=0)continue;
-      const group=new THREE.Group();group.userData.neo=true;group.add(model);model.scale.setScalar(1.75/height);model.position.y=-bb.min.y*1.75/height;
-      model.traverse(o=>{if(o.isMesh){o.frustumCulled=false;o.userData.neo=true;}});
-      st.group.add(group);const mixer=new THREE.AnimationMixer(model);if(clip){const act=mixer.clipAction(clip);act.play();act.time=k*.19;act.timeScale=.7+k*.025;}
-      crowdPool.push({group,model,mixer,source:null});
+      fit.scale.setScalar(1.72/height);fit.position.set(-(bb.min.x+bb.max.x)*.5*fit.scale.x,-bb.min.y*fit.scale.y,-(bb.min.z+bb.max.z)*.5*fit.scale.z);
+      st.group.add(group);crowdPool.push({group,model,fit,mixer,source:null,lastFit:0});
     }
-    st.group.userData.parkMeshyPeople=crowdPool.length;
+    st.group.userData.parkMeshyPeople=crowdPool.length;st.group.userData.parkCrowdScaleFix=true;
   }).catch(e=>console.warn("[park crowd]",e));
   let crowdPrev=0;
   st.anim.push(t=>{
@@ -377,7 +381,12 @@ function finishPark(st, halfW, near, ry, base) {
       const near=people.map(o=>[Math.hypot(o.position.x-cam.x,o.position.z-cam.z),o]).filter(a=>a[0]<90).sort((a,b)=>a[0]-b[0]).slice(0,crowdPool.length);
       for(let i=0;i<crowdPool.length;i++){const q=crowdPool[i];if(q.source)q.source.userData.parkReplaced=false;q.source=near[i]?.[1]||null;q.model.visible=!!q.source;if(q.source){q.group.position.copy(q.source.position);q.group.rotation.copy(q.source.rotation);q.source.userData.parkReplaced=true;}}
     }
-    for(const e of crowdPool)if(e.source){e.source.visible=false;e.mixer.update(dt);}
+    for(const e of crowdPool)if(e.source){e.mixer.update(dt);
+      if(t-e.lastFit>.45){e.lastFit=t;e.fit.position.set(0,0,0);e.fit.scale.setScalar(1);e.group.updateMatrixWorld(true);e.model.traverse(o=>{if(o.isSkinnedMesh){o.skeleton.update();o.computeBoundingBox();}});
+        const bb=new THREE.Box3().setFromObject(e.model),inv=e.group.matrixWorld.clone().invert();bb.applyMatrix4(inv);const h=bb.max.y-bb.min.y;
+        if(Number.isFinite(h)&&h>.0001){const scale=1.72/h;e.fit.scale.setScalar(scale);e.fit.position.set(-(bb.min.x+bb.max.x)*.5*scale,-bb.min.y*scale,-(bb.min.z+bb.max.z)*.5*scale);}
+      }
+      e.source.visible=false;}
   });
   // Four local visual pacers using the real cycling model; no account, ranking or draft.
   st.parkPacers=[];
@@ -416,7 +425,7 @@ function finishPark(st, halfW, near, ry, base) {
       add(box,stone,0,.55,0,3,1.1,1.2,group);add(box,green,0,2.75,0,3.8,.2,2,group);
       for(const x of [-1.6,1.6])add(cyl,iron,x,1.4,0,.07,2.8,.07,group);
     }else{for(const x of [-halfW-1,halfW+1])add(box,iron,x,2.5,0,.18,5,.18,group);}
-    const [can,ctx]=canvas(1024,256);ctx.fillStyle="#244e35";ctx.fillRect(0,0,1024,256);ctx.strokeStyle="#e9e6ca";ctx.lineWidth=12;ctx.strokeRect(9,9,1006,238);ctx.fillStyle="#fff";ctx.font="bold 92px Arial";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(txt,512,128);
+    const [can,ctx]=canvas(1024,256);ctx.fillStyle="#244e35";ctx.fillRect(0,0,1024,256);ctx.strokeStyle="#e9e6ca";ctx.lineWidth=12;ctx.strokeRect(9,9,1006,238);ctx.fillStyle="#fff";ctx.font="bold 92px Arial";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(txt,512,128,950);
     add(new THREE.PlaneGeometry(station?3.5:halfW*2+2,station?.9:1.25),new THREE.MeshBasicMaterial({map:tex(can,true,false),side:THREE.DoubleSide}),0,station?3.25:4.8,0,1,1,1,group);
     st.group.add(group);
   };
