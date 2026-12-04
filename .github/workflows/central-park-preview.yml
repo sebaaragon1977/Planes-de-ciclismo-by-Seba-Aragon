@@ -1,0 +1,60 @@
+name: Central Park preview
+on:
+  push:
+    branches: [feature/social-ride-central-park]
+permissions:
+  contents: read
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --check neo.js && node -e 'const a=require("./rutas/index.json"); if(!a.some(r=>r.id==="central-park"&&r.vueltas))process.exit(1)'
+      - run: npm install --no-save --no-package-lock playwright
+      - run: npx playwright install --with-deps chromium
+      - run: |
+          mkdir -p preview
+          python3 -m http.server 8765 > /tmp/rv-http.log 2>&1 &
+          cat > preview.cjs <<'JS'
+          const {chromium}=require('playwright');
+          (async()=>{
+            const b=await chromium.launch({headless:true,args:['--enable-unsafe-swiftshader','--use-angle=swiftshader']});
+            const ctx=await b.newContext({viewport:{width:960,height:540}});
+            await ctx.route('**/*',route=>{const req=route.request(),u=new URL(req.url());return u.origin==='http://127.0.0.1:8765'&&['GET','HEAD'].includes(req.method())?route.continue():route.abort()});
+            const p=await ctx.newPage();
+            p.on('pageerror',e=>console.log('page error:',e.message));
+            p.on('console',m=>{if(m.type()==='warning'||m.type()==='error')console.log(m.text())});
+            try {
+              await p.addInitScript(()=>{const orig=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(t,opts){return orig.call(this,t,/^webgl/.test(t)?{...opts,preserveDrawingBuffer:true,antialias:false}:opts)}});
+              await p.goto('http://127.0.0.1:8765/',{waitUntil:'domcontentloaded'});
+              await p.waitForFunction(()=>window.__R&&window.__S,{timeout:60000});
+              // Local offline developer preview; no authentication or remote accounts.
+              await p.addStyleTag({content:'#rv-login {display:none!important}'});
+              await p.evaluate(async()=>{const f=await fetch('/rutas/central-park.gpx');window.__R.loadGpxFile(new File([await f.text()],'central-park.gpx',{type:'application/gpx+xml'}));});
+              await p.waitForFunction(()=>window.__NEO_ON&&window.__S.loop&&window.__R.world().getObjectByName('rv-central-park'),{timeout:180000});
+              await p.evaluate(()=>{window.__S.simPower=200;document.querySelector('#btnStart').click()});
+              const park=await p.evaluate(()=>{const g=window.__R.world().getObjectByName('rv-central-park');let characters=0,pacers=0;g.traverse(o=>{if(o.userData.parkCharacter)characters++;if(o.userData.parkPacer)pacers++});return {characters,pacers}});console.log('Park objects',JSON.stringify(park));if(park.characters<15||park.pacers!==4)throw Error('Missing park characters or pacers');
+              for(const [i,d] of [[0,100],[1,1100],[2,2150],[3,3100],[4,4150],[5,5200]]){
+                await p.evaluate(d=>{window.__S.d=d;window.__R.snapCam()},d);
+                await p.waitForTimeout(2500);
+                const data=await p.evaluate(()=>{const c=[...document.querySelectorAll('canvas')].sort((a,b)=>b.width*b.height-a.width*a.height)[0];return c.toDataURL('image/png').split(',')[1]});
+                require('fs').writeFileSync('preview/park-'+i+'.png',Buffer.from(data,'base64'));
+                console.log('Captured sector',i);
+                if(i===0){await p.evaluate(()=>{const el=document.querySelector('#selGenPro');if(el){const v=[...el.options].find(o=>o.value!==el.value);if(v){el.value=v.value;el.dispatchEvent(new Event('change'))}}});}
+                console.log('Avatar',await p.evaluate(()=>({gender:window.__CIC?.gender,body:!!window.__CIC?.base,localVisible:window.__R.rider.visible})));
+              }
+              console.log(await p.evaluate(()=>({name:window.__S.route.name,total:window.__S.route.total,loop:window.__S.loop,park:!!window.__R.world().getObjectByName('rv-central-park')})));
+            }finally{await b.close()}
+          })().catch(e=>{console.error(e);process.exit(1)});
+          JS
+          node preview.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: central-park-preview
+          path: preview/
+          retention-days: 7
