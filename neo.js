@@ -178,12 +178,20 @@ function finishPark(st, halfW, near, ry, base) {
     st.group.userData.parkHDTrees=hdNear.length;
   });
   // Roadside reservoir with a visible shoreline and animated sun glints.
-  const waterMat=mat(0x589ab2,{roughness:.23,metalness:.16});
-  const water=add(new THREE.CircleGeometry(1,96),waterMat,lx,base+.22,lz,lakeLength,lakeWidth,1);water.rotation.set(-Math.PI/2,0,-lakeAngle);
-  const shore=add(new THREE.RingGeometry(1,1.05,96),stone,lx,base+.24,lz,lakeLength,lakeWidth,1);shore.rotation.copy(water.rotation);
+  const [wc,wg]=canvas(512,512);wg.fillStyle="#367b91";wg.fillRect(0,0,512,512);
+  const wrng=rng(892);for(let k=0;k<18000;k++){const x=wrng()*512,y=wrng()*512;wg.fillStyle=k%3===0?"rgba(185,226,229,.12)":"rgba(18,62,81,.13)";wg.fillRect(x,y,2+wrng()*14,.4+wrng()*1.4);}
+  const wtex=tex(wc);wtex.repeat.set(18,8);const waterMat=mat(0xffffff,{map:wtex,roughness:.22,metalness:.12,emissive:0x193d46,emissiveIntensity:.12});
+  // Put this reservoir above its local basin and carve a sloping bank, instead of burying it below the terrain.
+  const waterY=H(lx,lz)+.16,bankY=waterY+.07;
+  if(st.terr){const g=st.terr.geometry,p0=g.attributes.position,v=new THREE.Vector3(),mw=st.terr.matrixWorld;st.terr.updateMatrixWorld(true);
+    for(let k=0;k<p0.count;k++){v.fromBufferAttribute(p0,k).applyMatrix4(mw);const a=(v.x-lx)*ltx+(v.z-lz)*ltz,b=-(v.x-lx)*ltz+(v.z-lz)*ltx,rr=Math.hypot(a/lakeLength,b/lakeWidth);if(rr<1.2&&near(v.x,v.z,60)[0]>halfW+10){const blend=1-smooth(1.0,1.2,rr);p0.setY(k,p0.getY(k)+(waterY-.42-v.y)*blend);}}
+    p0.needsUpdate=true;g.computeVertexNormals();g.computeBoundingSphere();}
+
+  const water=add(new THREE.CircleGeometry(1,96),waterMat,lx,waterY,lz,lakeLength,lakeWidth,1);water.rotation.set(-Math.PI/2,0,-lakeAngle);
+  const shore=add(new THREE.RingGeometry(1,1.05,96),stone,lx,bankY,lz,lakeLength,lakeWidth,1);shore.rotation.copy(water.rotation);
   const rippleMat=new THREE.MeshBasicMaterial({color:0xc3e8ef,transparent:true,opacity:.36,depthWrite:false});
-  for(let k=0;k<24;k++){const a=(rnd()-.5)*lakeLength*1.4,b=(rnd()-.5)*lakeWidth*1.3;if((a/lakeLength)**2+(b/lakeWidth)**2>.8)continue;const x=lx+ltx*a-ltz*b,z=lz+ltz*a+ltx*b;const m=add(box,rippleMat,x,base+.27,z,2+rnd()*6,.015,.12);m.rotation.y=-lakeAngle;}
-  st.anim.push(t=>{rippleMat.opacity=.26+.11*Math.sin(t*1.3);});
+  for(let k=0;k<24;k++){const a=(rnd()-.5)*lakeLength*1.4,b=(rnd()-.5)*lakeWidth*1.3;if((a/lakeLength)**2+(b/lakeWidth)**2>.8)continue;const x=lx+ltx*a-ltz*b,z=lz+ltz*a+ltx*b;const m=add(box,rippleMat,x,waterY+.05,z,2+rnd()*6,.015,.12);m.rotation.y=-lakeAngle;}
+  st.anim.push(t=>{rippleMat.opacity=.26+.11*Math.sin(t*1.3);wtex.offset.set((t*.006)%1,(t*.003)%1);});
 
   // Manhattan-inspired skyline beyond the park boundary.
   const windows=mat(0xffffff,{map:T.windows,roughness:.45,metalness:.15});
@@ -199,9 +207,11 @@ function finishPark(st, halfW, near, ry, base) {
   }
 
   // Daylight dome, independent of the real-world atmospheric modules.
-  const [skyCanvas,skyCtx]=canvas(64,512),skyGrad=skyCtx.createLinearGradient(0,0,0,512);
+  const [skyCanvas,skyCtx]=canvas(512,512),skyGrad=skyCtx.createLinearGradient(0,0,0,512);
   skyGrad.addColorStop(0,"#438acb");skyGrad.addColorStop(.38,"#8ec8ef");skyGrad.addColorStop(.51,"#dbeef6");skyGrad.addColorStop(1,"#a5bf9e");
-  skyCtx.fillStyle=skyGrad;skyCtx.fillRect(0,0,64,512);
+  skyCtx.fillStyle=skyGrad;skyCtx.fillRect(0,0,512,512);
+  // Soft cloud layers baked into the sky texture.
+  for(let k=0;k<35;k++){const x=rnd()*512,y=100+rnd()*106,rad=10+rnd()*35,g=skyCtx.createRadialGradient(x,y,0,x,y,rad);g.addColorStop(0,"rgba(255,255,255,.28)");g.addColorStop(1,"rgba(255,255,255,0)");skyCtx.fillStyle=g;skyCtx.fillRect(x-rad,y-rad,rad*2,rad*2);}
   const skyGroup=new THREE.Group(),dome=new THREE.Mesh(new THREE.SphereGeometry(13000,48,24),new THREE.MeshBasicMaterial({map:tex(skyCanvas,true,false),side:THREE.BackSide,fog:false,depthWrite:false,depthTest:false}));
   dome.renderOrder=-.1;dome.frustumCulled=false;skyGroup.add(dome);r.scene.add(skyGroup);st.sky=skyGroup;
   // Original stylized NYC street characters; never enter the bike lane.
@@ -250,6 +260,36 @@ function finishPark(st, halfW, near, ry, base) {
     for(let k=start;k<=end;k++){const [tx,tz]=tangent(rt,k);for(const off of [halfW+1.7,halfW+4.8]){const x=rt.x[k]-tz*off*side,z=rt.z[k]+tx*off*side;pos.push(x,H(x,z)+.10,z);uv.push((off-halfW)/3,(k-start)*1.6);}if(k>start){const i=(k-start)*2;ix.push(i-2,i-1,i,i-1,i+1,i);}}
     const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));geo.setIndex(ix);geo.computeVertexNormals();zoneMat[zi].side=THREE.DoubleSide;const m=new THREE.Mesh(geo,zoneMat[zi]);m.userData.neo=true;st.group.add(m);
   }
+  // Layered planting beds, rock outcrops and iron fences on route-safe shoulders.
+  const foliage=[0x527b37,0x729247,0x8ba54f,0x415e35].map(v=>mat(v));
+  const blossoms=[0xf3d0bb,0xeabb56,0xb98ac9,0xeef0d2].map(v=>mat(v));
+  const shrubRows=[[],[],[],[]],flowerRows=[[],[],[],[]],rockRows=[],railRows=[],postRows=[];
+  const step=Math.max(2,Math.round(rt.n/650));
+  for(let k=3;k<rt.n-3;k+=step){const [tx,tz]=tangent(rt,k),zone=Math.min(5,Math.floor(k/rt.n*6));for(const side of [-1,1]){
+    const off=halfW+6.4+rnd()*3,x=rt.x[k]-tz*off*side,z=rt.z[k]+tx*off*side;
+    if(near(x,z,30)[0]<halfW+5||closeLake(x,z,8))continue;
+    const y=H(x,z),rad=.55+rnd()*.8,kind=(k+zone)%4;
+    if(zone===0||zone===1||zone===5){shrubRows[kind].push([x,y+.32,z,rad,.55,rad*.8]);if(rnd()<.75)for(let j=0;j<5;j++){const a=rnd()*6.28,d=rnd()*.7;flowerRows[(kind+j)%4].push([x+Math.cos(a)*d,y+.48+rnd()*.17,z+Math.sin(a)*d,.13,.11,.13]);}}
+    if(zone===3&&rnd()<.48){const d=1+rnd()*2;rockRows.push([x,y+.30,z,d,.45+rnd()*.8,d*.62]);}
+    if((zone===2||zone===0||zone===5)&&k%(step*2)<step){const off2=halfW+5.8,xx=rt.x[k]-tz*off2*side,zz=rt.z[k]+tx*off2*side;postRows.push([xx,H(xx,zz)+.50,zz,.045,1,.045]);}
+  }}
+  for(let j=0;j<4;j++){inst(sphere,foliage[j],shrubRows[j]);inst(sphere,blossoms[j],flowerRows[j]);}inst(new THREE.IcosahedronGeometry(1,1),mat(0x8b8879),rockRows);inst(cyl,iron,postRows);
+  // Ribbon kerbs align with the actual road grade; no changes to GPX or resistance.
+  for(const side of [-1,1]){
+    const pos=[],ix=[];
+    for(let k=0;k<rt.n;k++){const [tx,tz]=tangent(rt,k);for(const off of [halfW+.12,halfW+.40]){const x=rt.x[k]-tz*off*side,z=rt.z[k]+tx*off*side;pos.push(x,ry[k]-.04,z);}if(k){const j=2*k;ix.push(j-2,j-1,j,j-1,j+1,j);}}
+    const geo=new THREE.BufferGeometry();geo.setAttribute("position",new THREE.Float32BufferAttribute(pos,3));geo.setIndex(ix);geo.computeVertexNormals();const m=new THREE.Mesh(geo,mat(0xc7c4b8,{side:THREE.DoubleSide}));m.userData.neo=true;st.group.add(m);
+  }
+  // A more readable original skyline: two landmark silhouettes, inspired by New York architecture.
+  const landmark=(d,side)=>place(d,side,halfW+65,(g)=>{const facade=windows;
+    add(box,facade,0,14,0,24,28,17,g);for(const x of [-7,7]){add(box,facade,x,42,0,9,35,11,g);add(box,stone,x,62,0,11,5,13,g);add(new THREE.ConeGeometry(7,14,4),mat(0x6b7a7b),x,71,0,1,1,1,g);}add(box,stone,0,27,0,25,.9,18,g);});
+  landmark(480,-1);landmark(2350,lside===1?-1:1);
+  // Feature garden and historic-looking stone bridge beside the road.
+  const stoneArch=(g)=>{const rockMat=mat(0x9d9586),cap=mat(0xc2b7a4);const tor=new THREE.TorusGeometry(3.3,.65,9,30,Math.PI);
+    for(const z of [-1.5,1.5]){add(tor,rockMat,0,2.3,z,1,1,1,g);for(const x of [-3.3,3.3])add(box,rockMat,x,1.15,z,1.3,2.3,1.3,g);add(box,cap,0,6.0,z,8,.25,.35,g);}
+    add(box,rockMat,0,5.55,0,8,.60,3.6,g);for(let j=-3;j<=3;j++)for(const z of [-1.65,1.65])add(box,cap,j,6.35,z,.25,.65,.25,g);};
+  place(3340,-1,halfW+17,stoneArch);
+  st.group.userData.parkLandscapePremium=true;
   const archGeo=new THREE.TorusGeometry(4,.45,8,36,Math.PI),pillarGeo=new THREE.BoxGeometry(.85,4,.85);
   const arch=(g)=>{for(const x of [-4,4]){add(pillarGeo,stone,x,2,0,1,1,1,g);add(box,cream,x,.22,0,1.15,.44,1.15,g);}add(archGeo,stone,0,3.7,0,1,1,1,g);};
   const gazebo=(g)=>{add(cyl,stone,0,.15,0,4,.3,4,g);for(let j=0;j<8;j++){const a=j*Math.PI/4;add(cyl,cream,Math.cos(a)*3.2,1.8,Math.sin(a)*3.2,.17,3.3,.17,g);}add(new THREE.ConeGeometry(4.2,1.7,8),green,0,4.25,0,1,1,1,g);};
@@ -359,7 +399,7 @@ function build(w, rt) {
   let minY = Infinity; for (let i = 0; i < rt.n; i++) minY = Math.min(minY, ry[i]);
   const base = minY - 0.35;
   // relieve propio: pegado a la ruta, plano lejos
-  const H = (x, z) => { const [d, i] = near(x, z, 120); if (i < 0) return base; const k = smooth(halfW + 1.5, halfW + 40, d); return (ry[i] - 0.35) * (1 - k) + base * k; };
+  const H = (x, z) => { const [d, i] = near(x, z, 120); if (i < 0) return base; const k = smooth(halfW + 1.5, halfW + 40, d); if(isPark){const t=i/Math.max(1,rt.n-1),woodland=Math.exp(-((t-.59)**2)/.011),waves=(Math.sin(x*.024+z*.011)*1.6+Math.cos(z*.041-x*.015)*1.2+Math.sin((x+z)*.067)*.42),hill=base+woodland*5.8+waves;return (ry[i]-.35)*(1-k)+hill*k;} return (ry[i] - 0.35) * (1 - k) + base * k; };
   const st = { world: w, rt, road, H, group: new THREE.Group(), anim: [], stations: [], hidden: [], laps: 0, fog: null, hud: null, prevHF: s.heightFn };
   st.group.name = "rv-neo";
   s.heightFn = H;
