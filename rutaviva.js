@@ -592,29 +592,65 @@
   // ───────────────────────── Paisaje 3D ─────────────────────────
   const S = () => window.__S;
   let sky = null, sceneryGroup = null, lastWorld = null;
+  // Un único domo: horizonte coherente con la niebla y nubes suaves sin costuras.
+  let skyLook = "", skyUpdateAt = -Infinity;
   function makeSky() {
     const T = window.__R.T;
     const c = document.createElement("canvas"); c.width = 16; c.height = 512;
-    const g = c.getContext("2d"), gr = g.createLinearGradient(0, 0, 0, 512);
-    gr.addColorStop(0, "#2a63b8"); gr.addColorStop(0.32, "#5f97d8"); gr.addColorStop(0.47, "#9cc4ea"); gr.addColorStop(0.5, "#a9cdea"); gr.addColorStop(1, "#a9cdea");
-    g.fillStyle = gr; g.fillRect(0, 0, 16, 512);
+    const g = c.getContext("2d");
     const tex = new T.CanvasTexture(c); tex.colorSpace = T.SRGB;
-    const dome = new T.Mesh(new T.SphereGeometry(15000, 32, 16), new T.MeshBasicMaterial({ map: tex, side: 1, fog: false, depthWrite: false, depthTest: false }));
+    const dome = new T.Mesh(new T.SphereGeometry(15000, 48, 24), new T.MeshBasicMaterial({ map: tex, side: 1, fog: false, depthWrite: false, depthTest: false, toneMapped: false }));
     dome.renderOrder = -10; dome.frustumCulled = false;
-    const cc = document.createElement("canvas"); cc.width = 2048; cc.height = 256;
+    const cc = document.createElement("canvas"); cc.width = 2048; cc.height = 512;
     const cg = cc.getContext("2d"), rnd = seededRand(7);
-    for (let i = 0; i < 70; i++) {
-      const x = rnd() * 2048, y = 60 + rnd() * 140, rx = 40 + rnd() * 140, ry = 10 + rnd() * 26;
-      cg.save(); cg.translate(x, y); cg.scale(1, ry / rx);
-      const rg = cg.createRadialGradient(0, 0, 0, 0, 0, rx);
-      rg.addColorStop(0, "rgba(255,255,255,.55)"); rg.addColorStop(1, "rgba(255,255,255,0)");
-      cg.fillStyle = rg; cg.beginPath(); cg.arc(0, 0, rx, 0, 6.283); cg.fill(); cg.restore();
+    // Cúmulos formados por capas irregulares; repetir en la costura de la esfera.
+    for (let i = 0; i < 24; i++) {
+      const cx = rnd() * cc.width, cy = 90 + rnd() * 290;
+      const width = 70 + rnd() * 160;
+      for (let j = 0; j < 15; j++) {
+        const x = cx + (rnd() - .5) * width * 1.6;
+        const y = cy + (rnd() - .5) * 55;
+        const rx = 25 + rnd() * 60, ry = 9 + rnd() * 24;
+        for (const dx of [-cc.width, 0, cc.width]) {
+          cg.save(); cg.translate(x + dx, y); cg.scale(1, ry / rx);
+          const rg = cg.createRadialGradient(0, 0, 0, 0, 0, rx);
+          rg.addColorStop(0, "rgba(255,255,255,.28)");
+          rg.addColorStop(.42, "rgba(250,252,255,.16)");
+          rg.addColorStop(1, "rgba(240,246,255,0)");
+          cg.fillStyle = rg; cg.beginPath(); cg.arc(0, 0, rx, 0, Math.PI * 2); cg.fill(); cg.restore();
+        }
+      }
     }
     const ctex = new T.CanvasTexture(cc); ctex.colorSpace = T.SRGB;
-    const clouds = new T.Mesh(new T.SphereGeometry(14000, 48, 8, 0, Math.PI * 2, Math.PI * 0.18, Math.PI * 0.3),
-      new T.MeshBasicMaterial({ map: ctex, side: 1, fog: false, depthWrite: false, depthTest: false, transparent: true }));
+    const clouds = new T.Mesh(new T.SphereGeometry(14000, 64, 12, 0, Math.PI * 2, Math.PI * .10, Math.PI * .4),
+      new T.MeshBasicMaterial({ map: ctex, side: 1, fog: false, depthWrite: false, depthTest: false, transparent: true, toneMapped: false }));
     clouds.renderOrder = -9; clouds.frustumCulled = false;
-    const grp = new T.Group(); grp.add(dome, clouds);
+    const grp = new T.Group(); grp.name = "rv-atmosphere"; grp.add(dome, clouds);
+    grp.userData.paint = (now) => {
+      if (now - skyUpdateAt < 1500) return;
+      skyUpdateAt = now;
+      const R = window.__R, wx = window.__CLIMA;
+      const active = !!(wx && wx.on && wx.wx);
+      const elevation = window.__M3D && window.__M3D.solarElevation;
+      const night = active ? wx.wx.is_day === 0 : Number.isFinite(elevation) && elevation < -3;
+      const twilight = !night && Number.isFinite(elevation) && elevation < 12;
+      const cover = active ? Math.max(0, Math.min(1, (Number(wx.wx.cloud_cover) || 0) / 100)) : .27;
+      const wet = active ? Math.max(wx.rain || 0, wx.snow || 0) : 0;
+      const horizon = R.scene.fog && R.scene.fog.color ? "#" + R.scene.fog.color.getHexString() : "#c9dfef";
+      const zenith = new T.Color(night ? "#101e39" : twilight ? "#526f9a" : "#397ac0");
+      if (active && !night) zenith.lerp(new T.Color("#7c8999"), Math.min(.9, cover * .62 + wet * .28));
+      const top = "#" + zenith.getHexString(), middle = night ? "#23354d" : twilight ? "#e6a983" : "#8fbee7";
+      const edge = night && !active ? "#26384d" : horizon;
+      const key = [top,middle,edge].join("/");
+      if (key !== skyLook) {
+        const gr = g.createLinearGradient(0, 0, 0, 512);
+        gr.addColorStop(0, top); gr.addColorStop(.30, middle); gr.addColorStop(.5, edge); gr.addColorStop(1, edge);
+        g.fillStyle = gr; g.fillRect(0, 0, 16, 512); tex.needsUpdate = true; skyLook = key;
+      }
+      clouds.material.opacity = night ? .08 + cover * .12 : .24 + cover * .65;
+      clouds.material.color.set(night ? "#62758f" : twilight ? "#ffd4b1" : "#ffffff");
+    };
+    grp.userData.paint(performance.now());
     return grp;
   }
   function seededRand(s) { return () => ((s = (s * 16807) % 2147483647) / 2147483647); }
@@ -790,6 +826,7 @@
       if (R) {
         if (!sky) { sky = makeSky(); R.scene.add(sky); }
         sky.position.copy(R.camera.position);
+        if (sky.userData.paint) sky.userData.paint(now);
         const w = R.world();
         if (w !== lastWorld) {
           lastWorld = w; clearBillboards(); rideSecs = 0; nextAdAt = (adCfg && adCfg.primer_cartel_segundos) ?? 60;
