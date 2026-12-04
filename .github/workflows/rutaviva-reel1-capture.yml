@@ -22,8 +22,10 @@ jobs:
           const {chromium}=require('playwright');
           (async()=>{
             const browser=await chromium.launch({headless:true,args:['--enable-unsafe-swiftshader','--use-angle=swiftshader']});
-            const context=await browser.newContext({viewport:{width:1280,height:720},recordVideo:{dir:'captures',size:{width:1280,height:720}}});
+            const context=await browser.newContext({viewport:{width:720,height:720},recordVideo:{dir:'captures',size:{width:720,height:720}}});
             const page=await context.newPage();
+            await context.route('**/*',route=>{const q=route.request();return !['GET','HEAD','OPTIONS'].includes(q.method())?route.abort():route.continue();});
+            try {
             page.on('pageerror',e=>console.log('page error:',e.message));
             await page.goto('http://127.0.0.1:8765/',{waitUntil:'domcontentloaded'});
             await page.waitForFunction(()=>window.__R && window.__S,{timeout:60000});
@@ -31,10 +33,9 @@ jobs:
             await page.waitForFunction(()=>window.__S.route&&!window.__S.loading,{timeout:60000});
             await page.evaluate(()=>document.querySelector('#btnStart').click());
             await page.waitForTimeout(4000);
-            await page.screenshot({path:'captures/current-demo.png'});
+            console.log('Route loaded; recording frames');
             await page.waitForTimeout(16000);
-            await context.close();
-            await browser.close();
+            } finally { await context.close(); await browser.close(); }
           })().catch(e=>{console.error(e);process.exit(1)});
           JS
           node capture.cjs
