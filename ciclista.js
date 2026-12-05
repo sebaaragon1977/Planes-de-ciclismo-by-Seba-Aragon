@@ -1,12 +1,27 @@
-/* RutaViva — ciclista realista (modelo hecho con Meshy a partir de fotos) montado en la bici.
-   El modelo viene sin esqueleto: acá se le arma uno por código (pelvis-torso, cabeza, brazos, piernas, pies),
-   se reparten los pesos por zonas del cuerpo y en cada cuadro los huesos copian la pose del ciclista del motor
-   (pedaleo, manos en el manubrio, de pie en las subidas). Incluye 6 equipos de colores (sin marcas ni logos reales). */
+/* RutaViva — ciclista realista (modelo hecho con Meshy) montado en la bici.
+   Se le arma un esqueleto de 14 huesos por código (pelvis-torso, cabeza, brazos, piernas, pies) y en cada cuadro
+   los huesos copian la pose del ciclista del motor (pedaleo, manos en el manubrio, de pie en las subidas).
+   Los modelos de remera verde (dic 2026) traen sus articulaciones medidas del esqueleto de Meshy (BODIES.rig) y
+   los pesos de piel de Meshy ya pasados a esos 14 huesos (atributos _RVJ/_RVW del GLB). Un modelo sin esos datos
+   usa la tabla F/X y los pesos por zonas de abajo. Incluye equipos de colores (sin marcas ni logos reales). */
 import * as THREE from "three";
 import { GLTFLoader } from "./lib/loaders/GLTFLoader.js";
 
 const LS = "rv_ciclista_pro", LSK = "rv_ciclista_kit", LSG = "rv_ciclista_genero";
-const BODIES = { h: { file: "personas/ciclista.glb?v=1", es: "Hombre", en: "Man", pt: "Homem" }, m: { file: "personas/ciclista-mujer.glb?v=2", es: "Mujer", en: "Woman", pt: "Mulher" } };
+// Teñido de equipos según los colores de la textura de cada modelo (tono en grados, s y l de 0 a 1, rg = rojo − verde).
+// body = maillot (pasa al color principal), seam = costuras oscuras (solo en equipos "soft"), acc = franja/puños (color de acento).
+// sleeves: las mangas (según los pesos) pasan al color de acento, como en los equipos del modelo anterior.
+const TINT_VERDE = (ref) => ({ sleeves: true, body: { h: [172, 202], s: 0.2, l: [0.05, 0.34], ref }, seam: { h: [165, 215], s: 0.2, l: [0.02, 0.06] }, acc: { h: [-10, 14], s: 0.55, rg: 66, l: 0.45, ref: 0.72 } });
+const TINT_AZUL = { body: { h: [200, 240], s: 0.12, l: [0.095, 0.32], ref: 0.18 }, seam: { h: [185, 255], s: 0, l: [0.025, 0.095] }, acc: { h: [8, 26], s: 0.8, rg: 95, l: 0, ref: 0.63 } };
+// rig: articulaciones medidas del esqueleto de Meshy (F = fracción de la altura, X = metros a 1.78 m de alto)
+const BODIES = {
+  h: { file: "personas/ciclista.glb?v=3", es: "Hombre", en: "Man", pt: "Homem", tint: TINT_VERDE(0.188), shorts: [0.345, 0.6],
+    rig: { F: { pelvis: 0.5391, chest: 0.7415, neck: 0.8281, head: 0.9347, shoulder: 0.7903, elbow: 0.6597, wrist: 0.5273, hand: 0.4577, hip: 0.5391, knee: 0.3073, ankle: 0.0664 },
+           X: { shoulder: 0.1491, elbow: 0.2615, wrist: 0.3546, hand: 0.3824, hip: 0.0765, knee: 0.1315, ankle: 0.1669 } } },
+  m: { file: "personas/ciclista-mujer.glb?v=3", es: "Mujer", en: "Woman", pt: "Mulher", tint: TINT_VERDE(0.167), shorts: [0.345, 0.585],
+    rig: { F: { pelvis: 0.5273, chest: 0.7383, neck: 0.8281, head: 0.9255, shoulder: 0.7943, elbow: 0.661, wrist: 0.5312, hand: 0.4541, hip: 0.5195, knee: 0.3079, ankle: 0.0898 },
+           X: { shoulder: 0.1514, elbow: 0.2387, wrist: 0.3337, hand: 0.3689, hip: 0.0904, knee: 0.1301, ankle: 0.1738 } } },
+};
 let gender = (() => { try { const g = localStorage.getItem(LSG); return BODIES[g] ? g : "h"; } catch { return "h"; } })();
 const bases = {}; const loadingG = {};
 let enabled = (() => { try { return localStorage.getItem(LS) !== "0"; } catch { return true; } })();
@@ -20,7 +35,7 @@ const SKINS = [
 let skinId = (() => { try { const v = localStorage.getItem(LSS); return SKINS.some((x) => x.id === v) ? v : "clara"; } catch { return "clara"; } })();
 let kitId = (() => { try { return localStorage.getItem(LSK) || "original"; } catch { return "original"; } })();
 const KITS = [
-  { id: "original", es: "Azul noche y naranja", en: "Navy and orange", pt: "Azul-noite e laranja" },
+  { id: "original", es: "Verde petróleo y salmón", en: "Petrol green and salmon", pt: "Verde-petróleo e salmão" },
   { id: "argentina", es: "Argentina · celeste y calza blanca", en: "Argentina · sky blue, white shorts", pt: "Argentina · celeste e bermuda branca", body: [108, 172, 228], acc: [250, 250, 250], shorts: [246, 246, 246], soft: true },
   { id: "rojo", es: "Rojo y blanco", en: "Red and white", pt: "Vermelho e branco", body: [176, 22, 30], acc: [245, 245, 245] },
   { id: "celeste", es: "Celeste y blanco", en: "Sky blue and white", pt: "Celeste e branco", body: [86, 168, 226], acc: [250, 250, 250] },
@@ -61,13 +76,28 @@ async function load(gk = gender) {
   geo.computeBoundingBox();
   const bb = geo.boundingBox, s = HEIGHT / (bb.max.y - bb.min.y);
   geo.translate(-(bb.min.x + bb.max.x) / 2, -bb.min.y, -(bb.min.z + bb.max.z) / 2); geo.scale(s, s, s);
-  if (gk !== "h") armsDown(geo);
+  const cfg = BODIES[gk], rig = cfg.rig && geo.attributes._rvj && geo.attributes._rvw ? cfg.rig : null;
+  if (!rig && gk !== "h") armsDown(geo);
   geo.computeVertexNormals();
   const img = mesh.material.map && mesh.material.map.image;
-  const original = skinWeights(geo, skinSampler(img, mesh.material.map));
-  const b = { geo: refinedBody(original, gk), original, mat: mesh.material, img, mats: {}, gk };
+  const original = rig ? meshyWeights(geo) : skinWeights(geo, skinSampler(img, mesh.material.map));
+  const Fm = rig ? rig.F : F, Xm = rig ? rig.X : X, rest = restJoints(Fm, Xm);
+  const b = { geo: rig ? original : refinedBody(original, gk), original, mat: mesh.material, img, mats: {}, gk, F: Fm, rest, bone: boneRest(rest), tint: cfg.tint || TINT_AZUL, shorts: cfg.shorts || [0.33, 0.585] };
   bases[gk] = b; if (gk === gender) base = b;
   loadingG[gk] = false;
+}
+// Pesos de Meshy ya traducidos a los 14 huesos (atributos _RVJ índices, _RVW pesos normalizados) → skinIndex/skinWeight
+function meshyWeights(geo) {
+  const J = geo.attributes._rvj, W = geo.attributes._rvw, n = J.count, idx = new Uint16Array(n * 4), wt = new Float32Array(n * 4);
+  for (let i = 0; i < n; i++) {
+    let s = 0;
+    for (let k = 0; k < 4; k++) { const j = J.getComponent(i, k), w = W.getComponent(i, k); idx[i * 4 + k] = j < 14 ? j : 0; wt[i * 4 + k] = j < 14 ? w : 0; s += wt[i * 4 + k]; }
+    if (s > 0) for (let k = 0; k < 4; k++) wt[i * 4 + k] /= s; else { idx[i * 4] = 0; wt[i * 4] = 1; }
+  }
+  geo.deleteAttribute("_rvj"); geo.deleteAttribute("_rvw");
+  geo.setAttribute("skinIndex", new THREE.Uint16BufferAttribute(idx, 4));
+  geo.setAttribute("skinWeight", new THREE.Float32BufferAttribute(wt, 4));
+  return geo;
 }
 
 // Diferenciar siluetas conservando UV, articulaciones y pesos del esqueleto.
@@ -123,8 +153,9 @@ function armsDown(geo) {
 }
 
 // Huesos (todos independientes): 0 torso, 1 cabeza, 2-4 brazo izq (brazo, antebrazo, mano), 5-7 brazo der, 8-10 pierna izq (muslo, pierna, pie), 11-13 pierna der
-const J = (name, sx = 0) => new THREE.Vector3(sx * (X[name] || 0), F[name] * HEIGHT, 0);
-function restJoints() {
+// Cada modelo tiene sus propias articulaciones en reposo (model.rest); F/X de arriba es la tabla por defecto.
+function restJoints(Fm = F, Xm = X) {
+  const J = (name, sx = 0) => new THREE.Vector3(sx * (Xm[name] || 0), Fm[name] * HEIGHT, 0);
   const r = { torso: J("pelvis"), head: J("head") };
   for (const [k, sx] of [["L", 1], ["R", -1]]) {
     r["sh" + k] = J("shoulder", sx); r["el" + k] = J("elbow", sx); r["wr" + k] = J("wrist", sx); r["ha" + k] = J("hand", sx);
@@ -132,8 +163,7 @@ function restJoints() {
   }
   return r;
 }
-const REST = restJoints();
-const BONE_REST = [REST.torso, REST.head, REST.shL, REST.elL, REST.wrL, REST.shR, REST.elR, REST.wrR, REST.hiL, REST.knL, REST.anL, REST.hiR, REST.knR, REST.anR];
+const boneRest = (R) => [R.torso, R.head, R.shL, R.elL, R.wrL, R.shR, R.elR, R.wrR, R.hiL, R.knL, R.anL, R.hiR, R.knR, R.anR];
 
 // ¿El color de la textura en este punto es piel? (para separar antebrazos y manos del cuerpo)
 function skinSampler(img, tex) {
@@ -191,39 +221,57 @@ function skinWeights(geo, isSkinUV) {
 
 // Máscara (en la textura) de la parte de abajo del cuerpo: triángulos con los tres vértices debajo de la cadera
 // Franja del cuerpo entre dos alturas (fracción de la altura), pintada en el atlas de la textura.
-function bandMask(w, h, lo, hi) {
-  const key = "band" + lo + "_" + hi; base.masks = base.masks || {}; const mc = base.masks[key]; if (mc && mc.w === w) return mc.d;
+// maxX: deja afuera lo que está más lejos del centro (en los modelos en pose "A" las manos quedan a la altura del culotte).
+function bandMask(w, h, lo, hi, model = base, maxX = 0.26) {
+  const key = "band" + lo + "_" + hi + "_" + maxX; model.masks = model.masks || {}; const mc = model.masks[key]; if (mc && mc.w === w) return mc.d;
   const c = document.createElement("canvas"); c.width = w; c.height = h; const g = c.getContext("2d"); g.fillStyle = "#000"; g.strokeStyle = "#000";
-  const geo = base.geo, pos = geo.attributes.position, uv = geo.attributes.uv, ix = geo.index ? geo.index.array : null, flip = base.mat.map && base.mat.map.flipY;
+  const geo = model.geo, pos = geo.attributes.position, uv = geo.attributes.uv, ix = geo.index ? geo.index.array : null, flip = model.mat.map && model.mat.map.flipY;
   if (uv && ix) for (let k = 0; k < ix.length; k += 3) {
-    let inside = true; for (let q = 0; q < 3; q++) { const y = pos.getY(ix[k + q]) / HEIGHT; if (y < lo || y > hi) { inside = false; break; } }
+    let inside = true; for (let q = 0; q < 3; q++) { const y = pos.getY(ix[k + q]) / HEIGHT; if (y < lo || y > hi || Math.abs(pos.getX(ix[k + q])) > maxX) { inside = false; break; } }
     if (!inside) continue;
     g.beginPath();
     for (let q = 0; q < 3; q++) { const u = uv.getX(ix[k + q]) * w, v = (flip ? 1 - uv.getY(ix[k + q]) : uv.getY(ix[k + q])) * h; q ? g.lineTo(u, v) : g.moveTo(u, v); }
     g.closePath(); g.fill(); g.lineWidth = 2; g.stroke();
   }
-  base.masks[key] = { w, d: g.getImageData(0, 0, w, h).data }; return base.masks[key].d;
+  model.masks[key] = { w, d: g.getImageData(0, 0, w, h).data }; return model.masks[key].d;
 }
-function lowerBodyMask(w, h) {
-  const maskCache = base.mask; if (maskCache && maskCache.w === w) return maskCache.d;
+// Mangas: triángulos cuyo hueso principal es brazo o antebrazo (solo en modelos con pesos de Meshy).
+// Con la tabla vieja las mangas eran naranjas en la textura y ya pasaban al color de acento.
+function sleeveMask(w, h, model = base) {
+  const mc = model.sleeve; if (mc && mc.w === w) return mc.d;
+  const c = document.createElement("canvas"); c.width = w; c.height = h; const g = c.getContext("2d"); g.fillStyle = "#000"; g.strokeStyle = "#000";
+  const geo = model.geo, uv = geo.attributes.uv, si = geo.attributes.skinIndex, ix = geo.index ? geo.index.array : null, flip = model.mat.map && model.mat.map.flipY;
+  const arm = (v) => { const j = si.getX(v); return j === 2 || j === 3 || j === 5 || j === 6; };
+  if (uv && si && ix) for (let k = 0; k < ix.length; k += 3) {
+    if (!arm(ix[k]) || !arm(ix[k + 1]) || !arm(ix[k + 2])) continue;
+    g.beginPath();
+    for (let q = 0; q < 3; q++) { const u = uv.getX(ix[k + q]) * w, v = (flip ? 1 - uv.getY(ix[k + q]) : uv.getY(ix[k + q])) * h; q ? g.lineTo(u, v) : g.moveTo(u, v); }
+    g.closePath(); g.fill(); g.lineWidth = 2; g.stroke();
+  }
+  model.sleeve = { w, d: g.getImageData(0, 0, w, h).data }; return model.sleeve.d;
+}
+function lowerBodyMask(w, h, model = base) {
+  const maskCache = model.mask; if (maskCache && maskCache.w === w) return maskCache.d;
   const c = document.createElement("canvas"); c.width = w; c.height = h; const g = c.getContext("2d"); g.fillStyle = "#000";
-  const geo = base.geo, pos = geo.attributes.position, uv = geo.attributes.uv, ix = geo.index ? geo.index.array : null, flip = base.mat.map && base.mat.map.flipY;
+  const geo = model.geo, pos = geo.attributes.position, uv = geo.attributes.uv, ix = geo.index ? geo.index.array : null, flip = model.mat.map && model.mat.map.flipY;
+  const hipF = (model.F || F).hip;
   if (uv && ix) for (let k = 0; k < ix.length; k += 3) {
-    let low = true; for (let q = 0; q < 3; q++) if (pos.getY(ix[k + q]) / HEIGHT > F.hip - 0.01) { low = false; break; }
+    let low = true; for (let q = 0; q < 3; q++) if (pos.getY(ix[k + q]) / HEIGHT > hipF - 0.01) { low = false; break; }
     if (!low) continue;
     g.beginPath();
     for (let q = 0; q < 3; q++) { const u = uv.getX(ix[k + q]) * w, v = (flip ? 1 - uv.getY(ix[k + q]) : uv.getY(ix[k + q])) * h; q ? g.lineTo(u, v) : g.moveTo(u, v); }
     g.closePath(); g.fill(); g.lineWidth = 2; g.stroke();
   }
-  base.mask = { w, d: g.getImageData(0, 0, w, h).data }; return base.mask.d;
+  model.mask = { w, d: g.getImageData(0, 0, w, h).data }; return model.mask.d;
 }
 // Logo en el pecho (front) o la espalda. La textura es un atlas de muchas islas chicas, así que se "proyecta":
 // por cada triángulo del torso que mira hacia adelante (o atrás) se calcula dónde cae el logo en sus 3 vértices
 // (proyección plana sobre el pecho) y se pinta ese pedazo del logo en el triángulo de la textura.
-function paintLogo(g, w, h, img, front) {
-  const geo = base.geo, pos = geo.attributes.position, uv = geo.attributes.uv, ix = geo.index ? geo.index.array : null; if (!uv || !ix) return;
-  const flip = base.mat.map && base.mat.map.flipY;
-  const size = front ? 0.15 : 0.19, cy = front ? 0.735 * HEIGHT : 0.72 * HEIGHT, sx = front ? 1 : -1;
+function paintLogo(g, w, h, img, front, model = base) {
+  const geo = model.geo, pos = geo.attributes.position, uv = geo.attributes.uv, ix = geo.index ? geo.index.array : null; if (!uv || !ix) return;
+  const flip = model.mat.map && model.mat.map.flipY, shF = (model.F || F).shoulder;
+  // pecho: 7 % de la altura debajo del hombro; espalda: 8,5 % (con la tabla por defecto da 0.735 y 0.72, como antes)
+  const size = front ? 0.15 : 0.19, cy = (shF - (front ? 0.07 : 0.085)) * HEIGHT, sx = front ? 1 : -1;
   const ar = img.height / img.width, half = size / 2, halfY = (size * ar) / 2;
   const IW = img.width, IH = img.height, A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3(), N = new THREE.Vector3();
   for (let k = 0; k < ix.length; k += 3) {
@@ -250,42 +298,51 @@ function paintLogo(g, w, h, img, front) {
     g.restore();
   }
 }
-// Material por equipo (recolorea la textura: azul noche → color principal, naranja → color de acento)
+// Material por equipo: recolorea la textura del modelo (maillot → color principal, franja/puños → acento).
+// Qué colores son maillot y acento lo dice model.tint (cada modelo tiene los suyos).
 function kitMaterial(id, skin = skinId, model = base) {
-  const base = model;
   const key = id + "|" + skin;
-  if (base.mats[key]) return base.mats[key];
+  if (model.mats[key]) return model.mats[key];
   const k = KITS.find((x) => x.id === id) || KITS[0], sk = SKINS.find((x) => x.id === skin) || SKINS[0];
-  if ((!k.body && !sk.rgb) || !base.img) return (base.mats[key] = base.mat);
-  const img = base.img, w = img.width, h = img.height, c = document.createElement("canvas"); c.width = w; c.height = h;
+  if ((!k.body && !sk.rgb) || !model.img) return (model.mats[key] = model.mat);
+  const img = model.img, w = img.width, h = img.height, c = document.createElement("canvas"); c.width = w; c.height = h;
   const g = c.getContext("2d"); g.drawImage(img, 0, 0); const d = g.getImageData(0, 0, w, h), p = d.data;
-  const legMask = lowerBodyMask(w, h), fem = base.gk !== "h", shortsMask = k.shorts ? bandMask(w, h, 0.33, 0.585) : null;
+  const T = model.tint || TINT_AZUL, sh = model.shorts || [0.33, 0.585];
+  const legMask = lowerBodyMask(w, h, model), shortsMask = k.shorts ? bandMask(w, h, sh[0], sh[1], model) : null;
+  const armMask = T.sleeves && k.body ? sleeveMask(w, h, model) : null;
+  const inHue = (hue, r) => r[0] < 0 ? hue <= r[1] || hue >= 360 + r[0] : hue > r[0] && hue < r[1];
+  let hue = 0, s = 0, l = 0;
+  const hsl = (i) => {
+    const r = p[i] / 255, gg = p[i + 1] / 255, b = p[i + 2] / 255, mx = Math.max(r, gg, b), mn = Math.min(r, gg, b);
+    l = (mx + mn) / 2; s = mx === mn ? 0 : (mx - mn) / (1 - Math.abs(2 * l - 1) || 1e-6); hue = 0;
+    if (mx !== mn) { if (mx === r) hue = ((gg - b) / (mx - mn)) % 6; else if (mx === gg) hue = (b - r) / (mx - mn) + 2; else hue = (r - gg) / (mx - mn) + 4; hue *= 60; if (hue < 0) hue += 360; }
+  };
+  const isAcc = (i) => inHue(hue, T.acc.h) && s > T.acc.s && p[i] - p[i + 1] > T.acc.rg && l >= T.acc.l;   // franja/puños (no la piel)
   const isSkin = (i) => { const r = p[i], gg = p[i + 1], b = p[i + 2]; return r > 60 && r > gg && gg > b && r - b > 0.18 * r && r - gg < 0.34 * r && r - gg > 0.06 * r; };
   let skinL = 0.62;
-  if (sk.rgb) { let sum = 0, n = 0; for (let i = 0; i < p.length; i += 16) if (isSkin(i)) { sum += (Math.max(p[i], p[i + 1], p[i + 2]) + Math.min(p[i], p[i + 1], p[i + 2])) / 510; n++; } if (n) skinL = sum / n; }
+  if (sk.rgb) { let sum = 0, n = 0; for (let i = 0; i < p.length; i += 16) { hsl(i); if (isSkin(i) && !isAcc(i)) { sum += l; n++; } } if (n) skinL = sum / n; }
   for (let i = 0; i < p.length; i += 4) {
-    if (sk.rgb && isSkin(i)) { // piel: tono nuevo con el mismo sombreado
-      const l = (Math.max(p[i], p[i + 1], p[i + 2]) + Math.min(p[i], p[i + 1], p[i + 2])) / 510, m = Math.min(1.45, Math.max(0.3, l / skinL));
+    hsl(i); const acc = isAcc(i);
+    if (sk.rgb && !acc && isSkin(i)) { // piel: tono nuevo con el mismo sombreado
+      const m = Math.min(1.45, Math.max(0.3, l / skinL));
       p[i] = Math.min(255, sk.rgb[0] * m); p[i + 1] = Math.min(255, sk.rgb[1] * m); p[i + 2] = Math.min(255, sk.rgb[2] * m); continue;
     }
     if (!k.body) continue;
     if (shortsMask && shortsMask[i + 3] > 0) { // culotte negro → color de la calza, conservando el sombreado
-      const mx = Math.max(p[i], p[i + 1], p[i + 2]), mn = Math.min(p[i], p[i + 1], p[i + 2]), l = (mx + mn) / 510, sat = mx ? (mx - mn) / mx : 0;
+      const mx = Math.max(p[i], p[i + 1], p[i + 2]), mn = Math.min(p[i], p[i + 1], p[i + 2]), sat = mx ? (mx - mn) / mx : 0;
       if (l < 0.3 && mx - mn < 48 + (sat < 0.45 ? 30 : 0)) { const m = 0.78 + Math.min(1, Math.max(0, (l - 0.02) / 0.16)) * 0.24; p[i] = Math.min(255, k.shorts[0] * m); p[i + 1] = Math.min(255, k.shorts[1] * m); p[i + 2] = Math.min(255, k.shorts[2] * m); continue; }
     }
     if (legMask[i + 3] > 0) continue; // piernas: no se tiñen
-    const r = p[i] / 255, gg = p[i + 1] / 255, b = p[i + 2] / 255, mx = Math.max(r, gg, b), mn = Math.min(r, gg, b), l = (mx + mn) / 2, s = mx === mn ? 0 : (mx - mn) / (1 - Math.abs(2 * l - 1));
-    let hue = 0; if (mx !== mn) { if (mx === r) hue = ((gg - b) / (mx - mn)) % 6; else if (mx === gg) hue = (b - r) / (mx - mn) + 2; else hue = (r - gg) / (mx - mn) + 4; hue *= 60; if (hue < 0) hue += 360; }
     let tgt = null, lum = 0;
-    if (hue > (fem ? 192 : 200) && hue < 240 && s > 0.12 && l > 0.095 && l < (fem ? 0.5 : 0.32)) { tgt = k.body; lum = l / (fem ? 0.155 : 0.18); }   // azul noche del maillot (el culotte negro queda)
-    else if (k.soft && hue > 185 && hue < 255 && l >= 0.025 && l <= 0.095 && p[i + 2] > p[i]) { tgt = k.body; lum = 0.7; }   // costuras azul muy oscuro: en colores claros también se tiñen
-    else if (hue > 8 && hue < (fem ? 32 : 26) && s > (fem ? 0.6 : 0.8) && p[i] - p[i + 1] > (fem ? 80 : 95)) { tgt = k.acc; lum = l / 0.63; }   // naranja de la manga (la piel no)
+    if (inHue(hue, T.body.h) && s > T.body.s && l > T.body.l[0] && l < T.body.l[1]) { tgt = armMask && armMask[i + 3] > 0 ? k.acc : k.body; lum = l / T.body.ref; }   // maillot (mangas al acento; el culotte negro queda)
+    else if (k.soft && inHue(hue, T.seam.h) && s >= T.seam.s && l >= T.seam.l[0] && l <= T.seam.l[1] && p[i + 2] > p[i]) { tgt = k.body; lum = 0.7; }   // costuras muy oscuras: en colores claros también se tiñen
+    else if (acc) { tgt = k.acc; lum = l / T.acc.ref; }   // franja y puños
     if (tgt) { const m = k.soft ? Math.min(1.18, Math.max(0.62, 0.8 + 0.35 * (lum - 1))) : Math.min(1.25, Math.max(0.35, lum)); p[i] = Math.min(255, tgt[0] * m); p[i + 1] = Math.min(255, tgt[1] * m); p[i + 2] = Math.min(255, tgt[2] * m); }
   }
   g.putImageData(d, 0, 0);
-  const t = new THREE.CanvasTexture(c); t.flipY = base.mat.map.flipY; t.colorSpace = base.mat.map.colorSpace; t.anisotropy = 4;
-  if (k.logo) { const li = new Image(); li.onload = () => { try { paintLogo(g, w, h, li, true); paintLogo(g, w, h, li, false); t.needsUpdate = true; } catch (e) { console.warn("[ciclista] logo", e); } }; li.src = k.logo + "?v=1"; }
-  const m = base.mat.clone(); m.map = t; return (base.mats[key] = m);
+  const t = new THREE.CanvasTexture(c); t.flipY = model.mat.map.flipY; t.colorSpace = model.mat.map.colorSpace; t.anisotropy = 4;
+  if (k.logo) { const li = new Image(); li.onload = () => { try { paintLogo(g, w, h, li, true, model); paintLogo(g, w, h, li, false, model); t.needsUpdate = true; } catch (e) { console.warn("[ciclista] logo", e); } }; li.src = k.logo + "?v=1"; }
+  const m = model.mat.clone(); m.map = t; return (model.mats[key] = m);
 }
 
 // ── Montar sobre cada ciclista del motor ──
@@ -297,7 +354,7 @@ function ends(mesh, out0, out1) { // extremos de un tubo ubicado con rs(): posic
 }
 function setup(root, model = base, kit = kitId, skin = skinId) {
   const u = root.userData;
-  const bones = BONE_REST.map((p) => { const b = new THREE.Bone(); b.position.copy(p); return b; });
+  const bones = (model.bone || boneRest(restJoints())).map((p) => { const b = new THREE.Bone(); b.position.copy(p); return b; });
   const sk = new THREE.SkinnedMesh(model.geo, kitMaterial(kit, skin, model)); sk.name = "rv-ciclista-pro"; sk.castShadow = true; sk.frustumCulled = false;
   bones.forEach((b) => sk.add(b)); sk.updateMatrixWorld(true);
   sk.bind(new THREE.Skeleton(bones));
@@ -307,7 +364,7 @@ function setup(root, model = base, kit = kitId, skin = skinId) {
   const body = [u.T, u.H, u.neck];
   for (const L of u.legs) body.push(L.thS, L.thK, L.knee, L.c1, L.c2, L.sock, L.shoe);
   for (const A of u.arms) body.push(A.sl, A.up, A.elb, A.fo, A.gv);
-  const s = { sk, bones, body, kit, skin, gk: model.gk };
+  const s = { sk, bones, body, kit, skin, gk: model.gk, rest: model.rest || restJoints() };
   st.set(root, s); return s;
 }
 // hueso rígido que lleva el segmento de reposo A0→B0 al segmento actual A→B.
@@ -319,7 +376,7 @@ function aim(bone, A0, B0, A, B) {
 }
 const P = { sh: V(), x: V(), el: V(), wr: V(), ha: V(), hi: V(), kn: V(), an: V(), y: V() };
 function pose(root, s) {
-  const u = root.userData, b = s.bones;
+  const u = root.userData, b = s.bones, REST = s.rest;
   // torso: el grupo T del motor tiene la pelvis en su origen → misma matriz (el hueso descansa en la pelvis)
   u.T.updateMatrix(); b[0].matrix.copy(u.T.matrix);
   // cabeza: el grupo H tiene el centro de la cabeza en su origen
@@ -378,7 +435,9 @@ function frame() {
     }
     try {
       if(!s)s=setup(root,model,kit,skin);
-      if(s.gk!==model.gk||s.kit!==kit||s.skin!==skin){s.sk.geometry=model.geo;s.sk.material=kitMaterial(kit,skin,model);s.gk=model.gk;s.kit=kit;s.skin=skin;}
+      // otro cuerpo = otras articulaciones en reposo: se rearma el esqueleto; otro equipo o piel: solo cambia el material
+      if(s.gk!==model.gk){root.remove(s.sk);s.sk.skeleton.dispose();st.delete(root);s=setup(root,model,kit,skin);}
+      else if(s.kit!==kit||s.skin!==skin){s.sk.material=kitMaterial(kit,skin,model);s.kit=kit;s.skin=skin;}
       pose(root,s);
       if(!s.bones.every(b=>b.matrix.elements.every(Number.isFinite)))throw new Error("Pose inválida");
       s.sk.visible=true;
