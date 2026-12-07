@@ -1,5 +1,14 @@
 [
  {
+  "fecha": "2026-12-07",
+  "es": [
+   "🛠️ Arreglo que reportaron ustedes: con rodillos Tacx (Neo, Flux, Flow…) conectados por Bluetooth, si el rodillo no cedía el control por FTMS (firmware viejo o control tomado por otra app), la pendiente no cambiaba la resistencia. Ahora la app pasa sola al protocolo propio de Tacx (FE-C por Bluetooth) y la resistencia sigue a la pendiente. Además, al conectar te avisa a qué porcentaje tenés la \"Dificultad de pendiente\" (100 % = la pendiente real del recorrido)."
+  ],
+  "en": [
+   "🛠️ A fix you reported: with Tacx trainers (Neo, Flux, Flow…) connected over Bluetooth, if the trainer wouldn't hand over control via FTMS (old firmware or control taken by another app), the gradient didn't change the resistance. Now the app automatically switches to Tacx's own protocol (FE-C over Bluetooth) and the resistance follows the gradient. When you connect, it also tells you your \"Grade difficulty\" setting (100% = the route's real gradient)."
+  ]
+ },
+ {
   "fecha": "2026-12-01",
   "es": [
    "🛠️ Arreglo que reportaron ustedes: en las rampas más duras (más de 17–18 %, como Covadonga, Alpe d'Huez, Angliru o Zoncolan) la velocidad se quedaba en 0 aunque pedalearas fuerte. Ya está corregido en todas las rutas: ahora subes despacio pero sigues avanzando, como en el puerto real. Pruébalo y cuéntanos cómo te fue con el botón \"🐞 Reportar una falla\" de la app."
