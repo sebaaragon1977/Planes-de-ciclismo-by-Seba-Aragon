@@ -141,7 +141,7 @@
       S.draft = dk;
       if (dk) {
         const m = (S.riderMass || 75) + (S.bikeMass || 8), aero = 0.5 * 1.2 * (S.cda || 0.32) * (S.v || 0) ** 2, gr = R.Me(S.d).grade;
-        S.draftGrade = dk * Math.max(0, gr * (S.difficulty ?? 0.5) + (S.crr || 0.004) + aero / (m * 9.81));
+        S.draftGrade = dk * Math.max(0, gr * (S.difficulty ?? 1) + (S.crr || 0.004) + aero / (m * 9.81));
       } else S.draftGrade = 0;
       if ((best && best.n) !== (drafting && drafting.n)) { drafting = best; showDraft(); }
       sendPos(false);

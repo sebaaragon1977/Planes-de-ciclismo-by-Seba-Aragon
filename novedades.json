@@ -1,5 +1,14 @@
 [
  {
+  "fecha": "2026-12-10",
+  "es": [
+   "⛰️ La \"Dificultad de pendiente\" ahora viene al 100 %: el rodillo te hace sentir la pendiente real del recorrido, la misma que ves en pantalla. Si te resulta muy duro, la bajás cuando quieras en el panel, en \"Simulación\"."
+  ],
+  "en": [
+   "⛰️ \"Grade difficulty\" now starts at 100%: your trainer makes you feel the route's real gradient, the same one you see on screen. If it feels too hard, lower it anytime in the panel under \"Simulation\"."
+  ]
+ },
+ {
   "fecha": "2026-12-07",
   "es": [
    "🛠️ Arreglo que reportaron ustedes: con rodillos Tacx (Neo, Flux, Flow…) conectados por Bluetooth, si el rodillo no cedía el control por FTMS (firmware viejo o control tomado por otra app), la pendiente no cambiaba la resistencia. Ahora la app pasa sola al protocolo propio de Tacx (FE-C por Bluetooth) y la resistencia sigue a la pendiente. Además, al conectar te avisa a qué porcentaje tenés la \"Dificultad de pendiente\" (100 % = la pendiente real del recorrido)."
