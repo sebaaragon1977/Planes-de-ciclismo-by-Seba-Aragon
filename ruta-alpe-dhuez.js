@@ -1,4 +1,4 @@
-/* RutaViva / Alpe d'Huez — ambientación D211, edición 2: festival ciclista alpino.
+/* RutaViva / Alpe d'Huez — ambientación D211, edición 3: festival ciclista alpino y materiales de relieve.
    Referencias: alpedhuez.com/en/activities/summer-activities/bike/the-21-bends/
    La Garde y Huez: núcleos conocidos, arquitectura representativa, no edificios georreferenciados.
    Solo afecta al GPX de Alpe d'Huez; no cambia relieve, distancias ni física.
@@ -36,12 +36,21 @@
     const c=cv.getContext("2d"),r=rnd(kind==="stone"?804:541);
     c.fillStyle=kind==="stone"?"#6c685f":kind==="roof"?"#555c60":"#c6baa3";c.fillRect(0,0,512,256);
     if(kind==="stone"){
-      for(let y=0;y<256;y+=22){for(let x=-(y%44?30:0);x<512;){
-        const w=24+Math.floor(r()*42),g=110+Math.floor(r()*55);
-        c.fillStyle="rgb("+g+","+(g-5)+","+(g-12)+")";
-        c.fillRect(x+1,y+1,w-2,20);c.fillStyle="#ffffff19";c.fillRect(x+3,y+2,w-6,2);
-        c.fillStyle="#25211c35";c.fillRect(x+2,y+19,w-4,2);x+=w;
-      }}
+      // Mampostería irregular: juntas profundas, piedra natural y variación mineral.
+      c.fillStyle="#514d45";c.fillRect(0,0,512,256);
+      for(let y=-8,row=0;y<256;y+=27,row++)for(let x=-(row%2?22:0);x<512;){
+        const w=28+r()*51,h=22+r()*3,g=115+r()*49,pts=[[x+3,y+5+r()*3],[x+w*.34,y+1+r()*3],[x+w-4,y+4+r()*3],[x+w-2,y+h-4],[x+w*.70,y+h],[x+4,y+h-1]];
+        c.beginPath();pts.forEach(([u,v],i)=>i?c.lineTo(u,v):c.moveTo(u,v));c.closePath();
+        const grad=c.createLinearGradient(x,y,x+w,y+h);grad.addColorStop(0,"rgb("+Math.round(g+20)+","+Math.round(g+16)+","+Math.round(g+8)+")");grad.addColorStop(1,"rgb("+Math.round(g-15)+","+Math.round(g-19)+","+Math.round(g-27)+")");c.fillStyle=grad;c.fill();
+        c.save();c.clip();for(let k=0;k<42;k++){c.fillStyle=r()<.5?"#e5dfd023":"#27251e24";c.fillRect(x+r()*w,y+r()*h,.8+r()*2.3,.7+r()*1.7);}c.restore();
+        c.strokeStyle="#25241f45";c.lineWidth=1.1;c.stroke();x+=w;
+      }
+    }else if(kind==="rock"){
+      // Roca alpina gris, vetas minerales y pequeñas áreas de líquenes.
+      c.fillStyle="#85817a";c.fillRect(0,0,512,256);
+      for(let i=0;i<110;i++){const x=r()*512,y=r()*256,sz=8+r()*57,gr=c.createRadialGradient(x,y,0,x,y,sz);gr.addColorStop(0,i%4===0?"#b4ae9a88":"#45474255");gr.addColorStop(1,"#77766d00");c.fillStyle=gr;c.fillRect(x-sz,y-sz,sz*2,sz*2);}
+      for(let i=0;i<36;i++){const y=r()*256,x=r()*512;c.strokeStyle=i%3===0?"#bcb5a177":"#4a4a4260";c.lineWidth=.5+r()*2;c.beginPath();c.moveTo(x,y);c.lineTo(x+26+r()*60,y-3-r()*18);c.lineTo(x+100+r()*40,y-18-r()*13);c.stroke();}
+      for(let i=0;i<220;i++){const x=r()*512,y=r()*256,sz=.5+r()*3;c.fillStyle=i%3===0?"#a1a17a65":"#484c3860";c.beginPath();c.ellipse(x,y,sz,sz*.6,r()*Math.PI,0,Math.PI*2);c.fill();}
     }else if(kind==="roof"){
       for(let y=0;y<256;y+=16){c.fillStyle="#22282d55";c.fillRect(0,y,512,2);
         for(let x=(y%32?12:0);x<512;x+=24){c.fillStyle="#c6d0d018";c.fillRect(x,y+2,1,14);}}
@@ -163,27 +172,33 @@
     }
     const g=new T.BufferGeometry();g.setAttribute("position",new T.BufferAttribute(new Float32Array(p),3));g.setAttribute("uv",new T.BufferAttribute(new Float32Array(uv),2));g.setIndex(ix);g.computeVertexNormals();
     const material=new T.MeshLambertMaterial({map:paintTexture(),transparent:true,alphaTest:.18,depthWrite:false,side:2,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
-    const decal=new T.Mesh(g,material);decal.name="rv-alpe-road-paint";decal.renderOrder=2;group.add(decal);
+    const decal=new T.Mesh(g,material);decal.name="rv-alpe-road-paint";decal.renderOrder=2;decal.receiveShadow=true;group.add(decal);
   }
   function rockGeo(){
-    const g=new T.SphereGeometry(1,7,5),p=g.attributes.position,r=rnd(121),seen=new Map();
+    const g=new T.SphereGeometry(1,12,8),p=g.attributes.position,r=rnd(121),seen=new Map();
     for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),k=[x,y,z].map(v=>v.toFixed(4)).join(",");
-      if(!seen.has(k))seen.set(k,.65+r()*.55);
+      if(!seen.has(k))seen.set(k,.79+r()*.32);
       const f=seen.get(k);p.setXYZ(i,x*f,y*f,z*f);
     }g.computeVertexNormals();return g;
   }
   function create(){
     group=new T.Group();group.name="rv-alpe-dhuez";
     const mat=(o)=>new T.MeshLambertMaterial(o);
-    const stone=texture("stone"),facade=texture("house"),roof=texture("roof");
+    // PBR del motor de RutaViva: relieve fino y reflexión difusa controlada, con respaldo Lambert.
+    const stone=texture("stone"),facade=texture("house"),roof=texture("roof"),rock=texture("rock");
+    for(const t of [stone,facade,roof,rock])try{t.anisotropy=Math.min(8,R.renderer.capabilities.getMaxAnisotropy());}catch{}
+    function surface(map,roughness,bumpScale,color=0xffffff){
+      const opts={color,map,roughness,metalness:0,bumpMap:map,bumpScale,envMapIntensity:.38};
+      return R.fx&&R.fx.std?R.fx.std(opts):mat({color,map});
+    }
     function add(name,geo,material,cap){
       const m=new T.InstancedMesh(geo,material,cap);m.count=0;m.frustumCulled=false;m.receiveShadow=true;
       mesh[name]={m,cap,n:0};group.add(m);
     }
-    add("wall",new T.BoxGeometry(1,1,1),mat({color:0xffffff,map:stone}),120);
+    add("wall",new T.BoxGeometry(1,1,1),surface(stone,.94,.065),120);
     add("cap",new T.BoxGeometry(1,1,1),mat({color:0x9c978b}),120);
-    add("rock",rockGeo(),mat({color:0xffffff,flatShading:true}),100);
-    add("house",new T.BoxGeometry(1,1,1),mat({color:0xffffff,map:facade}),12);
+    add("rock",rockGeo(),surface(rock,.96,.09),100);
+    add("house",new T.BoxGeometry(1,1,1),surface(facade,.86,.035),12);
     // Gable infill closes the triangular wall under the two roof panels.
     const gable=new T.BufferGeometry();
     gable.setAttribute("position",new T.BufferAttribute(new Float32Array([
@@ -193,7 +208,7 @@
       .5,0,.5,0,1,.5,0,1,-.5, .5,0,.5,0,1,-.5,.5,0,-.5
     ]),3));gable.computeVertexNormals();
     add("gable",gable,mat({color:0x84705d,side:2}),12);
-    add("roof",new T.BoxGeometry(1,1,1),mat({color:0xffffff,map:roof}),24);
+    add("roof",new T.BoxGeometry(1,1,1),surface(roof,.83,.045),24);
     add("chimney",new T.BoxGeometry(1,1,1),mat({color:0x8f8071}),12);
     // Paneles de 2,8 m con bastidor metálico y dos patas. Dos texturas para todas las vallas.
     add("sponsorRV",new T.PlaneGeometry(1,1),new T.MeshBasicMaterial({map:sponsorTexture(false),side:2}),24);
@@ -321,8 +336,12 @@
           put("cap",x,y+h-.10,z,.72,.12,4.8,angle);
         }
         if(!low&&d%15===0&&Math.abs(slope)>1.05&&r()<.60&&roadClear(farX,farZ,half+2.4)){
-          const size=.45+r()*1.05,g=soil.at(farX,farZ);
-          put("rock",farX,g+.2*size,farZ,size,size*(.65+r()*.7),size*(.7+r()*.8),r()*6.28,0,[.64+r()*.17,.60+r()*.12,.55+r()*.12]);
+          const size=.52+r()*1.30,g=soil.at(farX,farZ);
+          put("rock",farX,g+.20*size,farZ,size,size*(.55+r()*.68),size*(.78+r()*.64),r()*6.28,(r()-.5)*.2,[.83+r()*.13,.81+r()*.13,.77+r()*.13]);
+          if(r()<.30&&roadClear(farX+nx*side*1.8,farZ+nz*side*1.8,half+3.2)){
+            const bx=farX+nx*side*1.8,bz=farZ+nz*side*1.8,bh=soil.at(bx,bz),large=1.3+r()*1.6;
+            if(Number.isFinite(bh)&&Math.abs(bh-p.y)<5)put("rock",bx,bh+.35*large,bz,large,large*.75,large*1.12,angle,(r()-.5)*.25,[.86,.84,.80]);
+          }
         }
       }
     }
@@ -344,7 +363,13 @@
       put("chimney",x+ux*l*.23,top+rise*2+.35,z+uz*l*.23,.65,1.1,.65,angle);
       placed.push({x,z,radius});
     }
-    stats={paint:group.getObjectByName('rv-alpe-road-paint')?1:0};for(const [name,item] of Object.entries(mesh)){item.m.count=item.n;item.m.instanceMatrix.needsUpdate=true;if(item.m.instanceColor)item.m.instanceColor.needsUpdate=true;stats[name]=item.n;}
+    stats={paint:group.getObjectByName('rv-alpe-road-paint')?1:0};
+    const shadows=new Set(["wall","cap","rock","house","gable","roof","chimney","sponsorRail","sponsorFoot","flagPole","waySign","woodPost",...brandNames,"flagAR","flagES"]);
+    for(const [name,item] of Object.entries(mesh)){
+      item.m.count=item.n;item.m.instanceMatrix.needsUpdate=true;
+      item.m.castShadow=!low&&shadows.has(name);item.m.receiveShadow=true;
+      if(item.m.instanceColor)item.m.instanceColor.needsUpdate=true;stats[name]=item.n;
+    }
   }
   function tick(){
     const s=window.__S,w=R.world(),check=document.getElementById("chkScenery");
