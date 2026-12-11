@@ -25,6 +25,9 @@
   let channel = null, chanKey = null, myId = null;
   const others = new Map(); // id → { root, label, q, d, dRep, v, p, cad, kit, n, last, lane }
   let drafting = null;
+  let ghostEnabled=ls.get("rv_ghosts","0")==="1",ghost=null,ghostPool=null,ghostRoute=null,ghostNext=0,lastPlayerD=null;
+  const ghostText={es:["Gregario virtual","Gregarios virtuales"],en:["Virtual pacer","Virtual pacers"],pt:["Gregário virtual","Gregários virtuais"]};
+  const ghostWords=()=>ghostText[document.documentElement.lang.slice(0,2)]||ghostText.es;
 
   function nick() {
     const rv = window.__RV, saved = ls.get("rv_nick", "");
@@ -75,6 +78,57 @@
     if (Math.abs(o.d - o.dRep) > 60) o.d = o.dRep; // salto grande (reinicio): ir directo
   }
 
+  // Gregario local: no se publica en Supabase ni se cuenta como usuario real.
+  const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+  function hideGhost(now,delay=0){
+    if(ghost){R.scene.remove(ghost.root);R.scene.remove(ghost.label);ghost.root.visible=ghost.label.visible=false;ghost=null;}
+    ghostNext=now+delay;
+    if(drafting?.virtual){drafting=null;S.draft=0;S.draftGrade=0;showDraft();}
+  }
+  function spawnGhost(now){
+    if(!ghostPool){
+      const root=R.makeRider();root.userData.rvVirtualPacer=true;
+      try{R.fx?.dressRider(root,"azul");}catch{}
+      ghostPool={root,label:nameLabel(ghostWords()[0]),labelName:ghostWords()[0],virtual:true,lane:.9,q:{wheel:0,crank:0,v:0,ftp:225,cad:0,p:0,grade:0}};
+    }
+    const o=ghostPool,n=ghostWords()[0];
+    if(o.labelName!==n){o.label.material.map.dispose();o.label.material.dispose();o.label.geometry.dispose();o.label=nameLabel(n);o.labelName=n;}
+    o.n=n;o.d=Math.min(S.route.total-5,S.d+15+Math.random()*9);
+    o.v=clamp((S.v||0)*.90,.8,24);o.age=0;o.hold=27+Math.random()*16;
+    o.q.wheel=0;o.q.crank=0;o.q.cad=82;o.q.p=180;o.q.grade=0;
+    o.root.visible=o.label.visible=false;R.scene.add(o.root);R.scene.add(o.label);ghost=o;
+  }
+  function updateGhost(dt,now){
+    const route=S.route;
+    if(route!==ghostRoute){hideGhost(now,5000);ghostRoute=route;lastPlayerD=null;}
+    const d=Number(S.d),speed=Number(S.v)||0;
+    if(!ghostEnabled||!route||S.loading||S.finished||!Number.isFinite(d)){if(ghost)hideGhost(now,5000);lastPlayerD=null;return;}
+    if(lastPlayerD!==null&&Math.abs(d-lastPlayerD)>Math.max(35,speed*dt+20))hideGhost(now,5000);
+    lastPlayerD=d;
+    if(!S.riding){if(ghost){ghost.v=0;ghost.q.v=ghost.q.cad=ghost.q.p=0;}return;}
+    if(!ghost){if(now>=ghostNext&&speed>.65&&d<route.total-65)spawnGhost(now);else return;}
+    const o=ghost;o.age+=dt;
+    const gap=o.d-d,leaving=o.age>o.hold;
+    // Se aproxima a una distancia de rueda de 2.6m y después se aleja.
+    const correction=leaving?1.9:clamp((2.6-gap)*.32,-2,1.25);
+    const wanted=clamp(speed+correction,.65,24);
+    o.v+=clamp(wanted-o.v,-1.1*dt,.85*dt);
+    o.d=clamp(o.d+o.v*dt,0,route.total);
+    o.q.p=clamp(100+o.v*12+Math.max(0,R.Me(o.d).grade)*1000,90,360);
+    o.q.cad=clamp(58+o.v*4,65,98);
+    if(o.age>o.hold+22||o.d-d>65||o.d-d< -18||o.d>=route.total-4)hideGhost(now,30000+Math.random()*45000);
+  }
+  function addGhostToggle(){
+    if($("rvGhostOn"))return;
+    const anchor=$("btnStart")?.closest(".row");if(!anchor)return;
+    const row=document.createElement("div");row.className="row rv-own";row.id="rvGhostRow";
+    const label=document.createElement("label"),input=document.createElement("input"),word=document.createElement("span");
+    input.type="checkbox";input.id="rvGhostOn";input.checked=ghostEnabled;word.textContent=" "+ghostWords()[1];
+    label.append(input,word);row.append(label);anchor.after(row);
+    input.onchange=()=>{ghostEnabled=input.checked;ls.set("rv_ghosts",ghostEnabled?"1":"0");hideGhost(performance.now(),ghostEnabled?1500:0);};
+    new MutationObserver(()=>{word.textContent=" "+ghostWords()[1];}).observe(document.documentElement,{attributes:true,attributeFilter:["lang"]});
+  }
+
   // ───────────── Canal en tiempo real ─────────────
   function sbClient() { const rv = window.__RV; return rv && rv.sb && rv.user ? rv.sb : null; }
   function leave() {
@@ -117,11 +171,12 @@
     const dt = Math.min(0.1, Math.max(0, (t - lastT) / 1000)); lastT = t;
     try {
       const now = performance.now();
-      for (const [id, o] of others) {
-        if (now - o.last > 12000) { removeOther(id); continue; }
+      updateGhost(dt,now);
+      for (const [id, o] of (ghost?[...others,["local-virtual",ghost]]:others)) {
+        if (!o.virtual && now - o.last > 12000) { removeOther(id); continue; }
         if (!S.route) continue;
         // avanzar con su velocidad y corregir suave hacia lo último que mandó
-        o.dRep += o.v * dt; o.d += o.v * dt + (o.dRep - o.d) * Math.min(1, dt * 2);
+        if(!o.virtual){o.dRep += o.v * dt; o.d += o.v * dt + (o.dRep - o.d) * Math.min(1, dt * 2);}
         o.d = Math.max(0, Math.min(S.route.total, o.d));
         const e = R.Me(o.d), f = R.Me(Math.min(S.route.total, o.d + 12)), b = R.Me(Math.max(0, o.d - 12));
         const dir = new T.Vector3(f.x - b.x, 0, f.z - b.z).normalize(), side = new T.Vector3(-dir.z, 0, dir.x);
@@ -136,14 +191,14 @@
       }
       // rebufo: el más cercano adelante a menos de 4 m (y más de 0,3 m)
       let best = null, bestGap = 1e9;
-      if (S.riding && draftPct > 0) for (const o of others.values()) { const g = o.d - S.d; if (g > 0.3 && g < 4 && g < bestGap) { best = o; bestGap = g; } }
+      if (S.route && !S.loading && S.riding && draftPct > 0) for (const o of (ghost?[...others.values(),ghost]:others.values())) { const g = o.d - S.d; if (g > 0.3 && g < 4 && g < bestGap) { best = o; bestGap = g; } }
       const dk = best ? draftPct / 100 : 0;
       S.draft = dk;
       if (dk) {
         const m = (S.riderMass || 75) + (S.bikeMass || 8), aero = 0.5 * 1.2 * (S.cda || 0.32) * (S.v || 0) ** 2, gr = R.Me(S.d).grade;
         S.draftGrade = dk * Math.max(0, gr * (S.difficulty ?? 1) + (S.crr || 0.004) + aero / (m * 9.81));
       } else S.draftGrade = 0;
-      if ((best && best.n) !== (drafting && drafting.n)) { drafting = best; showDraft(); }
+      if (best !== drafting) { drafting = best; showDraft(); }
       sendPos(false);
     } catch (e) { console.warn("[multijugador]", e); }
     requestAnimationFrame(frame);
@@ -202,7 +257,8 @@
     const kit = $("rvKit"); if (kit) kit.addEventListener("change", () => setTimeout(() => { if (channel) { channel.track({ n: nick(), k: kitId() }); sendPos(true); } }, 50));
     refreshList();
   }
-  addPanel();
+  addPanel();addGhostToggle();
   // revisa ruta y sesión: cambiar de ruta cambia de canal
-  setInterval(syncChannel, 1500);
+  setInterval(()=>{syncChannel();addGhostToggle();}, 1500);
+  window.__RV_GHOSTS={get enabled(){return ghostEnabled;},get active(){return !!ghost;},get gap(){return ghost?ghost.d-S.d:null;}};
 })();
