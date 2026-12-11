@@ -1,4 +1,4 @@
-/* RutaViva / Alpe d'Huez — ambientación D211, edición 3: festival ciclista alpino y materiales de relieve.
+/* RutaViva / Alpe d'Huez — ambientación D211, edición 4: detalles de montaña, arquitectura y carretera.
    Referencias: alpedhuez.com/en/activities/summer-activities/bike/the-21-bends/
    La Garde y Huez: núcleos conocidos, arquitectura representativa, no edificios georreferenciados.
    Solo afecta al GPX de Alpe d'Huez; no cambia relieve, distancias ni física.
@@ -172,6 +172,12 @@
     }
     const g=new T.BufferGeometry();g.setAttribute("position",new T.BufferAttribute(new Float32Array(p),3));g.setAttribute("uv",new T.BufferAttribute(new Float32Array(uv),2));g.setIndex(ix);g.computeVertexNormals();
     const material=new T.MeshLambertMaterial({map:paintTexture(),transparent:true,alphaTest:.18,depthWrite:false,side:2,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
+    // Mismo ajuste de profundidad que la carretera PBR, para no perder la pintura a distancia.
+    material.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace("#include <project_vertex>",`#include <project_vertex>
+      {float dist=length(mvPosition.xyz);float pull=clamp((dist-15.0)*0.03,0.0,4.0)+0.014;
+       gl_Position=projectionMatrix*vec4(mvPosition.xyz*(1.0-pull/max(dist,0.001)),1.0);}`);};
+    material.customProgramCacheKey=()=>"rv-alpe-paint-pull-v4";
+    material.polygonOffsetFactor=-5;material.polygonOffsetUnits=-10;
     const decal=new T.Mesh(g,material);decal.name="rv-alpe-road-paint";decal.renderOrder=2;decal.receiveShadow=true;group.add(decal);
   }
   function rockGeo(){
@@ -225,7 +231,20 @@
     add("woodPost",new T.BoxGeometry(1,1,1),mat({color:0x695441}),16);
     add("flowerLeaf",new T.SphereGeometry(1,5,3),mat({color:0xffffff,flatShading:true}),160);
     add("flowerBloom",new T.SphereGeometry(1,6,4),mat({color:0xffffff,flatShading:true}),240);
-    add("alpineShrub",new T.SphereGeometry(1,7,4),mat({color:0xffffff,flatShading:true}),80);
+    add("alpineShrub",new T.SphereGeometry(1,9,6),mat({color:0xffffff}),80);
+    // Vigas, balcones, canaletas, barandas y defensas metálicas con geometría propia.
+    const metal=R.fx&&R.fx.std?R.fx.std({color:0xa5adb0,roughness:.56,metalness:.63,envMapIntensity:.7}):mat({color:0x91999b});
+    add("guard",new T.BoxGeometry(1,1,1),metal,128);
+    add("guardPost",new T.BoxGeometry(1,1,1),mat({color:0x81898b}),96);
+    add("reflector",new T.BoxGeometry(1,1,1),mat({color:0xece9dd,emissive:0x26251e}),96);
+    add("bollard",new T.BoxGeometry(1,1,1),mat({color:0xe4dfd0}),48);
+    add("bollardTop",new T.BoxGeometry(1,1,1),mat({color:0x843b35}),48);
+    add("drain",new T.BoxGeometry(1,1,1),surface(stone,.97,.025,0x8a8981),90);
+    add("balconyWood",new T.BoxGeometry(1,1,1),mat({color:0x655043}),160);
+    add("windowBox",new T.BoxGeometry(1,1,1),mat({color:0x85513c}),32);
+    add("windowGreen",new T.SphereGeometry(1,7,4),mat({color:0x526f3a}),32);
+    add("windowFlowers",new T.SphereGeometry(1,6,4),mat({color:0xbd5658}),90);
+    add("roofEdge",new T.BoxGeometry(1,1,1),mat({color:0x4c514f}),28);
     addRoadPaint();
     R.scene.add(group);
   }
@@ -239,9 +258,9 @@
     const o=new T.Object3D(),col=new T.Color(),soil=window.__SUELO,half=R.roadWidth/2;
     const placed=[];
     for(const item of Object.values(mesh))item.n=0;
-    function put(name,x,y,z,w,h,l,angle=0,tilt=0,tint){
-      const item=mesh[name];if(item.n>=item.cap||![x,y,z,w,h,l,angle,tilt].every(Number.isFinite)||Math.min(w,h,l)<=0)return;
-      o.position.set(x,y,z);o.rotation.set(0,angle,tilt,"YXZ");o.scale.set(w,h,l);o.updateMatrix();
+    function put(name,x,y,z,w,h,l,angle=0,tilt=0,tint,pitch=0){
+      const item=mesh[name];if(item.n>=item.cap||![x,y,z,w,h,l,angle,tilt,pitch].every(Number.isFinite)||Math.min(w,h,l)<=0)return;
+      o.position.set(x,y,z);o.rotation.set(pitch,angle,tilt,"YXZ");o.scale.set(w,h,l);o.updateMatrix();
       item.m.setMatrixAt(item.n,o.matrix);
       if(tint){col.setRGB(...tint);item.m.setColorAt(item.n,col);}
       item.n++;
@@ -315,6 +334,18 @@
         for(let i=0;i<(low?2:4);i++){const a=r()*Math.PI*2,rad=.08+r()*.18;put("flowerBloom",x+Math.cos(a)*rad,y+.18+r()*.09,z+Math.sin(a)*rad,.053,.042,.053,0,0,tint);}
       }
     }
+    // Mojones reflectantes discretos; solo segmentos abiertos, nunca sobre la calzada.
+    for(let d=Math.ceil(Math.max(155,begin)/32)*32;d<end;d+=32){
+      const f=frame(d);if(!f||urban(f.p))continue;
+      for(const side of [-1,1]){
+        const {p,nx,nz,angle}=f,off=half+.78,x=p.x+nx*off*side,z=p.z+nz*off*side,y=soil.at(x,z);
+        if(!Number.isFinite(y)||Math.abs(y-p.y)>1.0||!roadClear(x,z,half+.35)||placed.some(v=>Math.hypot(v.x-x,v.z-z)<v.radius+.65))continue;
+        put("bollard",x,y+.43,z,.16,.86,.16,angle);
+        put("bollardTop",x,y+.72,z,.173,.20,.18,angle);
+        put("reflector",x,y+.73,z,.177,.10,.184,angle);
+        placed.push({x,z,radius:.15});
+      }
+    }
     // Parapetos bajos solo en bordes con caída; muros de contención donde la ladera sube.
     for(let d=Math.ceil(begin/5)*5;d<end;d+=5){
       const f=frame(d);if(!f||d<450||urban(f.p))continue;
@@ -323,18 +354,34 @@
         const off=half+1.05,x=p.x+nx*off*side,z=p.z+nz*off*side;
         const farX=p.x+nx*(off+3.0)*side,farZ=p.z+nz*(off+3.0)*side;
         const y=soil.at(x,z),far=soil.at(farX,farZ);
-        if(placed.some(v=>Math.hypot(v.x-x,v.z-z)<v.radius+2.6)||!Number.isFinite(y)||!Number.isFinite(far)||Math.abs(y-p.y)>1.2||!roadClear(x,z,half+.75)||!roadClear(x+ux*2.4,z+uz*2.4,half+.55)||!roadClear(x-ux*2.4,z-uz*2.4,half+.55))continue;
+        if(placed.some(v=>v.radius>.2&&Math.hypot(v.x-x,v.z-z)<v.radius+2.6)||!Number.isFinite(y)||!Number.isFinite(far)||Math.abs(y-p.y)>1.2||!roadClear(x,z,half+.75)||!roadClear(x+ux*2.4,z+uz*2.4,half+.55)||!roadClear(x-ux*2.4,z-uz*2.4,half+.55))continue;
         const slope=far-y;
         if(slope<-.70&&d%70<35){
           // Tramos discontinuos, no barrera universal. Cuerpo de piedra y coronamiento.
           const base=Math.min(y,p.y-.08),h=p.y+.65-base;
           put("wall",x,base+h/2,z,.48,h,4.8,angle);
           put("cap",x,base+h+.07,z,.59,.14,4.8,angle);
+        }else if(slope<-.50&&d%105>=45&&d%105<85){
+          // Defensas de acero discontinuas: adaptar orientación y altura a la curva y pendiente.
+          const a=frame(d-2.25),b=frame(d+2.25);
+          if(a&&b){
+            const ax=a.p.x+a.nx*off*side,az=a.p.z+a.nz*off*side,bx=b.p.x+b.nx*off*side,bz=b.p.z+b.nz*off*side;
+            const ay=soil.at(ax,az),by=soil.at(bx,bz),len=Math.hypot(bx-ax,bz-az),mx=(ax+bx)/2,mz=(az+bz)/2;
+            if(len>1&&len<6&&[ay,by].every(Number.isFinite)&&Math.abs(ay-by)<1.3&&roadClear(mx,mz,half+.48)&&roadClear(ax,az,half+.48)&&roadClear(bx,bz,half+.48)){
+              const yaw=Math.atan2(bx-ax,bz-az),pitch=-Math.atan2(by-ay,len),length=Math.hypot(len,by-ay),mid=(ay+by)/2;
+              put("guard",mx,mid+.76,mz,.13,.30,length,yaw,0,null,pitch);
+              put("guard",mx,mid+.91,mz,.16,.075,length,yaw,0,null,pitch);
+              put("guard",mx,mid+.61,mz,.16,.075,length,yaw,0,null,pitch);
+              put("guardPost",ax,ay+.40,az,.12,.80,.16,yaw);
+              put("reflector",ax,ay+.94,az,.14,.075,.11,yaw);
+            }
+          }
         }else if(slope>1.25&&d%95<45){
           const h=Math.min(2.5,Math.max(.65,slope*.60));
           put("wall",x,y+h/2-.15,z,.63,h,4.8,angle);
           put("cap",x,y+h-.10,z,.72,.12,4.8,angle);
         }
+        if(slope>.35&&d%60<20&&roadClear(x,z,half+.5))put("drain",x,y+.035,z,.38,.075,4.4,angle,0,null,-Math.atan(f.p.grade||0));
         if(!low&&d%15===0&&Math.abs(slope)>1.05&&r()<.60&&roadClear(farX,farZ,half+2.4)){
           const size=.52+r()*1.30,g=soil.at(farX,farZ);
           put("rock",farX,g+.20*size,farZ,size,size*(.55+r()*.68),size*(.78+r()*.64),r()*6.28,(r()-.5)*.2,[.83+r()*.13,.81+r()*.13,.77+r()*.13]);
@@ -361,10 +408,25 @@
       put("gable",x,top,z,w,w*.275,l,angle);
       for(const k of [-1,1])put("roof",x+nx*k*run,top+rise,z+nz*k*run,roofLen,.23,l+.65,angle,k*Math.atan(.55));
       put("chimney",x+ux*l*.23,top+rise*2+.35,z+uz*l*.23,.65,1.1,.65,angle);
+      for(const k of [-1,1])put("roofEdge",x+nx*k*(w*.5+.20),top-.04,z+nz*k*(w*.5+.20),.13,.17,l+.62,angle);
+      // Balcón de madera en la fachada hacia el camino y jardineras en las casas.
+      if(!low){
+        const toward=-side,face=w*.5,by=floor+bh*.54,bx=x+nx*toward*(face+.52),bz=z+nz*toward*(face+.52);
+        put("balconyWood",bx,by,bz,1.06,.18,l*.64,angle);
+        const rx=x+nx*toward*(face+1.0),rz=z+nz*toward*(face+1.0);
+        put("balconyWood",rx,by+.89,rz,.10,.10,l*.64,angle);
+        for(let j=0;j<7;j++){const u=(j/6-.5)*l*.60;put("balconyWood",rx+ux*u,by+.46,rz+uz*u,.09,.88,.09,angle);}
+        for(const k of [-1,1]){
+          const xx=x+nx*toward*(face+.22)+ux*k*l*.19,zz=z+nz*toward*(face+.22)+uz*k*l*.19;
+          put("windowBox",xx,by+1.0,zz,.42,.25,.93,angle);
+          put("windowGreen",xx,by+1.18,zz,.22,.13,.43,angle);
+          for(let j=-1;j<=1;j++)put("windowFlowers",xx+ux*j*.23,by+1.30,zz+uz*j*.23,.095,.075,.10);
+        }
+      }
       placed.push({x,z,radius});
     }
     stats={paint:group.getObjectByName('rv-alpe-road-paint')?1:0};
-    const shadows=new Set(["wall","cap","rock","house","gable","roof","chimney","sponsorRail","sponsorFoot","flagPole","waySign","woodPost",...brandNames,"flagAR","flagES"]);
+    const shadows=new Set(["wall","cap","rock","house","gable","roof","chimney","sponsorRail","sponsorFoot","flagPole","waySign","woodPost","guard","guardPost","bollard","balconyWood","roofEdge",...brandNames,"flagAR","flagES"]);
     for(const [name,item] of Object.entries(mesh)){
       item.m.count=item.n;item.m.instanceMatrix.needsUpdate=true;
       item.m.castShadow=!low&&shadows.has(name);item.m.receiveShadow=true;
