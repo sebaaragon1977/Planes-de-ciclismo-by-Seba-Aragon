@@ -1,4 +1,4 @@
-/* RutaViva / Alpe d'Huez — ambientación D211, edición 1.
+/* RutaViva / Alpe d'Huez — ambientación D211, edición 2: festival ciclista alpino.
    Referencias: alpedhuez.com/en/activities/summer-activities/bike/the-21-bends/
    La Garde y Huez: núcleos conocidos, arquitectura representativa, no edificios georreferenciados.
    Solo afecta al GPX de Alpe d'Huez; no cambia relieve, distancias ni física.
@@ -9,7 +9,7 @@
   if(!R||!T||new URLSearchParams(location.search).get("alpe")==="0")return;
   const isAlpe=s=>s&&s.route&&!s.isDemo&&/^alpe\s+d['’\s]?huez$/i.test(String(s.route.name||"").trim());
   const CELL=24,STEP=90;
-  let route=null,world=null,group=null,mesh={},textures=[],grid=null,chunk=null,ver=-1,quality="",stats={};
+  let route=null,world=null,group=null,mesh={},textures=[],grid=null,chunk=null,ver=-1,quality="",adsState=null,stats={};
   const rnd=seed=>{let n=seed>>>0;return()=>{n=(Math.imul(n,1664525)+1013904223)>>>0;return n/4294967296;}};
   const key=(i,j)=>i+","+j;
   function buildIndex(rt){
@@ -90,6 +90,81 @@
     try{tex.anisotropy=Math.min(8,R.renderer.capabilities.getMaxAnisotropy());}catch{}
     textures.push(tex);return tex;
   }
+  // Cartelería decorativa: nombres tipográficos, sin afirmar patrocinio oficial.
+  const brandNames=["sponsorRV","sponsorORL","sponsorSpecialized","sponsorQuickPro","sponsorGiant"];
+  function graphic(w,h,draw){
+    const cv=document.createElement("canvas");cv.width=w;cv.height=h;const ctx=cv.getContext("2d");draw(ctx,w,h);
+    const t=new T.CanvasTexture(cv);t.colorSpace=T.SRGB;try{t.anisotropy=Math.min(8,R.renderer.capabilities.getMaxAnisotropy());}catch{}textures.push(t);return t;
+  }
+  function brandTexture(name){
+    const palette={Specialized:["#b41d2b","#fff6f2"],"Quick Pro":["#15232c","#e6f4b0"],Giant:["#17468a","#f5f8ff"]};
+    return graphic(1024,384,(c,w,h)=>{
+      const [base,fg]=palette[name];c.fillStyle=base;c.fillRect(0,0,w,h);
+      c.fillStyle="#ffffff15";c.beginPath();c.moveTo(0,h);c.lineTo(w*.58,0);c.lineTo(w*.79,0);c.lineTo(w*.21,h);c.fill();
+      c.fillStyle=fg;c.fillRect(0,0,w,12);c.fillRect(0,h-12,w,12);
+      c.textAlign="center";c.textBaseline="middle";c.font="italic 900 "+(name==="Specialized"?118:154)+"px Arial, sans-serif";
+      c.fillText(name.toUpperCase(),w/2,h/2,934);
+      for(let i=0;i<13;i++){c.fillStyle=i%2?"#ffffff09":"#0000000a";c.fillRect(28+i*79,18,2,h-36);}
+    });
+  }
+  function flagTexture(country){
+    return graphic(768,480,(c,w,h)=>{
+      if(country==="AR"){
+        c.fillStyle="#75bce8";c.fillRect(0,0,w,h);c.fillStyle="#f6f6ef";c.fillRect(0,h/3,w,h/3);
+        c.save();c.translate(w/2,h/2);c.fillStyle="#dca72e";
+        for(let k=0;k<32;k++){c.save();c.rotate(k*Math.PI/16);c.beginPath();c.moveTo(-3,-25);c.lineTo(0,-49);c.lineTo(3,-25);c.fill();c.restore();}
+        c.beginPath();c.arc(0,0,27,0,Math.PI*2);c.fill();c.strokeStyle="#95651f";c.lineWidth=1.5;c.stroke();c.restore();
+      }else{
+        c.fillStyle="#b51828";c.fillRect(0,0,w,h);c.fillStyle="#f4c33c";c.fillRect(0,h/4,w,h/2);
+        // Escudo gráfico simplificado en la posición de la enseña española.
+        c.save();c.translate(w*.30,h*.50);c.fillStyle="#9e2836";c.fillRect(-16,-34,32,8);
+        c.fillStyle="#f8e1a1";c.strokeStyle="#8b3428";c.lineWidth=3;c.beginPath();c.moveTo(-17,-24);c.lineTo(17,-24);c.lineTo(17,12);c.quadraticCurveTo(15,27,0,32);c.quadraticCurveTo(-15,27,-17,12);c.closePath();c.fill();c.stroke();
+        c.fillStyle="#b72030";c.fillRect(-13,-20,12,16);c.fillRect(1,-3,12,15);c.fillStyle="#bd8a26";c.fillRect(2,-19,10,13);c.fillRect(-12,-2,10,14);c.restore();
+      }
+    });
+  }
+  function clothGeo(){
+    const p=[],uv=[],ix=[],nx=12,ny=5;
+    for(let j=0;j<=ny;j++)for(let i=0;i<=nx;i++){const u=i/nx,v=j/ny;p.push(u-.5,v-.5,.10*u*Math.sin(u*Math.PI*2.6+v*1.5));uv.push(u,v);}
+    for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const a=j*(nx+1)+i,b=a+1,d=a+nx+1;ix.push(a,b,d,b,d+1,d);}
+    const g=new T.BufferGeometry();g.setAttribute("position",new T.BufferAttribute(new Float32Array(p),3));g.setAttribute("uv",new T.BufferAttribute(new Float32Array(uv),2));g.setIndex(ix);g.computeVertexNormals();return g;
+  }
+  function wayfindingTexture(){
+    return graphic(768,416,(c,w,h)=>{
+      c.fillStyle="#18382d";c.fillRect(0,0,w,h);c.strokeStyle="#e6e0c7";c.lineWidth=12;c.strokeRect(12,12,w-24,h-24);
+      c.strokeStyle="#e6e0c7";c.lineWidth=8;c.lineJoin="round";c.beginPath();c.moveTo(260,114);c.lineTo(318,44);c.lineTo(360,95);c.lineTo(410,38);c.lineTo(487,114);c.stroke();
+      c.fillStyle="#f5f2e2";c.textAlign="center";c.font="bold 76px Arial";c.fillText("ALPE D'HUEZ",w/2,218,690);
+      c.font="bold 47px Arial";c.fillText("21 VIRAGES",w/2,292);
+      c.font="30px Arial";c.fillText("D211  ·  ROUTE ALPINE",w/2,356);
+    });
+  }
+  function paintTexture(){
+    return graphic(1024,1024,(c,w,h)=>{
+      c.clearRect(0,0,w,h);c.textAlign="center";c.textBaseline="middle";
+      c.fillStyle="#f3f0df";c.font="900 171px Arial, sans-serif";
+      c.fillText("LAS MALVINAS",w/2,195,950);
+      c.fillText("SON",w/2,500,950);
+      c.fillText("ARGENTINAS",w/2,805,950);
+      // Imperfecciones del esténcil: deja ver el árido del pavimento.
+      c.globalCompositeOperation="destination-out";const r=rnd(1824);
+      for(let i=0;i<11000;i++){c.fillStyle="rgba(0,0,0,"+(.12+r()*.55)+")";c.fillRect(r()*w,r()*h,.6+r()*3,1+r()*4);}
+      c.globalCompositeOperation="source-over";
+    });
+  }
+  function addRoadPaint(){
+    // Tres líneas sobre una cinta triangulada siguiendo la rasante real (malla de ruta: ele + .25).
+    if(route.total<75)return;
+    const start=30,length=15,width=Math.min(R.roadWidth*.82,4.9),p=[],uv=[],ix=[],n=30;
+    for(let i=0;i<=n;i++){
+      const d=start+length*i/n,f=R.Me(d),a=R.Me(Math.max(0,d-2)),b=R.Me(Math.min(route.total,d+2));
+      const dx=b.x-a.x,dz=b.z-a.z,len=Math.hypot(dx,dz)||1,nx=-dz/len,nz=dx/len;
+      for(const side of [-1,1]){p.push(f.x+nx*width*.5*side,f.y+.268,f.z+nz*width*.5*side);uv.push((side+1)/2,i/n);}
+      if(i<n){const k=i*2;ix.push(k,k+2,k+1,k+1,k+2,k+3);}
+    }
+    const g=new T.BufferGeometry();g.setAttribute("position",new T.BufferAttribute(new Float32Array(p),3));g.setAttribute("uv",new T.BufferAttribute(new Float32Array(uv),2));g.setIndex(ix);g.computeVertexNormals();
+    const material=new T.MeshLambertMaterial({map:paintTexture(),transparent:true,alphaTest:.18,depthWrite:false,side:2,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
+    const decal=new T.Mesh(g,material);decal.name="rv-alpe-road-paint";decal.renderOrder=2;group.add(decal);
+  }
   function rockGeo(){
     const g=new T.SphereGeometry(1,7,5),p=g.attributes.position,r=rnd(121),seen=new Map();
     for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),k=[x,y,z].map(v=>v.toFixed(4)).join(",");
@@ -123,8 +198,20 @@
     // Paneles de 2,8 m con bastidor metálico y dos patas. Dos texturas para todas las vallas.
     add("sponsorRV",new T.PlaneGeometry(1,1),new T.MeshBasicMaterial({map:sponsorTexture(false),side:2}),24);
     add("sponsorORL",new T.PlaneGeometry(1,1),new T.MeshBasicMaterial({map:sponsorTexture(true),side:2}),24);
-    add("sponsorRail",new T.BoxGeometry(1,1,1),mat({color:0x8b9296}),96);
-    add("sponsorFoot",new T.BoxGeometry(1,1,1),mat({color:0x6d767c}),48);
+    for(const [name,label] of [["sponsorSpecialized","Specialized"],["sponsorQuickPro","Quick Pro"],["sponsorGiant","Giant"]])add(name,new T.PlaneGeometry(1,1),new T.MeshBasicMaterial({map:brandTexture(label),side:2}),30);
+    // Bastidores con capacidad para la salida completa y los sectores intermedios.
+    add("sponsorRail",new T.BoxGeometry(1,1,1),mat({color:0x92999a}),220);
+    add("sponsorFoot",new T.BoxGeometry(1,1,1),mat({color:0x686e70}),110);
+    add("flagAR",clothGeo(),mat({map:flagTexture("AR"),side:2}),16);
+    add("flagES",clothGeo(),mat({map:flagTexture("ES"),side:2}),16);
+    add("flagPole",new T.CylinderGeometry(.035,.05,1,7),mat({color:0xaeb8b9}),32);
+    add("flagFinial",new T.SphereGeometry(1,6,4),mat({color:0xd8bd75}),32);
+    add("waySign",new T.PlaneGeometry(1,1),mat({map:wayfindingTexture(),side:2}),8);
+    add("woodPost",new T.BoxGeometry(1,1,1),mat({color:0x695441}),16);
+    add("flowerLeaf",new T.SphereGeometry(1,5,3),mat({color:0xffffff,flatShading:true}),160);
+    add("flowerBloom",new T.SphereGeometry(1,6,4),mat({color:0xffffff,flatShading:true}),240);
+    add("alpineShrub",new T.SphereGeometry(1,7,4),mat({color:0xffffff,flatShading:true}),80);
+    addRoadPaint();
     R.scene.add(group);
   }
   function clear(){
@@ -148,28 +235,69 @@
     function frame(d){const p=point(d),a=point(d-2),b=point(d+2),dx=b.x-a.x,dz=b.z-a.z,l=Math.hypot(dx,dz);
       return l>.01?{p,ux:dx/l,uz:dz/l,nx:-dz/l,nz:dx/l,angle:Math.atan2(dx,dz)}:null;}
     const begin=Math.max(0,start-90),end=Math.min(route.total,start+(low?240:420));
-    // Zona de partida: vallas laterales como en una prueba ciclista; fuera de la calzada.
-    if(begin<115){
-      for(let d=6;d<=110;d+=5.5){
-        if(d<begin||d>end)continue;
-        const f=frame(d);if(!f)continue;
-        const {p,ux,uz,nx,nz,angle}=f;
-        for(const side of [-1,1]){
-          const off=half+.80,x=p.x+nx*off*side,z=p.z+nz*off*side;
-          const y=soil.at(x,z),a=soil.at(x-ux*1.45,z-uz*1.45),b=soil.at(x+ux*1.45,z+uz*1.45);
-          if(![y,a,b].every(Number.isFinite)||Math.abs(a-b)>.7||Math.abs(y-p.y)>1.1)continue;
-          if(![-1.45,0,1.45].every(k=>roadClear(x+ux*k,z+uz*k,half+.30)))continue;
-          const base=Math.max(y,a,b),medical=(Math.round((d-6)/5.5)+(side===1?1:0))%2===1;
-          // PlaneGeometry local X runs along the road, front normal faces the rider.
-          const yaw=angle+side*Math.PI/2;
-          put(medical?"sponsorORL":"sponsorRV",x,base+.60,z,2.70,.86,1,yaw);
-          for(const h of [.14,1.06])put("sponsorRail",x,base+h,z,.065,.055,2.84,angle);
-          for(const k of [-1,1]){
-            const px=x+ux*k*1.39,pz=z+uz*k*1.39,ground=k<0?a:b;
-            put("sponsorRail",px,(ground+base+1.09)/2,pz,.065,base+1.09-ground,.065,angle);
-            put("sponsorFoot",px,ground+.04,pz,.48,.08,.22,angle);
-          }
-        }
+    // Vallas ordenadas en pequeños grupos, evitando una sucesión de anuncios sin pausa.
+    const advertising=document.getElementById("chkAds")?.checked!==false;
+    function sponsorAt(d,side,brand){
+      const f=frame(d);if(!f)return;
+      const {p,ux,uz,nx,nz,angle}=f,off=half+.86,x=p.x+nx*off*side,z=p.z+nz*off*side;
+      const y=soil.at(x,z),a=soil.at(x-ux*1.45,z-uz*1.45),b=soil.at(x+ux*1.45,z+uz*1.45);
+      if(![y,a,b].every(Number.isFinite)||Math.abs(a-b)>.85||Math.abs(y-p.y)>1.35)return;
+      if(![-1.45,0,1.45].every(k=>roadClear(x+ux*k,z+uz*k,half+.30)))return;
+      const base=Math.max(y,a,b),yaw=angle+side*Math.PI/2;
+      put(brand,x,base+.62,z,2.70,.88,1,yaw);
+      for(const h of [.14,1.08])put("sponsorRail",x,base+h,z,.065,.055,2.84,angle);
+      for(const k of [-1,1]){
+        const px=x+ux*k*1.39,pz=z+uz*k*1.39,ground=k<0?a:b;
+        put("sponsorRail",px,(ground+base+1.11)/2,pz,.065,base+1.11-ground,.065,angle);
+        put("sponsorFoot",px,ground+.04,pz,.48,.08,.22,angle);
+      }
+      placed.push({x,z,radius:1.65});
+    }
+    if(advertising){
+      for(let d=6;d<=110;d+=5.5)if(d>=begin&&d<=end)for(const side of [-1,1]){
+        const i=(Math.round((d-6)/5.5)+(side===1?2:0))%brandNames.length;
+        sponsorAt(d,side,brandNames[i]);
+      }
+      // Pequeñas zonas de animación cada 1,15 km; no llenar toda la montaña de anuncios.
+      for(let k=1;k*1150<route.total;k++){
+        const center=k*1150+30;if(center+20<begin||center-20>end)continue;
+        for(let i=0;i<5;i++){const d=center+i*5.5-11;if(d>=begin&&d<=end)sponsorAt(d,k%2?1:-1,brandNames[(i+k)%5]);}
+      }
+    }
+    function flagAt(d,side,country){
+      const f=frame(d);if(!f)return;
+      const {p,nx,nz,angle}=f,off=half+2.2,x=p.x+nx*off*side,z=p.z+nz*off*side,y=soil.at(x,z);
+      const fx=x+nx*side*.78,fz=z+nz*side*.78;
+      if(!Number.isFinite(y)||Math.abs(y-p.y)>2.2||!roadClear(x,z,half+1.4)||!roadClear(fx,fz,half+1.5))return;
+      put("flagPole",x,y+1.74,z,1,3.48,1);put("flagFinial",x,y+3.52,z,.085,.085,.085);
+      put(country==="AR"?"flagAR":"flagES",fx,y+2.92,fz,1.56,.97,1,angle+(side===1?Math.PI:0));
+      placed.push({x,z,radius:.8});
+    }
+    for(const d of [12,25,55,78,104])if(d>=begin&&d<=end){
+      flagAt(d,-1,"AR");flagAt(d,1,"ES");
+    }
+    for(let k=1;k*1150<route.total;k++){
+      const d=k*1150+15;if(d>=begin&&d<=end){flagAt(d,-1,k%2?"ES":"AR");flagAt(d+8,1,k%2?"AR":"ES");}
+    }
+    // Señalética alpina pequeña, orientada hacia quien sube.
+    for(let d=135;d<route.total;d+=1900){
+      if(d<begin||d>end)continue;const f=frame(d);if(!f)continue;
+      const {p,nx,nz,ux,uz,angle}=f,side=1,off=half+3.15,x=p.x+nx*off,z=p.z+nz*off,y=soil.at(x,z);
+      if(!Number.isFinite(y)||Math.abs(y-p.y)>2.1||!roadClear(x,z,half+1.7))continue;
+      put("waySign",x,y+1.63,z,1.48,.80,1,angle+Math.PI);
+      for(const v of [-.62,.62])put("woodPost",x+nx*v,y+.85,z+nz*v,.10,1.7,.10,angle);
+      placed.push({x,z,radius:1.15});
+    }
+    // Flores alpinas en pequeños macizos y arbustos bajos; paleta natural, no saturada.
+    for(let d=Math.ceil(begin/8)*8;d<end;d+=low?24:8){
+      const f=frame(d);if(!f)continue;const {p,nx,nz,ux,uz,angle}=f,r=rnd(Math.round(d)*101+971),side=r()<.5?-1:1;
+      const off=half+2.0+r()*2.8,x=p.x+nx*off*side,z=p.z+nz*off*side,y=soil.at(x,z);
+      if(!Number.isFinite(y)||Math.abs(y-p.y)>2.5||!roadClear(x,z,half+1.0)||placed.some(v=>Math.hypot(v.x-x,v.z-z)<v.radius+1))continue;
+      if(r()<.26){const size=.28+r()*.37;put("alpineShrub",x,y+.19,z,size,.30+r()*.15,size*.8,angle,0,[.22,.34,.19]);}
+      if(r()<.68){
+        put("flowerLeaf",x,y+.10,z,.28,.14,.24,angle,0,[.24,.39,.20]);
+        const tint=[[.94,.85,.57],[.75,.67,.87],[.94,.93,.83]][Math.floor(r()*3)];
+        for(let i=0;i<(low?2:4);i++){const a=r()*Math.PI*2,rad=.08+r()*.18;put("flowerBloom",x+Math.cos(a)*rad,y+.18+r()*.09,z+Math.sin(a)*rad,.053,.042,.053,0,0,tint);}
       }
     }
     // Parapetos bajos solo en bordes con caída; muros de contención donde la ladera sube.
@@ -180,7 +308,7 @@
         const off=half+1.05,x=p.x+nx*off*side,z=p.z+nz*off*side;
         const farX=p.x+nx*(off+3.0)*side,farZ=p.z+nz*(off+3.0)*side;
         const y=soil.at(x,z),far=soil.at(farX,farZ);
-        if(!Number.isFinite(y)||!Number.isFinite(far)||Math.abs(y-p.y)>1.2||!roadClear(x,z,half+.75)||!roadClear(x+ux*2.4,z+uz*2.4,half+.55)||!roadClear(x-ux*2.4,z-uz*2.4,half+.55))continue;
+        if(placed.some(v=>Math.hypot(v.x-x,v.z-z)<v.radius+2.6)||!Number.isFinite(y)||!Number.isFinite(far)||Math.abs(y-p.y)>1.2||!roadClear(x,z,half+.75)||!roadClear(x+ux*2.4,z+uz*2.4,half+.55)||!roadClear(x-ux*2.4,z-uz*2.4,half+.55))continue;
         const slope=far-y;
         if(slope<-.70&&d%70<35){
           // Tramos discontinuos, no barrera universal. Cuerpo de piedra y coronamiento.
@@ -216,7 +344,7 @@
       put("chimney",x+ux*l*.23,top+rise*2+.35,z+uz*l*.23,.65,1.1,.65,angle);
       placed.push({x,z,radius});
     }
-    stats={};for(const [name,item] of Object.entries(mesh)){item.m.count=item.n;item.m.instanceMatrix.needsUpdate=true;if(item.m.instanceColor)item.m.instanceColor.needsUpdate=true;stats[name]=item.n;}
+    stats={paint:group.getObjectByName('rv-alpe-road-paint')?1:0};for(const [name,item] of Object.entries(mesh)){item.m.count=item.n;item.m.instanceMatrix.needsUpdate=true;if(item.m.instanceColor)item.m.instanceColor.needsUpdate=true;stats[name]=item.n;}
   }
   function tick(){
     const s=window.__S,w=R.world(),check=document.getElementById("chkScenery");
@@ -224,7 +352,8 @@
     if(route!==s.route||world!==w){clear();route=s.route;world=w;grid=buildIndex(route);chunk=null;ver=-1;}
     if(!group){create();chunk=null;}
     const next=Math.floor((s.d||0)/STEP)*STEP,v=window.__SUELO.version,q=(window.rvPerf||{}).calidad||"media";
-    if(next!==chunk||v!==ver||q!==quality){fill(next,q==="baja");chunk=next;ver=v;quality=q;}
+    const ads=document.getElementById("chkAds")?.checked!==false;
+    if(next!==chunk||v!==ver||q!==quality||ads!==adsState){fill(next,q==="baja");chunk=next;ver=v;quality=q;adsState=ads;}
   }
   setInterval(()=>{try{tick();}catch(e){console.warn("[Alpe d'Huez]",e);clear();}},1100);
   window.__RV_ALPE={get active(){return !!group;},get instances(){return {...stats};}};
