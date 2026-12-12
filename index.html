@@ -4035,15 +4035,16 @@ const panel=document.createElement('section');panel.id='rvCoach';panel.className
 panel.innerHTML='<button id="rvCoachToggle">AI Coach OFF</button> <button id="rvCoachFold" aria-label="Minimize">−</button><div id="rvCoachBody"><label>FTP % <input id="rvCoachPct" type="number" min="40" max="120" value="75" style="width:48px"></label> <label><input id="rvCoachVoice" type="checkbox" checked> Voice</label><div id="rvCoachMsg" aria-live="polite"></div></div>';
 document.body.append(panel);
 const $=id=>document.getElementById(id),en=()=>document.documentElement.lang==='en',tr=(es,eng)=>en()?eng:es;
-let on=false,last=-Infinity,lastKey='',route=null,started=0;
+let on=false,last=-Infinity,lastKey='',route=null,started=0,active=false;
+function suspend(){if(active){window.speechSynthesis?.cancel();active=false;lastKey='';last=-Infinity;}}
 const target=()=>Math.round((Number(S.ftp)||225)*Math.max(.4,Math.min(1.2,(Number($('rvCoachPct').value)||75)/100)));
 function say(msg,key,now){$('rvCoachMsg').textContent=msg;if(key===lastKey||now-last<25000)return;last=now;lastKey=key;if($('rvCoachVoice').checked&&window.speechSynthesis){const u=new SpeechSynthesisUtterance(msg);u.lang=en()?'en-US':'es-AR';u.rate=.95;speechSynthesis.speak(u);}}
-$('rvCoachToggle').onclick=()=>{on=!on;$('rvCoachToggle').textContent='AI Coach '+(on?'ON':'OFF');$('rvCoachToggle').setAttribute('aria-pressed',String(on));last=-Infinity;lastKey='';started=performance.now();$('rvCoachMsg').textContent=on?tr('Entrenador listo.','Coach ready.'):'';if(!on)window.speechSynthesis?.cancel();};
+$('rvCoachToggle').onclick=()=>{on=!on;$('rvCoachToggle').textContent='AI Coach '+(on?'ON':'OFF');$('rvCoachToggle').setAttribute('aria-pressed',String(on));last=-Infinity;lastKey='';started=performance.now();$('rvCoachMsg').textContent=on?tr('Entrenador listo.','Coach ready.'):'';if(!on)suspend();};
 $('rvCoachFold').onclick=()=>{const b=$('rvCoachBody');b.hidden=!b.hidden;$('rvCoachFold').textContent=b.hidden?'+':'−';};
 window.__RV_COACH={get enabled(){return on;},get target(){return target();}};
 setInterval(()=>{
-if(!on||window.__rvVRScenic)return;if(!S.route||S.loading||!S.riding){$('rvCoachMsg').textContent=tr('Esperando entrenamiento.','Waiting for ride.');return;}
-const now=performance.now();if(route!==S.route){route=S.route;lastKey='';started=now;}
+if(!on||window.__rvVRScenic){suspend();return;}if(!S.route||S.loading||!S.riding){suspend();$('rvCoachMsg').textContent=tr('Esperando entrenamiento.','Waiting for ride.');return;}
+const now=performance.now();if(!active||route!==S.route){suspend();active=true;route=S.route;lastKey='';started=now;}
 const d=S.d||0,p=Number(S.pow3??S.tPower??S.simPower)||0,w=target(),g=R.Me(d).grade*100,end=Math.min(S.route.total,d+300),ahead=end-d>20?(R.Me(end).y-R.Me(d).y)/(end-d)*100:0;
 let msg,key;
 if(S.workout&&!S.workout.done){msg=tr('Seguí la potencia objetivo de tu entrenamiento estructurado.','Follow your structured workout power target.');key='workout';}
