@@ -254,7 +254,7 @@ function finishPark(st, halfW, near, ry, base) {
     else if(type==="broadway"){add(cyl,black,0,1.77,0,.13,.16,.13,root);add(cyl,black,0,1.69,0,.2,.035,.2,root);arms[1].rotation.z=1.2;}
     else {add(sphere,tm,0,1.7,0,.14,.07,.14,root);add(box,tm,0,1.69,.12,.22,.035,.13,root);}
     const walk=type==="runner"||type==="tourist";root.userData.parkCharacter=type;
-    st.anim.push(t=>{const cam=r.camera.position,dist=Math.hypot(cam.x-root.position.x,cam.z-root.position.z);root.visible=dist<180&&!root.userData.parkReplaced;if(!root.visible)return;const a=Math.sin(t*(type==="runner"?7:3)+phase);if(walk){arms[0].rotation.x=a*.65;arms[1].rotation.x=-a*.65;legs[0].rotation.x=-a*.65;legs[1].rotation.x=a*.65;}else if(type==="hero"||type==="broadway"){arms[1].rotation.z=1.6+a*.32;arms[1].rotation.x=-.3;}else if(type==="sax"){root.rotation.z=.025*a;}});
+    st.anim.push(t=>{if(window.__rvVRScenic){root.visible=false;return;}const cam=r.camera.position,dist=Math.hypot(cam.x-root.position.x,cam.z-root.position.z);root.visible=dist<180&&!root.userData.parkReplaced;if(!root.visible)return;const a=Math.sin(t*(type==="runner"?7:3)+phase);if(walk){arms[0].rotation.x=a*.65;arms[1].rotation.x=-a*.65;legs[0].rotation.x=-a*.65;legs[1].rotation.x=a*.65;}else if(type==="hero"||type==="broadway"){arms[1].rotation.z=1.6+a*.32;arms[1].rotation.x=-.3;}else if(type==="sax"){root.rotation.z=.025*a;}});
     return root;
   };
 
@@ -375,6 +375,7 @@ function finishPark(st, halfW, near, ry, base) {
   }).catch(e=>console.warn("[park crowd]",e));
   let crowdPrev=0;
   st.anim.push(t=>{
+    if(window.__rvVRScenic){for(const q of crowdPool){q.model.visible=false;if(q.source)q.source.userData.parkReplaced=false;q.source=null;}crowdLast=-Infinity;crowdPrev=t;return;}
     if(!crowdPool.length)return;
     const dt=Math.min(.1,Math.max(0,t-crowdPrev));crowdPrev=t;
     if(t-crowdLast>.3||Math.abs((s.d||0)-(st.crowdDistance||0))>25){crowdLast=t;st.crowdDistance=s.d||0;const cam=r.Me((st.crowdDistance+18)%rt.total);
@@ -394,7 +395,7 @@ function finishPark(st, halfW, near, ry, base) {
     const rider=r.makeRider();rider.userData.rvKeep=true;rider.userData.parkPacer=true;rider.userData.parkProfile={gender:k%2?"m":"h",kit:["rojo","celeste","verde","amarillo"][k],skin:["clara","morena","negra","clara"][k]};rider.visible=false;st.group.add(rider);st.parkPacers.push(rider);
     const kits=["rutaviva","azul","celeste","rutaviva"];try{r.fx&&r.fx.dressRider(rider,kits[k]);}catch{}
     const qstate={wheel:0,crank:0,v:7.4+k*.3,ftp:225,cad:85,p:160,grade:0};let lastT=null,d=20+k*13,lastD=s.d||0;
-    st.anim.push(t=>{const dt=lastT===null?0:Math.min(.1,Math.max(0,t-lastT));lastT=t;const own=s.d||0;if(Math.abs(own-lastD)>180||Math.abs(d-own)>500)d=(own+20+k*13)%rt.total;lastD=own;d=(d+qstate.v*dt)%rt.total;
+    st.anim.push(t=>{if(window.__rvVRScenic){rider.visible=false;lastT=t;return;}const dt=lastT===null?0:Math.min(.1,Math.max(0,t-lastT));lastT=t;const own=s.d||0;if(Math.abs(own-lastD)>180||Math.abs(d-own)>500)d=(own+20+k*13)%rt.total;lastD=own;d=(d+qstate.v*dt)%rt.total;
       const a=r.Me(d),b=r.Me((d+6)%rt.total),c=r.Me((d+rt.total-6)%rt.total);
       const dx=b.x-c.x,dz=b.z-c.z,l=Math.hypot(dx,dz)||1,lane=(k%2?1:-1)*1.25;
       rider.position.set(a.x-dz/l*lane,a.y+.25,a.z+dx/l*lane);rider.lookAt(rider.position.x+dx/l,rider.position.y+(b.y-c.y)/12,rider.position.z+dz/l);qstate.grade=a.grade||0;
