@@ -385,7 +385,7 @@
         const w = r.world();
         if ((w !== lastWorld || s.route !== lastRoute) && !s.loading) { lastWorld = w; lastRoute = s.route; if (w && s.route) rebuildAll(); else world = null; }
         if (world && s.route) {
-          for (const c of crowds) if (c.userData.crowd && Math.abs(c.userData.d - s.d) < 250) poseCrowd(c.userData.crowd, now / 1000, s.d);
+          for (const c of crowds) {const cr=c.userData.crowd;if(!cr)continue;for(const m of [cr.legs,cr.body,cr.head,cr.hair,cr.arms])m.visible=!window.__rvVRScenic;if(!window.__rvVRScenic && Math.abs(c.userData.d-s.d)<250)poseCrowd(cr,now/1000,s.d);}
           for (const g of [startG, finishG]) if (g && g.userData.flags) g.userData.flags.forEach((f, i) => (f.rotation.y = 0.18 * Math.sin(now / 420 + i * 1.7)));
         }
       }
