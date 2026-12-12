@@ -67,7 +67,7 @@ function frame(now) {
     if (!r || !s) return;
     const w = r.world && r.world();
     if (w !== worldRef) { reset(); worldRef = w; if (w) for (const e of pool) w.add(e.obj); }
-    if (!enabled || !A || !s.route || !w) { reset(); return; }
+    if (window.__rvVRScenic || !enabled || !A || !s.route || !w) { reset(); return; }
     if (!model) { load().catch((e) => { console.warn("[personas]", e); enabled = false; }); return; }
     if (!pool.length) for (let i = 0; i < POOL; i++) pool.push(makeOne(i));
     if (now - lastAssign > 600) { lastAssign = now; assign(A.crowds, s.d); }
