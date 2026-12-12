@@ -153,7 +153,15 @@
 
   async function buildArch(kind, d, combined) {
     await cfgReady;
-    const r = R(), T = r.T, s = S(), c = cfg[kind], L = AUTO[lang()];
+    const r = R(), T = r.T, s = S(), L = AUTO[lang()];
+    const tour = window.__RV_TOURMALET?.matches(s);
+    const finish = kind === "llegada";
+    // Reemplazar solo la oferta de espacio vacante; respetar contratos configurados.
+    const c = tour && !cfg[kind].imagen && !cfg[kind].cartel && /tu marca/i.test(cfg[kind].texto_arco)
+      ? { ...cfg[kind], color_arco: finish ? "#123b52" : "#c62d32",
+          texto_arco: "RUTAVIVA  •  PYRÉNÉES", cartel: finish ? "COL DU TOURMALET" : L[kind],
+          sponsor: finish ? L[kind] + "   •   2 115 m" : "D 918   •   COL DU TOURMALET" }
+      : cfg[kind];
     const half = (r.roadWidth || 6) / 2, A = half + 1.35, B = 5.3, rt = 0.72;
     const { p, u, w } = dirAt(d);
     const grp = new T.Group(); grp.name = "rv-arco-" + kind;
@@ -186,7 +194,7 @@
     }
     // línea pintada en el piso
     const line = new T.Mesh(new T.PlaneGeometry(2 * half, 0.5), mat({ color: kind === "llegada" ? 0xffffff : 0xf3f3f3 }, { roughness: 0.7 }));
-    line.rotation.x = -Math.PI / 2; line.position.set(0, 0.06, 0); grp.add(line);
+    line.rotation.x = -Math.PI / 2; line.position.set(0, tour ? .279 : .06, 0); if (tour) line.rotation.x -= Math.atan(p.grade || 0); grp.add(line);
     if (kind === "llegada") {
       const cv = document.createElement("canvas"); cv.width = 256; cv.height = 32; const g = cv.getContext("2d");
       for (let i = 0; i < 16; i++) for (let j = 0; j < 2; j++) { g.fillStyle = (i + j) % 2 ? "#111" : "#fff"; g.fillRect(i * 16, j * 16, 16, 16); }
@@ -198,7 +206,10 @@
     const poleMat = mat({ color: 0xcfd4da }, { roughness: 0.35, metalness: 0.6 });
     const flags = [];
     [[-1, -7], [1, -7], [-1, 7], [1, 7]].forEach(([sx, dz], k) => {
-      const f = cfg.banderas[k % cfg.banderas.length], tex = flagTex(f);
+      const configured = cfg.banderas[k % cfg.banderas.length];
+      const f = tour && /tu marca/i.test(configured.texto)
+        ? { fondo: "#114636", color_texto: "#ffffff", texto: "TOURMALET" } : configured;
+      const tex = flagTex(f);
       const fg = new T.Group(); fg.position.set(sx * (A + 1.8), 0, dz);
       fg.add(new T.Mesh(pole, poleMat));
       const fm = new T.Mesh(flagGeo, mat({ map: tex, transparent: true, alphaTest: 0.5, side: 2 }, { roughness: 0.6 }));
@@ -381,7 +392,7 @@
     } catch (e) { console.warn("[arcos]", e); }
     requestAnimationFrame(tick);
   }
-  window.__ARCOS = { get crowds() { return crowds; } };
+  window.__ARCOS = { get crowds() { return crowds; }, get startD() { return lastStartD; } };
   function start() { requestAnimationFrame(tick); }
   if (window.__R) start(); else addEventListener("rodillo-listo", start, { once: true });
 })();

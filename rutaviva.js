@@ -669,6 +669,8 @@
   function buildScenery() {
     const R = window.__R, T = R.T, s = S();
     if (!s.route || !s.heightFn) return null;
+    // El Tourmalet aporta sus propios mojones, balizas y vegetación junto al camino.
+    if (window.__RV_TOURMALET?.matches(s)) return null;
     const grp = new T.Group(); grp.name = "rv-scenery";
     const half = R.roadWidth / 2, total = s.route.total, h = s.heightFn, rnd = seededRand(4242);
     const m4 = new T.Matrix4(), q = new T.Quaternion(), sc = new T.Vector3(1, 1, 1), pos = new T.Vector3(), up = new T.Vector3(0, 1, 0), col = new T.Color();

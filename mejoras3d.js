@@ -381,6 +381,7 @@
   }
   const roadMats = Object.create(null);
   function roadTheme(route) {
+    if (window.__RV_TOURMALET?.matches(window.__S) && route===window.__S.route) return "alpe";
     return new URLSearchParams(location.search).get("alpeasfalto")!=="0" &&
       route && /^alpe[\s-]+d['’\s-]?huez$/i.test(String(route.name||"").trim()) ? "alpe" : "default";
   }
