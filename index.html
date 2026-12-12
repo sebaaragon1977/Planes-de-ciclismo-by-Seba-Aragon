@@ -4028,5 +4028,33 @@ btn.addEventListener('click',async()=>{
 navigator.xr?.isSessionSupported('immersive-vr').then(ok=>{if(!ok)btn.title='VR no compatible en este navegador';}).catch(()=>{});
 })();
 </script>
+<script>
+(()=> {
+const S=window.__S,R=window.__R;if(!S||!R)return;
+const panel=document.createElement('section');panel.id='rvCoach';panel.className='glass';panel.style.cssText='position:fixed;bottom:174px;right:14px;z-index:900;width:235px;padding:8px;font-size:11px';
+panel.innerHTML='<button id="rvCoachToggle">AI Coach OFF</button> <button id="rvCoachFold" aria-label="Minimize">−</button><div id="rvCoachBody"><label>FTP % <input id="rvCoachPct" type="number" min="40" max="120" value="75" style="width:48px"></label> <label><input id="rvCoachVoice" type="checkbox" checked> Voice</label><div id="rvCoachMsg" aria-live="polite"></div></div>';
+document.body.append(panel);
+const $=id=>document.getElementById(id),en=()=>document.documentElement.lang==='en',tr=(es,eng)=>en()?eng:es;
+let on=false,last=-Infinity,lastKey='',route=null,started=0;
+const target=()=>Math.round((Number(S.ftp)||225)*Math.max(.4,Math.min(1.2,(Number($('rvCoachPct').value)||75)/100)));
+function say(msg,key,now){$('rvCoachMsg').textContent=msg;if(key===lastKey||now-last<25000)return;last=now;lastKey=key;if($('rvCoachVoice').checked&&window.speechSynthesis){const u=new SpeechSynthesisUtterance(msg);u.lang=en()?'en-US':'es-AR';u.rate=.95;speechSynthesis.speak(u);}}
+$('rvCoachToggle').onclick=()=>{on=!on;$('rvCoachToggle').textContent='AI Coach '+(on?'ON':'OFF');$('rvCoachToggle').setAttribute('aria-pressed',String(on));last=-Infinity;lastKey='';started=performance.now();$('rvCoachMsg').textContent=on?tr('Entrenador listo.','Coach ready.'):'';if(!on)window.speechSynthesis?.cancel();};
+$('rvCoachFold').onclick=()=>{const b=$('rvCoachBody');b.hidden=!b.hidden;$('rvCoachFold').textContent=b.hidden?'+':'−';};
+window.__RV_COACH={get enabled(){return on;},get target(){return target();}};
+setInterval(()=>{
+if(!on)return;if(!S.route||S.loading||!S.riding){$('rvCoachMsg').textContent=tr('Esperando entrenamiento.','Waiting for ride.');return;}
+const now=performance.now();if(route!==S.route){route=S.route;lastKey='';started=now;}
+const d=S.d||0,p=Number(S.pow3??S.tPower??S.simPower)||0,w=target(),g=R.Me(d).grade*100,end=Math.min(S.route.total,d+300),ahead=end-d>20?(R.Me(end).y-R.Me(d).y)/(end-d)*100:0;
+let msg,key;
+if(S.workout&&!S.workout.done){msg=tr('Seguí la potencia objetivo de tu entrenamiento estructurado.','Follow your structured workout power target.');key='workout';}
+else if(ahead>6&&ahead>g+3){msg=tr('Se aproxima una subida. Dosificá el esfuerzo.','Climb ahead. Pace your effort.');key='climb';}
+else if(now-started>15000&&p>w*1.15){msg=tr('Bajá suavemente hacia '+w+' vatios.','Ease back toward '+w+' watts.');key='high';}
+else if(now-started>15000&&p<w*.85){msg=tr('Si te sentís bien, acercate a '+w+' vatios.','If comfortable, build toward '+w+' watts.');key='low';}
+else if(S.draft>0){msg=tr('Estás en rebufo. Mantené un ritmo estable.','You are drafting. Keep a steady pace.');key='draft';}
+else{msg=tr('Ritmo objetivo: '+w+' vatios.','Target pace: '+w+' watts.');key='steady';}
+say(msg,key,now);
+},2000);
+})();
+</script>
 </body>
 </html>
