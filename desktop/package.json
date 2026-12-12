@@ -1,0 +1,58 @@
+{
+  "name": "rutaviva-desktop",
+  "version": "1.0.0",
+  "description": "RutaViva Desktop",
+  "author": "RutaViva",
+  "private": true,
+  "main": "main.cjs",
+  "scripts": {
+    "prepare-web": "node prepare-web.cjs",
+    "start": "npm run prepare-web && electron .",
+    "test": "node --test server.test.cjs && node --check main.cjs",
+    "dist": "npm run prepare-web && electron-builder --publish never"
+  },
+  "devDependencies": {
+    "electron": "45.7.0",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "com.rutaviva.desktop",
+    "productName": "RutaViva",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.cjs",
+      "server.cjs",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "web",
+        "to": "web"
+      }
+    ],
+    "artifactName": "RutaViva-${version}-${os}-${arch}.${ext}",
+    "mac": {
+      "target": [
+        "dmg"
+      ],
+      "category": "public.app-category.sports",
+      "icon": "web/iconos/icono-512.png",
+      "identity": null,
+      "extendInfo": {
+        "NSBluetoothAlwaysUsageDescription": "Connect to your smart trainer and heart rate monitor."
+      }
+    },
+    "win": {
+      "target": [
+        "nsis"
+      ],
+      "icon": "web/iconos/icono-512.png"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true
+    }
+  }
+}
