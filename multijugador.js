@@ -70,7 +70,7 @@
   function clearOthers() { for (const id of [...others.keys()]) removeOther(id); }
 
   function onPos(msg) {
-    if (!msg || !msg.id || msg.id === myId || msg.key !== chanKey) return;
+    if (window.__rvVRScenic || !msg || !msg.id || msg.id === myId || msg.key !== chanKey) return;
     let o = others.get(msg.id);
     if (o && (o.kit !== msg.k || o.n !== msg.n)) { removeOther(msg.id); o = null; }
     if (!o) o = addOther(msg.id, msg);
@@ -171,6 +171,7 @@
     const dt = Math.min(0.1, Math.max(0, (t - lastT) / 1000)); lastT = t;
     try {
       const now = performance.now();
+      if(window.__rvVRScenic){if(ghost)hideGhost(now,1500);for(const o of others.values()){o.root.visible=false;o.label.visible=false;}S.draft=0;S.draftGrade=0;if(drafting){drafting=null;showDraft();}requestAnimationFrame(frame);return;}
       updateGhost(dt,now);
       for (const [id, o] of (ghost?[...others,["local-virtual",ghost]]:others)) {
         if (!o.virtual && now - o.last > 12000) { removeOther(id); continue; }
