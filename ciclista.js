@@ -78,10 +78,29 @@ async function load(gk = gender) {
   geo.translate(-(bb.min.x + bb.max.x) / 2, -bb.min.y, -(bb.min.z + bb.max.z) / 2); geo.scale(s, s, s);
   const cfg = BODIES[gk], rig = cfg.rig && geo.attributes._rvj && geo.attributes._rvw ? cfg.rig : null;
   if (!rig && gk !== "h") armsDown(geo);
-  geo.computeVertexNormals();
+  if(!rig)geo.computeVertexNormals();
   const img = mesh.material.map && mesh.material.map.image;
   const original = rig ? meshyWeights(geo) : skinWeights(geo, skinSampler(img, mesh.material.map));
   const Fm = rig ? rig.F : F, Xm = rig ? rig.X : X, rest = restJoints(Fm, Xm);
+  if(rig){
+    // Los centros de muñecas y tobillos están fuera del plano medio del GLB.
+    const m=gk==="m";
+    for(const side of ["L","R"]){
+      const sign=side==="L"?1:-1;
+      rest["wr"+side].set(sign*(m ? .314:.354),m ? .925:.939,m ? .059:.044);
+      rest["ha"+side].copy(rest["wr"+side]).add(new THREE.Vector3(sign*.012,-.10,.017));
+      rest["an"+side].set(sign*(m ? .164:.17),.086,m?-.042:-.067);
+    }
+    // Flexión progresiva de los dedos sobre las manetas, sin alterar el antebrazo.
+    const p=geo.attributes.position;
+    for(let i=0;i<p.count;i++){
+      const x=p.getX(i),y=p.getY(i),z=p.getZ(i),start=m ? .816:.836;
+      if(Math.abs(x)<.28||y>=start)continue;
+      const d=start-y,a=Math.min(1.68,d*24);
+      p.setXYZ(i,x,start-Math.sin(a)/24-(d-a/24)*Math.cos(a),z-(1-Math.cos(a))/24-(d-a/24)*Math.sin(a));
+    }
+    geo.computeVertexNormals();
+  }
   const b = { geo: rig ? original : refinedBody(original, gk), original, mat: mesh.material, img, mats: {}, gk, F: Fm, rest, bone: boneRest(rest), tint: cfg.tint || TINT_AZUL, shorts: cfg.shorts || [0.33, 0.585] };
   bases[gk] = b; if (gk === gender) base = b;
   loadingG[gk] = false;
@@ -349,7 +368,7 @@ function kitMaterial(id, skin = skinId, model = base) {
 const st = new WeakMap(), V = () => new THREE.Vector3();
 const tmp = { a: V(), b: V(), d0: V(), d1: V(), q: new THREE.Quaternion(), m: new THREE.Matrix4(), one: new THREE.Vector3(1, 1, 1) };
 function ends(mesh, out0, out1) { // extremos de un tubo ubicado con rs(): posición = medio, eje Y = dirección, escala Y = largo
-  const up = new THREE.Vector3(0, 1, 0).applyQuaternion(mesh.quaternion).multiplyScalar(mesh.scale.y / 2);
+  const up = tmp.a.set(0, 1, 0).applyQuaternion(mesh.quaternion).multiplyScalar(mesh.scale.y / 2);
   out0.copy(mesh.position).sub(up); out1.copy(mesh.position).add(up);
 }
 function setup(root, model = base, kit = kitId, skin = skinId) {
@@ -387,6 +406,11 @@ function pose(root, s) {
     ends(A.sl, P.sh, P.x); ends(A.fo, P.el, P.wr); ends(A.gv, P.x, P.ha);
     aim(b[o], REST["sh" + k], REST["el" + k], P.sh, P.el);
     aim(b[o + 1], REST["el" + k], REST["wr" + k], P.el, P.wr);
+    if(REST.wrL.z){
+      P.wr.copy(P.ha).addScaledVector(tmp.b.subVectors(P.el,P.ha).normalize(),.122);
+      P.wr.y-=.013;
+      P.ha.copy(P.wr).add(tmp.b.set(A.sx*.005,-.031,.1));
+    }
     aim(b[o + 2], REST["wr" + k], REST["ha" + k], P.wr, P.ha);
   });
   // piernas: muslo (cadera→rodilla), pierna (rodilla→tobillo), pie (zapatilla)
@@ -396,6 +420,10 @@ function pose(root, s) {
     aim(b[o], REST["hi" + k], REST["kn" + k], P.hi, P.kn);
     aim(b[o + 1], REST["kn" + k], REST["an" + k], P.kn, P.an);
     L.shoe.updateMatrix(); b[o + 2].matrix.copy(L.shoe.matrix);
+    if(REST.anL.z){
+      tmp.q.setFromAxisAngle(tmp.a.set(0,1,0),-L.sx*(s.gk==="m" ? .074:.18));
+      b[o+2].matrix.compose(P.an,tmp.q.premultiply(L.shoe.quaternion),tmp.one);
+    }
   });
   for (const x of b) x.matrixWorldNeedsUpdate = true;
 }
@@ -417,7 +445,7 @@ function showBasic(root, state) {
   }
 }
 function frame() {
-  requestAnimationFrame(frame);
+  if(!window.__R?.rvSyncPose)requestAnimationFrame(frame);
   const r=R();if(!r||!r.scene)return;
   const park=(window.__S?.route?.name||"").trim()==="Social Ride Central Park (6 km)";
   for (const root of riders()) {
@@ -474,7 +502,8 @@ function addUI() {
   document.getElementById("selPielPro").onchange = (e) => { skinId = e.target.value; try { localStorage.setItem(LSS, skinId); } catch {} };
 }
 function start() {
-  requestAnimationFrame(frame);
+  if(window.__R?.rvSyncPose)window.__R.rvPose=frame;
+  else requestAnimationFrame(frame);
   setInterval(() => { try { addUI(); const park=(window.__S?.route?.name||'').trim()==='Social Ride Central Park (6 km)'; if (park) { for(const g of ['h','m']) if(!bases[g]&&!loadingG[g])load(g).catch(e=>console.warn('[ciclista]',e)); } else if (enabled && (!base || base.gk !== gender) && loadingG[gender] !== 'error') load(gender).catch(e=>console.warn('[ciclista]',e)); } catch (e) { console.warn("[ciclista]", e); } }, 1000);
 }
 window.__CIC = { get base() { return base; }, get gender() { return gender; }, get enabled() { return enabled && !basicOnly; }, get models(){return Object.keys(bases);}, setSkin: (v) => { if (SKINS.some((x) => x.id === v)) skinId = v; }, SKINS };
