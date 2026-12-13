@@ -4038,7 +4038,7 @@ const $=id=>document.getElementById(id),en=()=>document.documentElement.lang==='
 let on=false,last=-Infinity,lastKey='',route=null,started=0,active=false;
 function suspend(){if(active){window.speechSynthesis?.cancel();active=false;lastKey='';last=-Infinity;}}
 const target=()=>Math.round((Number(S.ftp)||225)*Math.max(.4,Math.min(1.2,(Number($('rvCoachPct').value)||75)/100)));
-function say(msg,key,now){$('rvCoachMsg').textContent=msg;if(key===lastKey||now-last<25000)return;last=now;lastKey=key;if($('rvCoachVoice').checked&&window.speechSynthesis){const u=new SpeechSynthesisUtterance(msg);u.lang=en()?'en-US':'es-AR';u.rate=.95;speechSynthesis.speak(u);}}
+function say(msg,key,now){$('rvCoachMsg').textContent=msg;if(key===lastKey||now-last<25000)return;last=now;lastKey=key;if($('rvCoachVoice').checked&&window.speechSynthesis&&typeof window.SpeechSynthesisUtterance==='function'){try{const synth=window.speechSynthesis;if(synth.speaking||synth.pending)return;const u=new window.SpeechSynthesisUtterance(msg);u.lang=en()?'en-US':'es-AR';u.rate=.95;synth.speak(u);}catch(e){console.warn('RutaViva Coach voice',e);}}}
 $('rvCoachToggle').onclick=()=>{on=!on;$('rvCoachToggle').textContent='AI Coach '+(on?'ON':'OFF');$('rvCoachToggle').setAttribute('aria-pressed',String(on));last=-Infinity;lastKey='';started=performance.now();$('rvCoachMsg').textContent=on?tr('Entrenador listo.','Coach ready.'):'';if(!on)suspend();};
 $('rvCoachVoice').onchange=()=>{if(!$('rvCoachVoice').checked){window.speechSynthesis?.cancel();}last=-Infinity;lastKey='';};
 $('rvCoachFold').onclick=()=>{const b=$('rvCoachBody');b.hidden=!b.hidden;$('rvCoachFold').textContent=b.hidden?'+':'−';};
