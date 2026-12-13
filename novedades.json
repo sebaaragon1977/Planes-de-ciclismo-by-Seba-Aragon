@@ -2,11 +2,11 @@
  {
   "fecha": "2026-12-12",
   "es": [
-   "💻 ¡RutaViva Desktop ya tiene instaladores preliminares para Mac (Apple Silicon e Intel) y Windows 64 bits! Encontralos en Descargar, en el panel de la app.",
+   "💻 La descarga de la versión de prueba para Mac (Apple Silicon e Intel) está pausada. Usá RutaViva desde el navegador, sin instalar nada.",
    "📦 Rutas y recursos 3D propios incluidos localmente para reducir descargas. La versión web sigue disponible. El programa detecta nuevas versiones y ofrece descargar la actualización. Los instaladores aún no están firmados; la compatibilidad con rodillos y el modo offline requieren pruebas."
   ],
   "en": [
-   "💻 RutaViva Desktop preview installers are now available for Mac (Apple Silicon and Intel) and Windows 64-bit! Find them under Download in the app panel.",
+   "💻 Mac preview downloads (Apple Silicon and Intel) are paused. Use RutaViva in your browser, no installation required.",
    "📦 Bundled routes and 3D assets reduce network downloads. The web version remains available. The desktop app checks for new releases. Installers are unsigned; trainer and offline functionality still require testing."
   ]
  },
