@@ -533,6 +533,7 @@
   const SUN_MODES = ["auto", "07:30", "10:00", "13:00", "17:00", "19:30"];
   let sunMode = (() => { try { return localStorage.getItem("rv_sol") || "auto"; } catch { return "auto"; } })();
   if (!SUN_MODES.includes(sunMode)) sunMode = "auto";
+  if (window.__rvPreview) sunMode = "13:00";
   let shadowsOn = (() => { try { return localStorage.getItem("rv_sombras") !== "0"; } catch { return true; } })();
 
   // Hora local "de la ruta": la hora del reloj (o la elegida) interpretada en el huso de la ruta (≈ longitud/15).

@@ -84,7 +84,7 @@
   let library = null;
   async function lib() { if (library) return library; try { const j = await (await fetch("rutas/index.json", { cache: "no-cache" })).json(); library = Array.isArray(j) ? j : j.rutas || []; } catch { library = []; } return library; }
 
-  async function open() {
+  async function open(focusId = new URLSearchParams(location.search).get("encuentro")) {
     const sb = RV().sb, user = RV().user;
     const now = new Date();
     const m = modal(`<button class="rv-close" data-x>✕</button><h2>${esc(t("title"))}</h2>
@@ -114,6 +114,13 @@
       }
     }
     body.className = ""; body.innerHTML = html;
+    if (/^\d+$/.test(String(focusId))) {
+      const target = body.querySelector('.ag-ev[data-id="' + focusId + '"]');
+      if (target) {
+        target.style.borderColor = "var(--acc)";
+        requestAnimationFrame(() => target.scrollIntoView({ block: "center" }));
+      }
+    }
     body.querySelectorAll(".ag-ev").forEach((el) => {
       const e = all.find((x) => String(x.id) === el.dataset.id);
       el.querySelectorAll("button").forEach((b) => (b.onclick = async () => {
@@ -122,7 +129,7 @@
         if (a === "leave") await sb.from("encuentros_asistentes").delete().eq("encuentro_id", e.id).eq("user_id", user.id);
         if (a === "del") { await sb.from("encuentros").delete().eq("id", e.id); toast(t("deleted")); }
         if (a === "load") return loadRoute(e);
-        open();
+        open(e.id);
       }));
     });
   }

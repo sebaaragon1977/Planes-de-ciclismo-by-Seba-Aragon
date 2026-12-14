@@ -5,6 +5,7 @@
    Se activa o desactiva con "Árboles realistas" en el panel (se recuerda en el navegador). */
 (() => {
   "use strict";
+  if (window.__rvPreview) return;
   const S = () => window.__S, R = () => window.__R;
   const RADIUS = 230, MAX_NEAR = 360, BASE = "arboles/";
   const LS = "rv_arboles_hd";

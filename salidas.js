@@ -6,6 +6,7 @@
    Se apoya en window.__S (estado), window.__R (escena) y window.__RV (sesión de Supabase). */
 (() => {
   "use strict";
+  if (window.__rvPreview) return;
 
   // ───────────────────────── Configuración ─────────────────────────
   const CONTACT_EMAIL = "sebaaragon1977@gmail.com";

@@ -273,7 +273,7 @@
   let sb = null, user = null, profile = null;
   window.__RV = { get sb() { return sb; }, get user() { return user; }, get profile() { return profile; } };
   try {
-    if (window.supabase && window.supabase.createClient) {
+    if (!window.__rvPreview && window.supabase && window.supabase.createClient) {
       sb = window.supabase.createClient(SUPA_URL, SUPA_KEY, {
         auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: "implicit", storageKey: "rutaviva-auth" },
       });
@@ -318,6 +318,7 @@
       <button type="button" class="rv-link" id="rvResend" data-t="resend" style="display:none;margin-top:6px"></button>
     </div></div>`);
     document.body.appendChild(m);
+    if (!onlyProfile && !np) window.dispatchEvent(new Event("rv-login-ready"));
     m.querySelector("select.rv-lang").onchange = (e) => setLang(e.target.value);
     if ($("rvPrivLink")) $("rvPrivLink").onclick = () => { const p = $("rvPrivText"); p.style.display = p.style.display === "block" ? "none" : "block"; };
     if ($("rvTabL")) { $("rvTabL").onclick = () => { keepEmail(); showLogin(false, "login"); }; $("rvTabS").onclick = () => { keepEmail(); showLogin(false, "signup"); }; }
@@ -447,6 +448,7 @@
   async function afterLogin(offline = false) {
     if (loggedIn) return; loggedIn = true;
     renderAccount();
+    if (!offline && user) window.dispatchEvent(new Event("rv-session-ready"));
     if (offline || !user) return;
     const n = (+ls.get("rv_sessions", "0") || 0) + 1; ls.set("rv_sessions", String(n));
     let geo = {};
@@ -849,9 +851,9 @@
     document.title = "RutaViva — tu ruta real, en el rodillo";
     addPanelBits();
     applyLang();
-    loadAdCfg();
+    if (!window.__rvPreview) loadAdCfg();
     requestAnimationFrame(tick);
-    initAuth();
+    if (!window.__rvPreview) initAuth();
   }
   if (window.__R) start(); else addEventListener("rodillo-listo", start, { once: true });
 })();

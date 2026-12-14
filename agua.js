@@ -3,6 +3,7 @@
    que se mueve y refleja el cielo, y se hunde el terreno debajo para que no la tape. */
 (() => {
   "use strict";
+  if (window.__rvPreview) return;
   const R = window.__R, S = window.__S;
   if (!R || !S) return;
   const T = R.T, D2R = Math.PI / 180, RT = 6371e3;

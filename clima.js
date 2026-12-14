@@ -5,6 +5,7 @@
    · Interruptor "Condiciones climáticas y hora en vivo" on/off en el panel. */
 (() => {
   "use strict";
+  if (window.__rvPreview) return;
   const S = () => window.__S, R = () => window.__R;
   const LS = "rv_clima";
   let on = (() => { try { return localStorage.getItem(LS) !== "0"; } catch { return true; } })();

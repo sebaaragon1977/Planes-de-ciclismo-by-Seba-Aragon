@@ -4,6 +4,7 @@
    (rebufo), tanto en la velocidad que calcula la app como en la pendiente que se manda al rodillo. */
 (() => {
   "use strict";
+  if (window.__rvPreview) return;
   const R = window.__R, S = window.__S;
   if (!R || !R.makeRider || !S) { console.warn("[multijugador] falta la escena"); return; }
   const T = R.T;

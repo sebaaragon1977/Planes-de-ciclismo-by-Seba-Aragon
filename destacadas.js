@@ -8,6 +8,7 @@
    ?dest=0 lo apaga. */
 (() => {
   "use strict";
+  if (window.__rvPreview) return;
 
   const $ = (id) => document.getElementById(id);
   const R = () => window.__R, RV = () => window.__RV || {};

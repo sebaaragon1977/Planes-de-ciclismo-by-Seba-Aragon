@@ -19,7 +19,7 @@
 
   let qs = null;
   try { qs = new URLSearchParams(location.search); } catch {}
-  const pedido = qs ? (qs.get("def") || "") : "";
+  const pedido = window.__rvPreview ? "baja" : qs ? (qs.get("def") || "") : "";
   if (pedido === "0" || pedido === "off") { console.info("[definicion] apagado por ?def=0"); return; }
 
   const paso = (nombre, fn) => { try { fn(); } catch (e) { console.warn("[definicion] " + nombre, e); } };

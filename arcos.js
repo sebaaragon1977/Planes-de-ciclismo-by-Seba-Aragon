@@ -3,6 +3,7 @@
    así se puede vender ese espacio a marcas. La largada se mueve si elegís otro punto en la altimetría. */
 (() => {
   "use strict";
+  if (window.__rvPreview) return;
   const S = () => window.__S, R = () => window.__R;
   const lang = () => (["es", "en", "pt"].includes(document.documentElement.lang) ? document.documentElement.lang : "es");
   const AUTO = {
