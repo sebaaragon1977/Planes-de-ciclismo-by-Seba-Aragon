@@ -10,7 +10,7 @@ let now=0,tick,calls=[],cancels=0;
 const synth={speaking:true,pending:false,speak(u){calls.push(u);},cancel(){cancels++;}};
 const S={ftp:240,route:{total:1000},riding:true,pow3:180};
 const window={__S:S,__R:{Me:d=>({grade:0,y:0})},speechSynthesis:synth,SpeechSynthesisUtterance:class{constructor(text){this.text=text;}}};
-const document={createElement:()=>({}),body:{append(){}},getElementById:node,documentElement:{lang:'es'}};
+const document={createElement:()=>({style:{}}),body:{append(){}},getElementById:node,documentElement:{lang:'es'}};
 vm.runInNewContext(coach[2],{window,document,performance:{now:()=>now},setInterval:f=>{tick=f;},console});
 node('rvCoachToggle').onclick();tick();assert.equal(calls.length,0);
 now=2000;synth.speaking=false;tick();assert.equal(calls.length,1);assert.equal(calls[0].lang,'es-AR');
