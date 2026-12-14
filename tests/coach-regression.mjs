@@ -2,7 +2,7 @@ import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
 import assert from 'node:assert/strict';
 const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
-const scripts=[...html.matchAll(/<script\\b([^>]*)>([\\s\\S]*?)<\\/script>/gi)];
+const scripts=[...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)];
 const coach=scripts.find(m=>m[2].includes("panel.id='rvCoach'"));
 assert.ok(coach,'Coach script exists');
 const nodes=new Map();const node=id=>{if(!nodes.has(id))nodes.set(id,{value:'75',checked:true,setAttribute(){}});return nodes.get(id);};
