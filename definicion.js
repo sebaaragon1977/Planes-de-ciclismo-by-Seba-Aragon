@@ -19,7 +19,7 @@
 
   let qs = null;
   try { qs = new URLSearchParams(location.search); } catch {}
-  const pedido = window.__rvPreview ? "baja" : qs ? (qs.get("def") || "") : "";
+  const pedido = qs ? (qs.get("def") || "") : "";
   if (pedido === "0" || pedido === "off") { console.info("[definicion] apagado por ?def=0"); return; }
 
   const paso = (nombre, fn) => { try { fn(); } catch (e) { console.warn("[definicion] " + nombre, e); } };
@@ -87,10 +87,11 @@
   // en cambio rompería ese snap y volvería el temblor de las sombras.
   paso("calidad", () => {
     const dpr = window.devicePixelRatio || 1;
+    const mobile = /iPhone|iPod|Android.+Mobile/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 0 && Math.min(screen.width,screen.height)<600);
     const NIV = [
-      { n: "alta",  pr: Math.min(dpr, 2),   sombra: 4096 },
-      { n: "media", pr: Math.min(dpr, 1.5), sombra: 2048 },
-      { n: "baja",  pr: 1,                  sombra: 1024 },
+      { n: "alta",  pr: Math.min(dpr, mobile?1.5:2),   sombra: mobile?2048:4096 },
+      { n: "media", pr: Math.min(dpr, mobile?1.15:1.5), sombra: mobile?1024:2048 },
+      { n: "baja",  pr: mobile?0.85:1, sombra: 1024 },
     ];
     window.rvPerf = { fps: 0, ms: 0, calidad: NIV[0].n };
 
@@ -107,13 +108,15 @@
           sh.mapSize.set(shadowSize, shadowSize);
         }
       } catch {}
-      window.rvPerf.calidad = L.n;
+      // En móvil conservar el escenario detallado aun al reducir resolución de render.
+      window.rvPerf.calidad = mobile && L.n==="baja" && pedido!=="baja" ? "media" : L.n;
+      window.rvPerf.resolucion = L.n;
       console.info("[definicion] calidad " + L.n);
     };
 
     const forzado = NIV.findIndex((L) => L.n === pedido);
     if (forzado >= 0) { aplicar(forzado); return; }   // ?def=media → sin ajuste automático
-    aplicar(0);
+    aplicar(mobile?1:0);
 
     // En una pantalla de 60 Hz el intervalo nunca baja de ~16,7 ms, así que el umbral
     // para volver a subir tiene que estar apenas por encima de eso, no en 14 ms.
