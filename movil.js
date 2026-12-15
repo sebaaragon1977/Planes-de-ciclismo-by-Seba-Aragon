@@ -9,7 +9,7 @@
   const phone = /iPhone|iPod|Android.+Mobile/i.test(navigator.userAgent) ||
     (navigator.maxTouchPoints > 0 && Math.min(screen.width, screen.height) < 600);
   const direct = ["code","error","encuentro","entrar","ruta","route","gpx","vr","strava","type","token_hash"].some(k=>params.has(k));
-  const first = phone && !get("rv_intro_3d") && !get("rutaviva-auth") && !get("rv_pending");
+  const first = phone && !get("rutaviva-auth") && !get("rv_pending");
   const preview = !location.hash && !direct && (params.get("demo")==="1" || params.get("avisoMovil")==="1" || (first && !params.has("demo")));
   window.__rvPreview = preview;
   const copy = {
@@ -70,7 +70,7 @@
   document.head.append(style);
 
   function share(button) {
-    const url = location.origin + location.pathname + "?entrar=1";
+    const url = location.origin + location.pathname;
     button.onclick = async () => {
       try {
         if (navigator.share) return await navigator.share({ title:"RutaViva", url });
@@ -201,28 +201,25 @@
     };
     if (!s || !r) return fail();
     try {
-      r.renderer.shadowMap.enabled = false;
-      r.renderer.setPixelRatio(Math.min(devicePixelRatio,1.25));
-      r.renderer.setSize(innerWidth,innerHeight);
-      if ($("chkAds")) $("chkAds").checked = false;
+      // El motor de calidad administra resolución y sombras; no desactivar el arte final.
+      for(const id of ["chkTiles","chkTrees","chkScenery","chkAds"])if($(id))$(id).checked=true;
       let points;
-      const abort = new AbortController(), timeout = setTimeout(()=>abort.abort(),5000);
+      const abort = new AbortController(), timeout = setTimeout(()=>abort.abort(),15000);
       try {
         const res = await fetch("rutas/tourmalet.gpx",{signal:abort.signal});
         if (!res.ok) throw Error("GPX");
         const doc = new DOMParser().parseFromString(await res.text(),"application/xml");
-        points = Array.from(doc.getElementsByTagName("trkpt")).slice(62,90).map(p=>({
+        points = Array.from(doc.getElementsByTagName("trkpt")).map(p=>({
           lat:parseFloat(p.getAttribute("lat")),lon:parseFloat(p.getAttribute("lon")),ele:parseFloat(p.getElementsByTagName("ele")[0]?.textContent)
         })).filter(p=>Object.values(p).every(Number.isFinite));
       } catch {} finally { clearTimeout(timeout); }
-      if (points?.length > 10) await r.loadPoints(points,"Col du Tourmalet",{tiles:false,demo:true});
-      else {
-        $("rvRouteName").textContent = t[25];
-        ui.querySelector(".credit").hidden = true;
-        await $("btnDemo").onclick();
-      }
+      if (!points || points.length<100) throw Error("GPX incompleto");
+      // Ruta real, completa, para activar señalética y decoración de la versión principal.
+      // __rvPreview mantiene el aislamiento de cuentas y registro de salidas.
+      await r.loadPoints(points,"Col du Tourmalet (desde Luz-Saint-Sauveur)",{tiles:true,demo:false});
       if (!s.route || s.loading || $("btnStart").disabled) throw Error("3D");
       window.__M3D?.updateSun?.();
+      const credit=$("attrib")?.textContent?.trim();if(credit)ui.querySelector(".credit").textContent=credit+" · © OpenStreetMap · ODbL";
       const power = $("rngSim");
       const adjust = delta => {
         power.value = Math.max(50,Math.min(500,Number(power.value)+delta));
