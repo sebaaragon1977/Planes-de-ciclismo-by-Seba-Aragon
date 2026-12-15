@@ -5,13 +5,13 @@
    Se activa o desactiva con "Árboles realistas" en el panel (se recuerda en el navegador). */
 (() => {
   "use strict";
-  if (window.__rvPreview) return;
+  const mobile = /iPhone|iPod|Android.+Mobile/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 0 && Math.min(screen.width,screen.height)<600);
   const S = () => window.__S, R = () => window.__R;
-  const RADIUS = 230, MAX_NEAR = 360, BASE = "arboles/";
+  const RADIUS = mobile?125:230, MAX_NEAR = mobile?110:360, BASE = "arboles/";
   const LS = "rv_arboles_hd";
   const lang = () => (["es", "en", "pt"].includes(document.documentElement.lang) ? document.documentElement.lang : "es");
   const LBL = { es: "Árboles realistas (más pesado)", en: "Realistic trees (heavier)", pt: "Árvores realistas (mais pesado)" };
-  let enabled = (() => { try { const v = localStorage.getItem(LS); if (v !== null) return v === "1"; } catch {} return !/Mobi|Android/i.test(navigator.userAgent); })();
+  let enabled = window.__rvPreview || (() => { try { const v = localStorage.getItem(LS); if (v !== null) return v === "1"; } catch {} return true; })();
 
   // ───────────────────────── Carga de modelos y texturas ─────────────────────────
   let lib = null, loading = null;
