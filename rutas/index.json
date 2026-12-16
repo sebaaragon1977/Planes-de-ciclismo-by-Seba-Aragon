@@ -377,5 +377,15 @@
   "aprox": false,
   "mundo": "park",
   "vueltas": true
+ },
+ {
+  "id": "real-central-park-social",
+  "nombre": "Real Central Park Social",
+  "pais": "Estados Unidos",
+  "tipo": "Circuito",
+  "km": 9.86,
+  "archivo": "rutas/real-central-park-social.gpx",
+  "aprox": false,
+  "vueltas": true
  }
 ]
