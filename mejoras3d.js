@@ -543,9 +543,12 @@
       return new Date(gpxTime.start + (gpxTime.end - gpxTime.start) * f);
     }
     const now = new Date();
-    if (sunMode === "auto" && window.__CLIMA && window.__CLIMA.on && window.__CLIMA.wx) return now; // hora real del lugar
+    // Real Central Park: con "hora actual" se ve de día (luz de media tarde), para que el parque se reconozca.
+    const dayPark = sunMode === "auto" && S.route && (S.route.name || "").trim() === "Real Central Park Social";
+    if (!dayPark && sunMode === "auto" && window.__CLIMA && window.__CLIMA.on && window.__CLIMA.wx) return now; // hora real del lugar
     let hh = now.getHours(), mm = now.getMinutes();
-    if (sunMode !== "auto") { [hh, mm] = sunMode.split(":").map(Number); }
+    if (dayPark) { hh = 14; mm = 30; }
+    else if (sunMode !== "auto") { [hh, mm] = sunMode.split(":").map(Number); }
     const tz = routeTz(lat, lon, now);
     return new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate(), hh - tz, mm));
   }
