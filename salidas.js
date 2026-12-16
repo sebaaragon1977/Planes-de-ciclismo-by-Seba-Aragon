@@ -194,11 +194,11 @@
   let curRoute = null, d0 = 0, ride = null, dragging = false, allowReset = false;
   function newRide(s) {
     return { key: s.route.name + "|" + s.startTime, d0: s.d0 || 0, rec: s.record, savedId: null, saving: null, finishedHandled: false,
-      name: s.route.name, total: s.route.total, src: routeSrc, snap: null, lastSavedElapsed: -1 };
+      name: s.route.name, total: s.route.total, realPark: !!s.route.realPark, src: routeSrc, snap: null, lastSavedElapsed: -1 };
   }
   function meaningful(r, strict) {
     if (!r || !r.snap) return false;
-    const dist = r.snap.d - r.d0;
+    const dist = r.snap.d + (r.realPark?(r.snap.laps||0)*r.total:0) - r.d0;
     return strict ? dist >= 1000 || r.snap.elapsed >= 300 : r.snap.elapsed >= 20 || dist >= 100;
   }
   function watch() {
@@ -222,7 +222,7 @@
       const key = s.route.name + "|" + s.startTime;
       if (!ride || ride.key !== key) { s.d0 = d0; ride = newRide(s); }
       ride.rec = s.record;
-      ride.snap = { d: s.d, elapsed: s.elapsed, gain: s.gain, finished: s.finished };
+      ride.snap = { d: s.d, laps: s.laps||0, elapsed: s.elapsed, gain: s.gain, finished: s.finished };
       if (s.finished && !ride.finishedHandled) {
         ride.finishedHandled = true;
         finishFlow(ride, true);
@@ -234,7 +234,7 @@
   // ───────────────────────── Cálculo de estadísticas ─────────────────────────
   function stats(r, complete) {
     const sn = r.snap, rec = r.rec || [];
-    const dist = Math.max(0, Math.min(sn.d, r.total) - r.d0), secs = sn.elapsed;
+    const dist = Math.max(0, Math.min(sn.d, r.total) + (r.realPark?(sn.laps||0)*r.total:0) - r.d0), secs = sn.elapsed;
     let sp = 0, np = 0, mp = 0, nP = rec.length, hs = 0, nh = 0, mh = 0, cs = 0, nc = 0, mv = 0;
     for (const x of rec) {
       const p = x.power || 0; sp += p; if (p > mp) mp = p;
@@ -250,7 +250,7 @@
     return {
       ruta: r.name, ruta_id: r.src && r.src.libId ? r.src.libId : null,
       km: +(dist / 1000).toFixed(2), minutos: +(secs / 60).toFixed(1), desnivel_m: Math.round(sn.gain || 0),
-      km_inicio: +(r.d0 / 1000).toFixed(2), completa: !!complete,
+      km_inicio: +(r.d0 / 1000).toFixed(2), completa: !r.realPark && !!complete,
       vel_media: secs > 0 ? +((dist / secs) * 3.6).toFixed(1) : null, vel_max: mv ? +(mv * 3.6).toFixed(1) : null,
       fc_media: nh ? Math.round(hs / nh) : null, fc_max: nh ? mh : null,
       pot_media: nP ? Math.round(sp / nP) : null, pot_max: nP ? mp : null, pot_np: np || null,
