@@ -15,3 +15,19 @@ for(const scenic of [false,true])for(const d of [0,500,980]){
  assert.deepEqual(Array.from(select(points,scenic,r,d,rt),a=>a.id),expected);
  });
 }
+
+test('strict distance cutoff and stable ties in both modes',()=>{
+ for(const scenic of [false,true]){
+  const limit=scenic?85:125;
+  const stationary={Me:()=>({x:0,z:0})};
+  const sample=[{x:0,z:0,id:1},{x:0,z:0,id:2},{x:limit/.72-0.01,z:0,id:3},{x:limit/.72+0.01,z:0,id:4}];
+  assert.deepEqual(Array.from(select(sample,scenic,stationary,0,rt),a=>a.id),[1,2,3]);
+ }
+});
+test('empty vegetation does not produce candidates',()=>{
+ for(const scenic of [false,true])assert.equal(select([],scenic,r,0,rt).length,0);
+});
+test('dense vegetation respects both caps',()=>{
+ const dense=Array.from({length:200},(_,id)=>({x:0,z:0,id}));
+ for(const scenic of [false,true])assert.equal(select(dense,scenic,r,0,rt).length,scenic?36:72);
+});
