@@ -118,6 +118,10 @@ function parkTextures() {
   g.globalAlpha=1;
   const [rc,r]=canvas(512,1024);r.fillStyle="#575653";r.fillRect(0,0,512,1024);
   for(let i=0;i<90000;i++){let v=66+rnd()*35|0;r.fillStyle="rgb("+v+","+v+","+v+")";r.fillRect(rnd()*512,rnd()*1024,1,1);}
+  // Subtle aggregate patches and wheel tracks, baked once into the existing texture.
+  const roadRnd=rng(61042);
+  for(let i=0;i<1800;i++){const x=roadRnd()*512,y=roadRnd()*1024,w=2+roadRnd()*7,h=2+roadRnd()*9;r.fillStyle=i%2?"rgba(20,20,18,.045)":"rgba(180,175,165,.045)";r.fillRect(x,y,w,h);if(x+w>512)r.fillRect(x-512,y,w,h);if(y+h>1024)r.fillRect(x,y-1024,w,h);if(x+w>512&&y+h>1024)r.fillRect(x-512,y-1024,w,h);}
+  for(const x of [92,184,328,420]){const track=r.createLinearGradient(x-24,0,x+24,0);track.addColorStop(0,"rgba(24,24,22,0)");track.addColorStop(.5,"rgba(24,24,22,.09)");track.addColorStop(1,"rgba(24,24,22,0)");r.fillStyle=track;r.fillRect(x-24,0,48,1024);}
   r.fillStyle="#eeeae0";r.fillRect(14,0,7,1024);r.fillRect(491,0,7,1024);
   r.fillStyle="#eee9da";r.fillRect(246,0,5,1024);r.fillRect(261,0,5,1024);
   const [bc,b]=canvas(512,1024);b.fillStyle="#9b9386";b.fillRect(0,0,512,1024);
