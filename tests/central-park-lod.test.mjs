@@ -55,3 +55,26 @@ test('look-ahead wraps at circuit seam and prioritizes trees ahead',()=>{
   assert.deepEqual(calls,[990,55]);
  }
 });
+
+test('park asphalt aggregate wraps at both texture edges',()=>{
+ const line=source.split('\n').find(x=>x.includes('i<1800')&&x.includes('roadRnd'));
+ assert.ok(line,'aggregate texture implementation missing');
+ const draw=vm.runInNewContext('(r,roadRnd)=>{'+line.replace('i<1800','i<1')+'}');
+ const calls=[], values=[.999,.999,.5,.5];
+ draw({fillRect:(...args)=>calls.push(args)},()=>values.shift());
+ assert.equal(calls.length,4);
+ const [x,y,w,h]=calls[0];
+ assert.deepEqual(calls[1],[x-512,y,w,h]);
+ assert.deepEqual(calls[2],[x,y-1024,w,h]);
+ assert.deepEqual(calls[3],[x-512,y-1024,w,h]);
+});
+test('park wheel tracks span the full repeating road texture',()=>{
+ const line=source.split('\n').find(x=>x.includes('const track=r.createLinearGradient'));
+ assert.ok(line,'wheel track implementation missing');
+ const draw=vm.runInNewContext('(r)=>{'+line+'}');
+ const calls=[],stops=[];
+ draw({createLinearGradient:()=>({addColorStop:(...a)=>stops.push(a)}),fillRect:(...a)=>calls.push(a)});
+ assert.equal(calls.length,4);
+ for(const [x,y,w,h] of calls){assert.ok(x>=0&&x+w<=512);assert.equal(y,0);assert.equal(h,1024);}
+ assert.equal(stops.length,12);
+});
