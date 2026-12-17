@@ -161,7 +161,7 @@ function finishPark(st, halfW, near, ry, base) {
   const trunkMesh=inst(cyl,wood,trunks), crownMeshes=crowns.map((rows,j)=>inst(sphere,mat([0x55763a,0x6e813e,0x9a7838][j]),rows));inst(sphere,green,bushes);
   // Actual textured tree library already shipped by RutaViva (ez-tree/CC0 assets).
   let hdGroups=[],hdLast=-Infinity,hdNear=[],hdDistance=-Infinity,hdScenic=null;
-  const zero=new THREE.Matrix4().makeScale(0,0,0),restore=(mesh,rows,i)=>{if(!mesh)return;const a=rows[i];p.set(a[0],a[1],a[2]);sc.set(a[3],a[4],a[5]);q.identity();m4.compose(p,q,sc);mesh.setMatrixAt(i,m4);mesh.instanceMatrix.needsUpdate=true;};
+  const hdUp=new THREE.Vector3(0,1,0),zero=new THREE.Matrix4().makeScale(0,0,0),restore=(mesh,rows,i)=>{if(!mesh)return;const a=rows[i];p.set(a[0],a[1],a[2]);sc.set(a[3],a[4],a[5]);q.identity();m4.compose(p,q,sc);mesh.setMatrixAt(i,m4);mesh.instanceMatrix.needsUpdate=true;};
   Promise.resolve().then(()=>window.__AR?.load()).then(lib=>{
     if(!lib||!st.group.parent)return;
     const keys=['roble','fresno','alamo'].filter(k=>lib[k]);if(!keys.length)keys.push(...Object.keys(lib).filter(k=>!k.includes('pino')).slice(0,3));if(!keys.length)return;
@@ -173,7 +173,7 @@ function finishPark(st, halfW, near, ry, base) {
     for(const a of hdNear){restore(trunkMesh,trunks,a.ti);restore(crownMeshes[a.kind],crowns[a.kind],a.ci);restore(crownMeshes[a.kind],crowns[a.kind],a.ci+1);}
     const cam=r.Me(dNow),front=r.Me((dNow+65)%rt.total),radius=scenic?85:125,limit=scenic?36:72;const candidates=[];for(const a of treePoints){const dx=a.x-cam.x,dz=a.z-cam.z,fx=a.x-front.x,fz=a.z-front.z;const score=Math.min(dx*dx+dz*dz,(fx*fx+fz*fz)*.5184);if(score<radius*radius)candidates.push([score,a]);}hdNear=candidates.sort((a,b)=>a[0]-b[0]).slice(0,limit).map(v=>v[1]);
     for(const g of hdGroups)g.b.count=g.l.count=0;
-    for(const a of hdNear){const g=hdGroups[a.kind%hdGroups.length],i=g.b.count;if(i>=64)continue;const h=a.h/g.v.h;p.set(a.x,a.y-.02,a.z);sc.setScalar(h);q.setFromAxisAngle(new THREE.Vector3(0,1,0),a.x*.31);m4.compose(p,q,sc);g.b.setMatrixAt(i,m4);g.l.setMatrixAt(i,m4);g.b.count=g.l.count=i+1;trunkMesh.setMatrixAt(a.ti,zero);crownMeshes[a.kind].setMatrixAt(a.ci,zero);crownMeshes[a.kind].setMatrixAt(a.ci+1,zero);}
+    for(const a of hdNear){const g=hdGroups[a.kind%hdGroups.length],i=g.b.count;if(i>=64)continue;const h=a.h/g.v.h;p.set(a.x,a.y-.02,a.z);sc.setScalar(h);q.setFromAxisAngle(hdUp,a.x*.31);m4.compose(p,q,sc);g.b.setMatrixAt(i,m4);g.l.setMatrixAt(i,m4);g.b.count=g.l.count=i+1;trunkMesh.setMatrixAt(a.ti,zero);crownMeshes[a.kind].setMatrixAt(a.ci,zero);crownMeshes[a.kind].setMatrixAt(a.ci+1,zero);}
     trunkMesh.instanceMatrix.needsUpdate=true;for(const m of crownMeshes)if(m)m.instanceMatrix.needsUpdate=true;for(const g of hdGroups)g.b.instanceMatrix.needsUpdate=g.l.instanceMatrix.needsUpdate=true;
     st.group.userData.parkHDTrees=hdNear.length;
   });
