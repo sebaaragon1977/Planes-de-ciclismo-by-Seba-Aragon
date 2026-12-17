@@ -437,7 +437,8 @@ function finishPark(st, halfW, near, ry, base) {
   signAt(35,"RUTAVIVA · CENTRAL PARK");for(let zi=1;zi<6;zi++)signAt(zi*1000+25,zones[zi].name);for(const d of [1500,4500]){signAt(d,"WATER / AGUA",true);st.stations.push({d,told:-1});}
   if(r.scene.background&&r.scene.background.getHex){st.bg=r.scene.background.getHex();r.scene.background.setHex(0xb8d9f1);}
   if(r.scene.fog){st.fog={c:r.scene.fog.color.getHex(),n:r.scene.fog.near,f:r.scene.fog.far};r.scene.fog.color.setHex(0xb8d9f1);r.scene.fog.near=250;r.scene.fog.far=2200;}
-  st.group.add(new THREE.HemisphereLight(0xe4efff,0x8c753b,.65));const sun=new THREE.DirectionalLight(0xffe1ad,1.15);sun.position.set(-170,260,-110);st.group.add(sun);
+  // Neutral daylight and green ground bounce avoid the strong yellow cast on asphalt and foliage.
+  st.group.add(new THREE.HemisphereLight(0xe4efff,0x78866a,.65));const sun=new THREE.DirectionalLight(0xfff1dc,1.15);sun.position.set(-170,260,-110);st.group.add(sun);
   w.add(st.group);
   const hud=document.createElement("div");hud.id="rvNeoHud";hud.style.cssText="position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:30;padding:6px 14px;border-radius:999px;background:rgba(25,58,37,.85);border:1px solid #b8d9a1;color:#fff;font:700 14px/1.2 Inter,system-ui,sans-serif;pointer-events:none;white-space:nowrap";document.body.appendChild(hud);st.hud=hud;
   s.loop=true;s.laps=0;window.__NEO_ON=true;r.toast&&r.toast("Central Park · "+(lang()==="en"?"Endless laps":lang()==="pt"?"Voltas sem fim":"Vueltas ilimitadas"),4000);return st;
