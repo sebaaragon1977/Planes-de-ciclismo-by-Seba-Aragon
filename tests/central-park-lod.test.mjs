@@ -78,3 +78,14 @@ test('park wheel tracks span the full repeating road texture',()=>{
  for(const [x,y,w,h] of calls){assert.ok(x>=0&&x+w<=512);assert.equal(y,0);assert.equal(h,1024);}
  assert.equal(stops.length,12);
 });
+
+test('look-ahead remains bounded across repeated laps',()=>{
+ const route={Me:d=>({x:d%80,z:0})};
+ for(const scenic of [false,true]){
+  const baseline=Array.from(select(points,scenic,route,980,rt),a=>a.id);
+  for(let lap=1;lap<=20;lap++){
+   const normalized=(lap*rt.total+980)%rt.total;
+   assert.deepEqual(Array.from(select(points,scenic,route,normalized,rt),a=>a.id),baseline);
+  }
+ }
+});
