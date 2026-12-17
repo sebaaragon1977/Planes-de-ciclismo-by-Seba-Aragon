@@ -31,3 +31,16 @@ test('dense vegetation respects both caps',()=>{
  const dense=Array.from({length:200},(_,id)=>({x:0,z:0,id}));
  for(const scenic of [false,true])assert.equal(select(dense,scenic,r,0,rt).length,scenic?36:72);
 });
+
+test('VR transitions bypass the LOD refresh throttle',()=>{
+ const guard=source.split('\n').find(x=>x.includes('scenic===hdScenic')&&x.includes('hdLast=t'));
+ assert.ok(guard,'LOD refresh guard missing');
+ const refresh=vm.runInNewContext('(s,t,window,hdGroups,hdScenic,hdLast,hdDistance)=>{'+guard+';return true;}');
+ for(const scenic of [false,true]){
+  const w={__rvVRScenic:scenic};
+  assert.equal(refresh({d:100},10,w,[1],!scenic,9.9,100),true);
+  assert.equal(refresh({d:100},10,w,[1],scenic,9.9,100),undefined);
+  assert.equal(refresh({d:130},10,w,[1],scenic,9.9,100),true);
+  assert.equal(refresh({d:100},10,w,[],!scenic,9.9,100),undefined);
+ }
+});
