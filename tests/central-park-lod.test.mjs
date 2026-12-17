@@ -44,3 +44,14 @@ test('VR transitions bypass the LOD refresh throttle',()=>{
   assert.equal(refresh({d:100},10,w,[],!scenic,9.9,100),undefined);
  }
 });
+
+test('look-ahead wraps at circuit seam and prioritizes trees ahead',()=>{
+ const calls=[];
+ const route={Me:d=>{calls.push(d);return d===990?{x:0,z:0}:{x:100,z:0};}};
+ const sample=[{x:0,z:0,id:1},{x:100,z:0,id:2},{x:50,z:0,id:3},{x:1000,z:0,id:4}];
+ for(const scenic of [false,true]){
+  calls.length=0;
+  assert.deepEqual(Array.from(select(sample,scenic,route,990,{total:1000}),a=>a.id),[1,2,3]);
+  assert.deepEqual(calls,[990,55]);
+ }
+});
