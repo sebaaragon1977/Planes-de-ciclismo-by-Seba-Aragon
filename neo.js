@@ -114,8 +114,20 @@ function parkTextures() {
   if (PARK_TEX) return PARK_TEX;
   const rnd = rng(610);
   const [gc,g] = canvas(512,512); g.fillStyle="#747e38";g.fillRect(0,0,512,512);
-  for(let i=0;i<55000;i++){g.fillStyle=["#839646","#606e31","#a2a052","#536632","#b59b4b","#7c7736"][i%4];g.globalAlpha=.35+rnd()*.45;g.fillRect(rnd()*512,rnd()*512,1+rnd()*3,1+rnd()*3);}
+  for(let i=0;i<55000;i++){g.fillStyle=["#839646","#606e31","#a2a052","#536632","#b59b4b","#7c7736"][i%6];g.globalAlpha=.35+rnd()*.45;g.fillRect(rnd()*512,rnd()*512,1+rnd()*3,1+rnd()*3);}
   g.globalAlpha=1;
+  // Seamless meadow color variation baked into the existing texture.
+  const meadowRnd=rng(61043);
+  for(let i=0;i<90;i++){
+    const x=meadowRnd()*512,y=meadowRnd()*512,rad=18+meadowRnd()*48;
+    for(const dx of [-512,0,512])for(const dy of [-512,0,512]){
+      const px=x+dx,py=y+dy;if(px+rad<0||px-rad>512||py+rad<0||py-rad>512)continue;
+      const patch=g.createRadialGradient(px,py,0,px,py,rad);
+      patch.addColorStop(0,i%3===0?"rgba(172,151,75,.16)":"rgba(39,70,29,.14)");
+      patch.addColorStop(1,"rgba(80,100,45,0)");
+      g.fillStyle=patch;g.fillRect(px-rad,py-rad,rad*2,rad*2);
+    }
+  }
   const [rc,r]=canvas(512,1024);r.fillStyle="#575653";r.fillRect(0,0,512,1024);
   for(let i=0;i<90000;i++){let v=66+rnd()*35|0;r.fillStyle="rgb("+v+","+v+","+v+")";r.fillRect(rnd()*512,rnd()*1024,1,1);}
   // Subtle aggregate patches and wheel tracks, baked once into the existing texture.
