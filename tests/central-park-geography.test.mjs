@@ -37,3 +37,17 @@ test('assembler accepts either orientation of the first way',()=>{
  assert.ok(Math.abs(a.properties.lengthMeters-b.properties.lengthMeters)<0.01);
  assert.deepEqual(b.geometry.coordinates[0],b.geometry.coordinates.at(-1));
 });
+
+test('assembler rejects missing node coordinates and preserves input fixture',()=>{
+ const before=JSON.stringify(fixture);
+ assembleOsmLoop(fixture,[1001,1002]);
+ assert.equal(JSON.stringify(fixture),before);
+ const missing={elements:fixture.elements.filter(e=>!(e.type==='node'&&e.id===50))};
+ assert.throws(()=>assembleOsmLoop(missing,[1001,1002]));
+});
+test('mixed elevation dimensions never fabricate ascent or descent',()=>{
+ const mixed=loop.map(p=>[...p]); mixed[50]=mixed[50].slice(0,2);
+ const result=validateLoop(mixed);
+ assert.equal(result.ascentMeters,null);
+ assert.equal(result.descentMeters,null);
+});
