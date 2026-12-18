@@ -104,3 +104,18 @@ test('LOD throttle uses shortest circular distance at the lap seam',()=>{
   assert.equal(refresh({d:5},12,w,[1],scenic,10,990,{total:1000}),true);
  }
 });
+
+test('instanced lake ripples retain transforms and shared animation',()=>{
+ const lines=source.split('\n').filter(x=>x.includes('const rippleRows=[]')||x.includes('const rippleMesh=inst(')||x.includes('rippleMat.opacity=.26'));
+ assert.equal(lines.length,3);
+ const run=vm.runInNewContext('(rnd,inst,THREE,q,p,sc,m4,st,wtex,rippleMat)=>{const box={},lakeLength=100,lakeWidth=50,lx=10,lz=20,waterY=3,ltx=0,ltz=1,lakeAngle=Math.PI/2;'+lines.join('\n')+';return rippleMesh;}');
+ const matrices=[],anim=[],offset=[],mat={},mesh={instanceMatrix:{},userData:{},setMatrixAt:(i,m)=>matrices.push([i,m.value])};
+ const vec=()=>({set(...a){this.value=a;}});
+ const result=run(()=>.5,(box,material,rows)=>{assert.equal(rows.length,24);assert.equal(material,mat);return mesh;},{Vector3:class{}},{setFromAxisAngle(axis,angle){this.value=angle;}},vec(),vec(),{compose(p,q,s){this.value=[p.value,q.value,s.value];}},{anim},{offset:{set:(...a)=>offset.push(a)}},mat);
+ assert.equal(result,mesh);
+ assert.equal(matrices.length,24);
+ for(const [i,m] of matrices){assert.ok(i>=0&&i<24);assert.deepEqual(m,[[10,3.05,20],-Math.PI/2,[5,.015,.12]]);}
+ assert.equal(mesh.instanceMatrix.needsUpdate,true);
+ assert.equal(mesh.userData.parkWaterRipples,true);
+ anim[0](0);assert.equal(mat.opacity,.26);assert.deepEqual(offset[0],[0,0]);
+});
