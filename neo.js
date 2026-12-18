@@ -210,7 +210,8 @@ function finishPark(st, halfW, near, ry, base) {
   const water=add(new THREE.CircleGeometry(1,96),waterMat,lx,waterY,lz,lakeLength,lakeWidth,1);water.rotation.set(-Math.PI/2,0,-lakeAngle);
   const shore=add(new THREE.RingGeometry(1,1.05,96),stone,lx,bankY,lz,lakeLength,lakeWidth,1);shore.rotation.copy(water.rotation);
   const rippleMat=new THREE.MeshBasicMaterial({color:0xc3e8ef,transparent:true,opacity:.36,depthWrite:false});
-  for(let k=0;k<24;k++){const a=(rnd()-.5)*lakeLength*1.4,b=(rnd()-.5)*lakeWidth*1.3;if((a/lakeLength)**2+(b/lakeWidth)**2>.8)continue;const x=lx+ltx*a-ltz*b,z=lz+ltz*a+ltx*b;const m=add(box,rippleMat,x,waterY+.05,z,2+rnd()*6,.015,.12);m.rotation.y=-lakeAngle;}
+  const rippleRows=[];for(let k=0;k<24;k++){const a=(rnd()-.5)*lakeLength*1.4,b=(rnd()-.5)*lakeWidth*1.3;if((a/lakeLength)**2+(b/lakeWidth)**2>.8)continue;const x=lx+ltx*a-ltz*b,z=lz+ltz*a+ltx*b;rippleRows.push([x,waterY+.05,z,2+rnd()*6,.015,.12]);}
+  const rippleMesh=inst(box,rippleMat,rippleRows);if(rippleMesh){const axis=new THREE.Vector3(0,1,0);q.setFromAxisAngle(axis,-lakeAngle);rippleRows.forEach((a,i)=>{p.set(a[0],a[1],a[2]);sc.set(a[3],a[4],a[5]);m4.compose(p,q,sc);rippleMesh.setMatrixAt(i,m4);});rippleMesh.instanceMatrix.needsUpdate=true;rippleMesh.userData.parkWaterRipples=true;}
   st.anim.push(t=>{rippleMat.opacity=.26+.11*Math.sin(t*1.3);wtex.offset.set((t*.006)%1,(t*.003)%1);});
 
   // Manhattan-inspired skyline beyond the park boundary.
