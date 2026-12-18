@@ -249,8 +249,17 @@ function finishPark(st, halfW, near, ry, base) {
   const [skyCanvas,skyCtx]=canvas(512,512),skyGrad=skyCtx.createLinearGradient(0,0,0,512);
   skyGrad.addColorStop(0,"#438acb");skyGrad.addColorStop(.38,"#8ec8ef");skyGrad.addColorStop(.51,"#dbeef6");skyGrad.addColorStop(1,"#a5bf9e");
   skyCtx.fillStyle=skyGrad;skyCtx.fillRect(0,0,512,512);
-  // Soft cloud layers baked into the sky texture.
-  for(let k=0;k<35;k++){const x=rnd()*512,y=100+rnd()*106,rad=10+rnd()*35,g=skyCtx.createRadialGradient(x,y,0,x,y,rad);g.addColorStop(0,"rgba(255,255,255,.28)");g.addColorStop(1,"rgba(255,255,255,0)");skyCtx.fillStyle=g;skyCtx.fillRect(x-rad,y-rad,rad*2,rad*2);}
+  // Wrap cloud gradients across the longitude seam; preserve the scene RNG sequence.
+  for(let k=0;k<35;k++){
+    const x=rnd()*512,y=100+rnd()*106,rad=10+rnd()*35;
+    for(const dx of [-512,0,512]){
+      const px=x+dx;if(px+rad<0||px-rad>512)continue;
+      const g=skyCtx.createRadialGradient(px,y,0,px,y,rad);
+      g.addColorStop(0,"rgba(255,255,255,.28)");
+      g.addColorStop(1,"rgba(255,255,255,0)");
+      skyCtx.fillStyle=g;skyCtx.fillRect(px-rad,y-rad,rad*2,rad*2);
+    }
+  }
   const skyGroup=new THREE.Group(),dome=new THREE.Mesh(new THREE.SphereGeometry(13000,48,24),new THREE.MeshBasicMaterial({map:tex(skyCanvas,true,false),side:THREE.BackSide,fog:false,depthWrite:false,depthTest:false}));
   dome.renderOrder=-.1;dome.frustumCulled=false;skyGroup.add(dome);r.scene.add(skyGroup);st.sky=skyGroup;
   // Original stylized NYC street characters; never enter the bike lane.
