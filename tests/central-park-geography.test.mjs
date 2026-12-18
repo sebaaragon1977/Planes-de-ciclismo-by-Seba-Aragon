@@ -10,3 +10,21 @@ test('reject out-of-area and discontinuous geometry',()=>{const p=loop.map(x=>[.
 test('missing elevations remain unknown',()=>{const r=validateLoop(loop.map(p=>p.slice(0,2)));assert.equal(r.ascentMeters,null);assert.equal(r.descentMeters,null);});
 test('attribution is conditional on declared OSM source',()=>{assert.equal(validateLoop(loop).attribution,null);assert.equal(validateLoop(loop,{source:'synthetic'}).attributionUrl,null);const r=validateLoop(loop,{source:'OSM'});assert.equal(r.attribution,'© OpenStreetMap contributors');assert.equal(r.attributionUrl,'https://www.openstreetmap.org/copyright');});
 test('reject malformed coordinate dimensions and nonfinite values',()=>{for(const bad of [[-73.97],[-73.97,40.78,30,1],[-73.97,40.78,NaN]]){const p=loop.map(x=>[...x]);p[20]=bad;assert.throws(()=>validateLoop(p),/Invalid coordinate/);}});
+
+import {assembleOsmLoop} from '../tools/assemble-central-park-osm.mjs';
+// Synthetic OSM-shaped fixture; never publish as authentic geography.
+const ids=Array.from({length:200},(_,i)=>i+1);
+const fixture={elements:[...ids.map((id,i)=>({type:'node',id,lon:loop[i][0],lat:loop[i][1]})),{type:'way',id:1001,nodes:ids.slice(0,101)},{type:'way',id:1002,nodes:[1,...ids.slice(100).reverse()]}]};
+test('assembler joins reversed segments and retains unverified provenance',()=>{
+ const r=assembleOsmLoop(fixture,[1001,1002]);
+ assert.equal(r.properties.direction,'counterclockwise');
+ assert.equal(r.properties.provenanceVerified,false);
+ assert.equal(r.properties.elevationSource,null);
+ assert.deepEqual(r.geometry.coordinates[0],r.geometry.coordinates.at(-1));
+});
+test('assembler rejects missing, duplicate and disconnected ways',()=>{
+ assert.throws(()=>assembleOsmLoop(fixture,[1001,9999]),/Missing/);
+ assert.throws(()=>assembleOsmLoop(fixture,[1001,1001]),/unique/);
+ const broken={elements:[...fixture.elements,{type:'way',id:1003,nodes:[3,4]}]};
+ assert.throws(()=>assembleOsmLoop(broken,[1001,1003]),/Disconnected/);
+});
