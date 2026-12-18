@@ -13,7 +13,15 @@ export function assembleOsmLoop(osm, orderedIds) {
    if(chain.at(-1)!==ids[0]&&chain.at(-1)===ids.at(-1)) ids.reverse();
    if(chain.at(-1)!==ids[0]) throw Error('Disconnected OSM ways');
    chain.push(...ids.slice(1));
-  } else chain=ids;
+   } else {
+   // Orient the first way towards the second, even if OSM stores it backwards.
+   const next=ways.get(orderedIds[1])?.nodes;
+   if(Array.isArray(next)&&next.length>=2){
+    const endpoints=[next[0],next.at(-1)];
+    if(!endpoints.includes(ids.at(-1))&&endpoints.includes(ids[0])) ids.reverse();
+   }
+   chain=ids;
+  }
  }
  if(chain[0]!==chain.at(-1)) throw Error('OSM node loop not closed');
  let points=chain.map(id=>{const n=nodes.get(id);if(!n)throw Error('Missing OSM node '+id);return [n.lon,n.lat];});
