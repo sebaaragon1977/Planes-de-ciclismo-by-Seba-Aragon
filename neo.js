@@ -215,16 +215,22 @@ function finishPark(st, halfW, near, ry, base) {
 
   // Manhattan-inspired skyline beyond the park boundary.
   const windows=mat(0xffffff,{map:T.windows,roughness:.45,metalness:.15});
+  const skylineRows=new Map();
+  const skylineAdd=(geo,m,x,y,z,sx,sy,sz)=>{const key=geo.uuid+":"+m.uuid;if(!skylineRows.has(key))skylineRows.set(key,{geo,m,rows:[]});skylineRows.get(key).rows.push([x,y,z,sx,sy,sz]);};
+  const rooftopMat=mat(0x718e9f);
   for(let side of [-1,1])for(let j=0;j<23;j++){
     const x=cx+side*((xmax-xmin)/2+115+rnd()*90),z=zmin-70+j*(zmax-zmin+140)/22;
     const width=26+rnd()*36,depth=35+rnd()*35,h=55+rnd()*170;
     const style=j%4;
-    add(box,windows,x,base+h*.4,z,width,h*.8,depth);
-    add(box,windows,x,base+h*.88,z,width*(style===0?.58:.84),h*.16,depth*.78);
-    if(style===0){add(box,stone,x,base+h*.99,z,width*.38,h*.11,depth*.4);add(cyl,iron,x,base+h*1.10,z,.5,h*.15,.5);}
-    else if(style===1){add(box,mat(0x718e9f),x,base+h*.96,z,width*.7,2,depth*.72);}
-    if(j%3===0)add(box,stone,x,base+5,z,width+3,10,depth+2);
+    skylineAdd(box,windows,x,base+h*.4,z,width,h*.8,depth);
+    skylineAdd(box,windows,x,base+h*.88,z,width*(style===0?.58:.84),h*.16,depth*.78);
+    if(style===0){skylineAdd(box,stone,x,base+h*.99,z,width*.38,h*.11,depth*.4);skylineAdd(cyl,iron,x,base+h*1.10,z,.5,h*.15,.5);}
+    else if(style===1){skylineAdd(box,rooftopMat,x,base+h*.96,z,width*.7,2,depth*.72);}
+    if(j%3===0)skylineAdd(box,stone,x,base+5,z,width+3,10,depth+2);
   }
+
+  for(const {geo,m,rows} of skylineRows.values())inst(geo,m,rows);
+  st.group.userData.parkSkylineBatches=skylineRows.size;
 
   // Daylight dome, independent of the real-world atmospheric modules.
   const [skyCanvas,skyCtx]=canvas(512,512),skyGrad=skyCtx.createLinearGradient(0,0,0,512);
