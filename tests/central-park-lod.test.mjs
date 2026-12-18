@@ -91,3 +91,16 @@ test('look-ahead remains bounded across repeated laps',()=>{
   }
  }
 });
+
+test('LOD throttle uses shortest circular distance at the lap seam',()=>{
+ const guard=source.split('\n').find(x=>x.includes('scenic===hdScenic')&&x.includes('hdLast=t'));
+ assert.ok(guard);
+ const refresh=vm.runInNewContext('(s,t,window,hdGroups,hdScenic,hdLast,hdDistance,rt)=>{'+guard+';return true;}');
+ for(const scenic of [false,true]){
+  const w={__rvVRScenic:scenic};
+  for(const [previous,current,expected] of [[990,5,undefined],[5,990,undefined],[990,15,true],[990,16,true],[5,-5,undefined],[990,20005,undefined]]){
+   assert.equal(refresh({d:current},10,w,[1],scenic,9.9,previous,{total:1000}),expected);
+  }
+  assert.equal(refresh({d:5},12,w,[1],scenic,10,990,{total:1000}),true);
+ }
+});
