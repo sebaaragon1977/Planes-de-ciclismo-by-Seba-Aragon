@@ -28,3 +28,12 @@ test('assembler rejects missing, duplicate and disconnected ways',()=>{
  const broken={elements:[...fixture.elements,{type:'way',id:1003,nodes:[3,4]}]};
  assert.throws(()=>assembleOsmLoop(broken,[1001,1003]),/Disconnected/);
 });
+
+test('assembler accepts either orientation of the first way',()=>{
+ const reversed={elements:fixture.elements.map(e=>e.type==='way'&&e.id===1001?{...e,nodes:[...e.nodes].reverse()}:e)};
+ const a=assembleOsmLoop(fixture,[1001,1002]);
+ const b=assembleOsmLoop(reversed,[1001,1002]);
+ assert.equal(b.properties.direction,'counterclockwise');
+ assert.ok(Math.abs(a.properties.lengthMeters-b.properties.lengthMeters)<0.01);
+ assert.deepEqual(b.geometry.coordinates[0],b.geometry.coordinates.at(-1));
+});
