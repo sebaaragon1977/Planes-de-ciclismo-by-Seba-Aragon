@@ -173,7 +173,7 @@ function finishPark(st, halfW, near, ry, base) {
     st.group.userData.parkHDTreeLibrary=true;
   }).catch(e=>console.warn('[park trees]',e));
   st.anim.push(t=>{
-    const rawDistance=Number.isFinite(s.d)?s.d:0,dNow=((rawDistance%rt.total)+rt.total)%rt.total,scenic=!!window.__rvVRScenic;if(!hdGroups.length||(scenic===hdScenic&&t-hdLast<(scenic?1.2:.7)&&Math.abs(dNow-hdDistance)<25))return;hdLast=t;hdDistance=dNow;hdScenic=scenic;
+    const rawDistance=Number.isFinite(s.d)?s.d:0,dNow=((rawDistance%rt.total)+rt.total)%rt.total,scenic=!!window.__rvVRScenic;const delta=Math.abs(dNow-hdDistance),loopDelta=Math.min(delta,Math.abs(rt.total-delta));if(!hdGroups.length||(scenic===hdScenic&&t-hdLast<(scenic?1.2:.7)&&loopDelta<25))return;hdLast=t;hdDistance=dNow;hdScenic=scenic;
     for(const a of hdNear){restore(trunkMesh,trunks,a.ti);restore(crownMeshes[a.kind],crowns[a.kind],a.ci);restore(crownMeshes[a.kind],crowns[a.kind],a.ci+1);}
     const cam=r.Me(dNow),front=r.Me((dNow+65)%rt.total),radius=scenic?85:125,limit=scenic?36:72,radiusSq=radius*radius;const candidates=[];for(const a of treePoints){const dx=a.x-cam.x,dz=a.z-cam.z,fx=a.x-front.x,fz=a.z-front.z;const score=Math.min(dx*dx+dz*dz,(fx*fx+fz*fz)*.5184);if(score<radiusSq)candidates.push([score,a]);}hdNear=candidates.sort((a,b)=>a[0]-b[0]).slice(0,limit).map(v=>v[1]);
     for(const g of hdGroups)g.b.count=g.l.count=0;
