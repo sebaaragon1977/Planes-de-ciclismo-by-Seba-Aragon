@@ -1,9 +1,9 @@
 // Validate a closed, ordered GeoJSON LineString before importing a real park loop.
 // No coordinates are bundled: this tool does not establish OSM provenance.
-export function validateLoop(points) {
+export function validateLoop(points, {source} = {}) {
  if (!Array.isArray(points)||points.length<4) throw Error('Too few points');
  for(const p of points) {
-  if(!Array.isArray(p)||p.length<2||!p.every(Number.isFinite)) throw Error('Invalid coordinate');
+  if(!Array.isArray(p)||(p.length!==2&&p.length!==3)||!p.every(Number.isFinite)) throw Error('Invalid coordinate');
   if(p[0]<-74.00||p[0]>-73.94||p[1]<40.75||p[1]>40.81) throw Error('Outside Central Park area');
  }
  const rad=Math.PI/180;
@@ -19,5 +19,5 @@ export function validateLoop(points) {
  }
  if(length<9000||length>11000) throw Error('Unexpected full-loop length');
  if(area<=0) throw Error('Expected counterclockwise direction');
- return {lengthMeters:length,direction:'counterclockwise',ascentMeters:elevation?ascent:null,descentMeters:elevation?descent:null,attribution:'© OpenStreetMap contributors',attributionUrl:'https://www.openstreetmap.org/copyright'};
+ return {lengthMeters:length,direction:'counterclockwise',ascentMeters:elevation?ascent:null,descentMeters:elevation?descent:null,attribution:source==='OSM'?'© OpenStreetMap contributors':null,attributionUrl:source==='OSM'?'https://www.openstreetmap.org/copyright':null};
 }
