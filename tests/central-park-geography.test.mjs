@@ -81,3 +81,14 @@ test('validator rejects elevation jumps at lap closure',()=>{
  const p=loop.map(x=>[...x]);p.at(-1)[2]+=5;
  assert.throws(()=>validateLoop(p),/Elevation discontinuity/);
 });
+
+test('assembler accepts a single closed OSM way in either storage direction',()=>{
+ for(const nodes of [[...ids,1],[...ids,1].reverse()]){
+  const data={elements:[...fixture.elements.filter(e=>e.type==='node'),{type:'way',id:4001,nodes}]};
+  const r=assembleOsmLoop(data,[4001]);
+  assert.equal(r.properties.direction,'counterclockwise');
+  assert.equal(r.properties.provenanceVerified,false);
+  assert.ok(Math.abs(r.properties.lengthMeters-validateLoop(loop).lengthMeters)<0.01);
+  assert.deepEqual(r.geometry.coordinates[0],r.geometry.coordinates.at(-1));
+ }
+});
