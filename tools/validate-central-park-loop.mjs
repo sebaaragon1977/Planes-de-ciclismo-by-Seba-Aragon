@@ -11,8 +11,10 @@ export function validateLoop(points, {source} = {}) {
  if(dist(points[0],points.at(-1))>2) throw Error('Open loop');
  let length=0,area=0,ascent=0,descent=0;
  const elevation=points.every(p=>p.length===3);
+ if(elevation && Math.abs(points[0][2]-points.at(-1)[2])>1) throw Error('Elevation discontinuity at loop closure');
  for(let i=1;i<points.length;i++){
   const a=points[i-1],b=points[i],d=dist(a,b);
+  if(d<0.01) throw Error('Duplicate consecutive coordinate');
   if(d>250) throw Error('Geometry gap exceeds 250 m');
   length+=d;area+=(a[0]-points[0][0])*(b[1]-points[0][1])-(b[0]-points[0][0])*(a[1]-points[0][1]);
   if(elevation){const dz=b[2]-a[2];ascent+=Math.max(0,dz);descent+=Math.max(0,-dz);}
