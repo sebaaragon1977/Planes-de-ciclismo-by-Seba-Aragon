@@ -51,3 +51,15 @@ test('mixed elevation dimensions never fabricate ascent or descent',()=>{
  assert.equal(result.ascentMeters,null);
  assert.equal(result.descentMeters,null);
 });
+
+test('assembler joins three ways with unique endpoints in every storage orientation',()=>{
+ const segments=[ids.slice(0,71),ids.slice(70,141),[...ids.slice(140),1]];
+ for(let mask=0;mask<8;mask++){
+  const elements=[...fixture.elements.filter(e=>e.type==='node'),...segments.map((nodes,i)=>({type:'way',id:2001+i,nodes:mask&(1<<i)?[...nodes].reverse():nodes}))];
+  const r=assembleOsmLoop({elements},[2001,2002,2003]);
+  assert.equal(r.properties.direction,'counterclockwise');
+  assert.equal(r.geometry.coordinates.length,201);
+  assert.deepEqual(r.geometry.coordinates[0],r.geometry.coordinates.at(-1));
+  assert.ok(Math.abs(r.properties.lengthMeters-validateLoop(loop).lengthMeters)<0.01);
+ }
+});
