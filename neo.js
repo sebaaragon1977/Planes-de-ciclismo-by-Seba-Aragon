@@ -139,6 +139,9 @@ function parkTextures() {
   r.fillStyle="#eeeae0";r.fillRect(14,0,7,1024);r.fillRect(491,0,7,1024);
   r.fillStyle="#eee9da";r.fillRect(246,0,5,1024);r.fillRect(261,0,5,1024);
   // Deterministic small paint chips, baked into the lane markings only.
+  // Subtle longitudinal asphalt repairs, baked into the repeating texture.
+  const repairRnd=rng(61044);
+  for(let i=0;i<18;i++){const x=32+repairRnd()*448,y=repairRnd()*1024,w=2+repairRnd()*3,h=12+repairRnd()*48;r.fillStyle="rgba(36,35,33,.10)";r.fillRect(x,y,w,h);if(y+h>1024)r.fillRect(x,y-1024,w,h);}
   const paintRnd=rng(61043);
   for(const [left,width] of [[14,7],[491,7],[246,5],[261,5]]){for(let i=0;i<90;i++){const x=left+paintRnd()*(width-1),y=paintRnd()*1024,h=1+paintRnd()*3;r.fillStyle="rgba(87,86,83,.48)";r.fillRect(x,y,1,h);if(y+h>1024)r.fillRect(x,y-1024,1,h);}}
   const [bc,b]=canvas(512,1024);b.fillStyle="#9b9386";b.fillRect(0,0,512,1024);
