@@ -92,3 +92,14 @@ test('assembler accepts a single closed OSM way in either storage direction',()=
   assert.deepEqual(r.geometry.coordinates[0],r.geometry.coordinates.at(-1));
  }
 });
+
+test('assembler accepts both storage orientations of two ways sharing both endpoints',()=>{
+ const segments=[ids.slice(0,101),[...ids.slice(100),1]];
+ for(let mask=0;mask<4;mask++){
+  const elements=[...fixture.elements.filter(e=>e.type==='node'),...segments.map((nodes,i)=>({type:'way',id:5001+i,nodes:mask&(1<<i)?[...nodes].reverse():nodes}))];
+  const result=assembleOsmLoop({elements},[5001,5002]);
+  assert.equal(result.properties.direction,'counterclockwise');
+  assert.equal(result.geometry.coordinates.length,201);
+  assert.ok(Math.abs(result.properties.lengthMeters-validateLoop(loop).lengthMeters)<0.01);
+ }
+});
