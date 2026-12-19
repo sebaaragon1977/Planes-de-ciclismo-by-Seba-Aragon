@@ -119,3 +119,14 @@ test('instanced lake ripples retain transforms and shared animation',()=>{
  assert.equal(mesh.userData.parkWaterRipples,true);
  anim[0](0);assert.equal(mat.opacity,.26);assert.deepEqual(offset[0],[0,0]);
 });
+
+test('park shoulder grime stays at road edges and repeats longitudinally',()=>{
+ const line=source.split('\n').find(x=>x.includes('const shoulder=r.createLinearGradient'));
+ assert.ok(line);
+ const draw=vm.runInNewContext('(r)=>{'+line+'}');
+ const gradients=[],rects=[],stops=[];
+ draw({createLinearGradient:(...a)=>{gradients.push(a);return {addColorStop:(...b)=>stops.push(b)};},fillRect:(...a)=>rects.push(a)});
+ assert.deepEqual(gradients,[[0,0,42,0],[512,0,470,0]]);
+ assert.deepEqual(rects,[[0,0,42,1024],[470,0,42,1024]]);
+ assert.equal(stops.length,6);
+});
