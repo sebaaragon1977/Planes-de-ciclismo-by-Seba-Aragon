@@ -117,3 +117,9 @@ test('missing elevation elsewhere does not hide a known segment spike',()=>{
   assert.throws(()=>validateLoop(p),/Implausible elevation gradient/);
  }
 });
+
+
+test('lap closure elevation is checked even with missing interior measurements',()=>{
+ const p=loop.map(x=>[...x]);p[50]=p[50].slice(0,2);p.at(-1)[2]+=5;
+ assert.throws(()=>validateLoop(p),/Elevation discontinuity/);
+});
