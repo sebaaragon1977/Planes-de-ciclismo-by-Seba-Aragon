@@ -110,3 +110,10 @@ test('validator rejects interior elevation spikes before trainer import',()=>{
   assert.throws(()=>validateLoop(p),/Implausible elevation gradient/);
  }
 });
+
+test('missing elevation elsewhere does not hide a known segment spike',()=>{
+ for(const jump of [-100,100]){
+  const p=loop.map(x=>[...x]);p[20]=p[20].slice(0,2);p[50][2]+=jump;
+  assert.throws(()=>validateLoop(p),/Implausible elevation gradient/);
+ }
+});
