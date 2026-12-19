@@ -138,6 +138,9 @@ function parkTextures() {
   for(const edge of [0,512]){const shoulder=r.createLinearGradient(edge,0,edge===0?42:470,0);shoulder.addColorStop(0,"rgba(48,43,32,.28)");shoulder.addColorStop(.55,"rgba(68,61,46,.12)");shoulder.addColorStop(1,"rgba(68,61,46,0)");r.fillStyle=shoulder;r.fillRect(edge===0?0:470,0,42,1024);}
   r.fillStyle="#eeeae0";r.fillRect(14,0,7,1024);r.fillRect(491,0,7,1024);
   r.fillStyle="#eee9da";r.fillRect(246,0,5,1024);r.fillRect(261,0,5,1024);
+  // Deterministic small paint chips, baked into the lane markings only.
+  const paintRnd=rng(61043);
+  for(const [left,width] of [[14,7],[491,7],[246,5],[261,5]]){for(let i=0;i<90;i++){const x=left+paintRnd()*(width-1),y=paintRnd()*1024,h=1+paintRnd()*3;r.fillStyle="rgba(87,86,83,.48)";r.fillRect(x,y,1,h);if(y+h>1024)r.fillRect(x,y-1024,1,h);}}
   const [bc,b]=canvas(512,1024);b.fillStyle="#9b9386";b.fillRect(0,0,512,1024);
   for(let y=0;y<1024;y+=64)for(let x=0;x<512;x+=64){b.fillStyle="#5b6469";b.fillRect(x+8,y+6,48,48);const gr=b.createLinearGradient(x,y,x+50,y+50);gr.addColorStop(0,"#a3c2d1");gr.addColorStop(.35,rnd()<.15?"#bcae8d":"#69899e");gr.addColorStop(1,"#3e586a");b.fillStyle=gr;b.fillRect(x+12,y+10,40,40);b.fillStyle="#c5b8a3";b.fillRect(x,y+56,64,3);b.fillRect(x+31,y+10,2,40);}
   
