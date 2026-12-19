@@ -130,3 +130,18 @@ test('park shoulder grime stays at road edges and repeats longitudinally',()=>{
  assert.deepEqual(rects,[[0,0,42,1024],[470,0,42,1024]]);
  assert.equal(stops.length,6);
 });
+
+test('lane paint wear stays inside markings and wraps at the seam',()=>{
+ const line=source.split('\n').find(x=>x.includes('for(const [left,width]')&&x.includes('paintRnd'));
+ assert.ok(line);
+ const draw=vm.runInNewContext('(r,paintRnd)=>{'+line.replace('i<90','i<1')+'}');
+ const calls=[];
+ draw({fillRect:(...a)=>calls.push(a)},()=>.999);
+ assert.equal(calls.length,8);
+ for(let i=0;i<4;i++){
+  const [left,width]=[[14,7],[491,7],[246,5],[261,5]][i];
+  const [x,y,w,h]=calls[i*2];
+  assert.ok(x>=left&&x+w<=left+width);
+  assert.deepEqual(calls[i*2+1],[x,y-1024,w,h]);
+ }
+});
