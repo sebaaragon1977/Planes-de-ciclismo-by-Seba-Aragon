@@ -63,3 +63,12 @@ test('assembler joins three ways with unique endpoints in every storage orientat
   assert.ok(Math.abs(r.properties.lengthMeters-validateLoop(loop).lengthMeters)<0.01);
  }
 });
+
+test('assembler rejects an interior node revisited within a way',()=>{
+ const repeated={elements:fixture.elements.map(e=>e.type==='way'&&e.id===1001?{...e,nodes:[...e.nodes.slice(0,30),e.nodes[10],...e.nodes.slice(30)]}:e)};
+ assert.throws(()=>assembleOsmLoop(repeated,[1001,1002]),/Repeated interior OSM node/);
+});
+test('assembler rejects a closed way that retraces an edge',()=>{
+ const retraced={elements:[...fixture.elements.filter(e=>e.type==='node'),{type:'way',id:3001,nodes:[1,2,3,2,1]}]};
+ assert.throws(()=>assembleOsmLoop(retraced,[3001]),/Repeated interior OSM node/);
+});
