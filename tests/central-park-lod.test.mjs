@@ -145,3 +145,15 @@ test('lane paint wear stays inside markings and wraps at the seam',()=>{
   assert.deepEqual(calls[i*2+1],[x,y-1024,w,h]);
  }
 });
+
+test('asphalt repair marks stay inside texture and wrap longitudinally',()=>{
+ const line=source.split('\n').find(x=>x.includes('i<18;')&&x.includes('repairRnd'));
+ assert.ok(line);
+ const draw=vm.runInNewContext('(r,repairRnd)=>{'+line.replace('i<18;','i<1;')+'}');
+ const calls=[];
+ draw({fillRect:(...a)=>calls.push(a)},()=>.999);
+ assert.equal(calls.length,2);
+ const [x,y,w,h]=calls[0];
+ assert.ok(x>=32&&x+w<512);
+ assert.deepEqual(calls[1],[x,y-1024,w,h]);
+});
