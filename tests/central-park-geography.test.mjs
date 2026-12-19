@@ -131,3 +131,8 @@ test('lap closure accepts identical elevations with missing interior measurement
  assert.equal(result.descentMeters,null);
  assert.equal(result.direction,'counterclockwise');
 });
+
+ test('validator accepts the documented closure tolerance without inventing elevation',()=>{
+ const p=loop.map(x=>x.slice(0,2));p.at(-1)[0]+=0.000005;
+ const result=validateLoop(p);assert.equal(result.direction,'counterclockwise');assert.equal(result.ascentMeters,null);assert.equal(result.descentMeters,null);
+ });
