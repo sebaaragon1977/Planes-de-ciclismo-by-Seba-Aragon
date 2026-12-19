@@ -72,3 +72,12 @@ test('assembler rejects a closed way that retraces an edge',()=>{
  const retraced={elements:[...fixture.elements.filter(e=>e.type==='node'),{type:'way',id:3001,nodes:[1,2,3,2,1]}]};
  assert.throws(()=>assembleOsmLoop(retraced,[3001]),/Repeated interior OSM node/);
 });
+
+test('validator rejects consecutive duplicate horizontal coordinates',()=>{
+ const p=loop.map(x=>[...x]);p.splice(20,0,[...p[19]]);
+ assert.throws(()=>validateLoop(p),/Duplicate consecutive coordinate/);
+});
+test('validator rejects elevation jumps at lap closure',()=>{
+ const p=loop.map(x=>[...x]);p.at(-1)[2]+=5;
+ assert.throws(()=>validateLoop(p),/Elevation discontinuity/);
+});
