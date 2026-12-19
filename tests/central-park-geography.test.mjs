@@ -103,3 +103,10 @@ test('assembler accepts both storage orientations of two ways sharing both endpo
   assert.ok(Math.abs(result.properties.lengthMeters-validateLoop(loop).lengthMeters)<0.01);
  }
 });
+
+test('validator rejects interior elevation spikes before trainer import',()=>{
+ for(const jump of [-100,100]){
+  const p=loop.map(x=>[...x]);p[50][2]+=jump;
+  assert.throws(()=>validateLoop(p),/Implausible elevation gradient/);
+ }
+});
