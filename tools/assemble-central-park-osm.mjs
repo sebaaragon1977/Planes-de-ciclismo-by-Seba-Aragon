@@ -24,6 +24,8 @@ export function assembleOsmLoop(osm, orderedIds) {
   }
  }
  if(chain[0]!==chain.at(-1)) throw Error('OSM node loop not closed');
+ // A simple park circuit must not revisit an interior OSM node or retrace a way.
+ if(new Set(chain.slice(0,-1)).size!==chain.length-1) throw Error('Repeated interior OSM node');
  let points=chain.map(id=>{const n=nodes.get(id);if(!n)throw Error('Missing OSM node '+id);return [n.lon,n.lat];});
  const area=points.slice(1).reduce((s,b,i)=>{const a=points[i],o=points[0];return s+(a[0]-o[0])*(b[1]-o[1])-(b[0]-o[0])*(a[1]-o[1]);},0);
  if(area<0)points.reverse();
