@@ -3,7 +3,7 @@ on:
   push:
     branches: ['test/central-park-lod-regression']
   pull_request:
-    paths: ['neo.js', 'tests/central-park-lod.test.mjs', 'tests/central-park-geography.test.mjs', 'tools/validate-central-park-loop.mjs', '.github/workflows/central-park-regression.yml']
+    paths: ['neo.js', 'tests/central-park-lod.test.mjs', 'tests/central-park-geography.test.mjs', 'tools/validate-central-park-loop.mjs', 'tools/assemble-central-park-osm.mjs', '.github/workflows/central-park-regression.yml']
 permissions:
   contents: read
 jobs:
@@ -21,6 +21,8 @@ jobs:
         run: node --test tests/central-park-lod.test.mjs
 
       - name: Geographic validator syntax
-        run: node --check tools/validate-central-park-loop.mjs
+        run: |
+          node --check tools/validate-central-park-loop.mjs
+          node --check tools/assemble-central-park-osm.mjs
       - name: Geographic regression (synthetic fixture)
         run: node --test tests/central-park-geography.test.mjs
