@@ -123,3 +123,11 @@ test('lap closure elevation is checked even with missing interior measurements',
  const p=loop.map(x=>[...x]);p[50]=p[50].slice(0,2);p.at(-1)[2]+=5;
  assert.throws(()=>validateLoop(p),/Elevation discontinuity/);
 });
+
+test('lap closure accepts identical elevations with missing interior measurements',()=>{
+ const p=loop.map(x=>[...x]);p[50]=p[50].slice(0,2);
+ const result=validateLoop(p);
+ assert.equal(result.ascentMeters,null);
+ assert.equal(result.descentMeters,null);
+ assert.equal(result.direction,'counterclockwise');
+});
