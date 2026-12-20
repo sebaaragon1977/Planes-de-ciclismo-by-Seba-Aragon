@@ -21,6 +21,7 @@ export function validateLoop(points, {source} = {}) {
   if(a.length===3&&b.length===3){const dz=b[2]-a[2];if(Math.abs(dz)>Math.max(2,d*0.30)) throw Error('Implausible elevation gradient');if(elevation){ascent+=Math.max(0,dz);descent+=Math.max(0,-dz);}}
  }
  length+=closureGapMeters;
+ if(elevation){const seamDz=points[0][2]-points.at(-1)[2];ascent+=Math.max(0,seamDz);descent+=Math.max(0,-seamDz);}
  if(length<9000||length>11000) throw Error('Unexpected full-loop length');
  if(area<=0) throw Error('Expected counterclockwise direction');
  return {closureGapMeters,lengthMeters:length,direction:'counterclockwise',ascentMeters:elevation?ascent:null,descentMeters:elevation?descent:null,attribution:source==='OSM'?'© OpenStreetMap contributors':null,attributionUrl:source==='OSM'?'https://www.openstreetmap.org/copyright':null};
