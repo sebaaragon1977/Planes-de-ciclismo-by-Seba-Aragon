@@ -3,7 +3,7 @@ on:
   push:
     branches: ['main', 'test/central-park-*']
   pull_request:
-    paths: ['neo.js', 'tests/central-park-lod.test.mjs', 'tests/central-park-geography.test.mjs', 'tools/validate-central-park-loop.mjs', 'tools/assemble-central-park-osm.mjs', '.github/workflows/central-park-regression.yml']
+    paths: ['neo.js', 'tests/central-park-lod.test.mjs', 'tests/central-park-geography.test.mjs', 'tools/validate-central-park-loop.mjs', 'tools/assemble-central-park-osm.mjs', 'movil.js', 'central-park-real-arte.js', 'rutas/real-central-park-social.gpx', 'tests/central-park-real.test.mjs', 'index.html', '.github/workflows/central-park-regression.yml']
 permissions:
   contents: read
 jobs:
@@ -26,3 +26,9 @@ jobs:
           node --check tools/assemble-central-park-osm.mjs
       - name: Geographic regression (synthetic fixture)
         run: node --test tests/central-park-geography.test.mjs
+
+      - name: Real park and mobile preview regression
+        run: |
+          node --check movil.js
+          node --input-type=module --check < central-park-real-arte.js
+          node --test tests/central-park-real.test.mjs
