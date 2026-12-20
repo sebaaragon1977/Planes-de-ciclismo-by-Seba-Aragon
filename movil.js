@@ -252,12 +252,13 @@
     share(ui.querySelector(".share"), previewRoute.url);
     if (phone) set("rv_intro_3d");
     if (innerWidth < 365 || innerHeight < 500) ui.querySelector("header a").textContent = t[1] + " →";
-    let points, fallbackStarted=false, paintTimer=null;
+    let points, fallbackStarted=false, paintTimer=null, contextCanvas=null;
     const onVisibility = () => { if (!fallbackStarted && document.hidden && s?.riding) $("btnStart").click(); };
     const fail = async () => {
       if(fallbackStarted)return;fallbackStarted=true;
       if(paintTimer!==null){clearInterval(paintTimer);paintTimer=null;}
       document.removeEventListener("visibilitychange",onVisibility);
+      contextCanvas?.removeEventListener("webglcontextlost",fail);
       if(s?.riding) { try { $("btnStart")?.click(); } catch {} }
       for(const id of ["rvWatts","rvSpeed","rvSlope"]) $(id).textContent="–";
       ui.querySelector(".controls").hidden = true;
@@ -271,12 +272,23 @@
     };
     if (!s || !r) return fail();
     try {
+      contextCanvas=r.renderer?.domElement;
+      contextCanvas?.addEventListener("webglcontextlost",fail,{once:true});
+      if(contextCanvas && r.renderer.getContext?.()?.isContextLost?.()) return fail();
       // El motor de calidad administra resolución y sombras; no desactivar el arte final.
       for(const id of ["chkTiles","chkTrees","chkScenery","chkAds"])if($(id))$(id).checked=true;
       points = await getPreviewPoints(previewRoute.file);
+      if(fallbackStarted)return;
       // Ruta real, completa, para activar señalética y decoración de la versión principal.
       // __rvPreview mantiene el aislamiento de cuentas y registro de salidas.
       await r.loadPoints(points,previewRoute.name,{tiles:true,demo:false});
+      if(fallbackStarted)return;
+      if(contextCanvas!==r.renderer.domElement){
+        contextCanvas?.removeEventListener("webglcontextlost",fail);
+        contextCanvas=r.renderer.domElement;
+        contextCanvas.addEventListener("webglcontextlost",fail,{once:true});
+      }
+      if(r.renderer.getContext?.()?.isContextLost?.())return fail();
       if (!s.route || s.loading || $("btnStart").disabled) throw Error("3D");
       window.__M3D?.updateSun?.();
       const credit=$("attrib")?.textContent?.trim();if(credit)ui.querySelector(".credit").textContent=credit+" · "+previewRoute.credit;
@@ -306,7 +318,7 @@
       if (!matchMedia("(prefers-reduced-motion: reduce)").matches && !document.hidden && !s.riding) $("btnStart").click();
       paint(); paintTimer=setInterval(paint,250);
       document.addEventListener("visibilitychange",onVisibility);
-      r.renderer.domElement.addEventListener("webglcontextlost",fail,{once:true});
+
     } catch(e) {console.warn("[RutaViva demo]",e); fail();}
   }
 })();
