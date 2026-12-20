@@ -12,15 +12,18 @@
   const first = phone && !get("rutaviva-auth") && !get("rv_pending");
   const preview = !location.hash && !direct && (params.get("demo")==="1" || params.get("avisoMovil")==="1" || (first && !params.has("demo")));
   // Explicit demo links retain their route. First-time mobile visitors see Central Park.
-  const parkPreview = params.get("park") === "1" || (first && !params.has("demo") && !params.has("park"));
-  const previewRoute = parkPreview
+  const javierPreview = params.get("javier") === "1";
+  const parkPreview = !javierPreview && (params.get("park") === "1" || (phone && !params.has("tour") && !params.has("park")));
+  const previewRoute = javierPreview
+    ? {file:"rutas/yerba-buena-san-javier.gpx",name:"Yerba Buena – San Javier (Tucumán)",title:"Yerba Buena · San Javier",url:"?demo=1&javier=1",credit:"GPS RutaViva · Tucumán"}
+    : parkPreview
     ? {file:"rutas/real-central-park-social.gpx",name:"Real Central Park Social",title:"Central Park · New York",url:"?demo=1&park=1",credit:"GPS RutaViva · NYC Open Data"}
-    : {file:"rutas/tourmalet.gpx",name:"Col du Tourmalet (desde Luz-Saint-Sauveur)",title:"Col du Tourmalet",url:"?demo=1",credit:"© OpenStreetMap · ODbL · Copernicus DEM"};
+    : {file:"rutas/tourmalet.gpx",name:"Col du Tourmalet (desde Luz-Saint-Sauveur)",title:"Col du Tourmalet",url:"?demo=1&tour=1",credit:"© OpenStreetMap · ODbL · Copernicus DEM"};
   window.__rvPreview = preview;
   const copy = {
-    es: ["Ver el Tourmalet en 3D sin registrarme", "Entrar", "Demo sin rodillo", "Cargando la ruta…", "Pausa", "Seguir", "Cámara", "Subí o bajá los vatios y mirá cómo cambia la velocidad.", "Para conectar el rodillo, abrí RutaViva en la compu.", "Compartir enlace", "Enlace copiado", "Conectar por Bluetooth", "Encendé el rodillo, cerrá otras apps que lo usen y elegilo en la lista.", "Elegir ruta", "Conectado", "Probá Chrome o Edge en una compu con Bluetooth.", "No se pudo abrir la vista 3D.", "Reintentar", "Pendiente", "Iniciar", "Ver encuentro", "Tu primera salida", "Cerrar", "Volver a empezar", "Potencia simulada", "Recorrido de sierras", "Entrar o registrarme", "Abrí la ruta y tocá Iniciar cuando estés listo.", "Velocidad"],
-    en: ["Preview the Tourmalet in 3D without signing up", "Sign in", "Trainer-free demo", "Loading route…", "Pause", "Resume", "Camera", "Adjust watts to see your speed change.", "To connect your trainer, open RutaViva on a computer.", "Share link", "Link copied", "Connect via Bluetooth", "Wake your trainer, close other apps using it and select it from the list.", "Choose a route", "Connected", "Try Chrome or Edge on a computer with Bluetooth.", "Could not open the 3D preview.", "Try again", "Grade", "Start", "View group ride", "Your first ride", "Close", "Restart", "Power", "Hill circuit", "Sign in or register", "Load a route and press Start when ready.", "Speed"],
-    pt: ["Ver o Tourmalet em 3D sem cadastro", "Entrar", "Demo sem rolo", "Carregando percurso…", "Pausar", "Continuar", "Câmera", "Ajuste os watts e veja a velocidade mudar.", "Para conectar o rolo, abra o RutaViva no computador.", "Compartilhar link", "Link copiado", "Conectar por Bluetooth", "Ligue o rolo, feche outros apps que o usam e escolha o dispositivo.", "Escolher percurso", "Conectado", "Use Chrome ou Edge em um computador com Bluetooth.", "Não foi possível abrir a prévia 3D.", "Tentar de novo", "Inclinação", "Iniciar", "Ver encontro", "Sua primeira pedalada", "Fechar", "Recomeçar", "Potência simulada", "Circuito de serras", "Entrar ou cadastrar", "Carregue uma rota e toque em Iniciar quando estiver pronto.", "Velocidade"]
+    es: ["Ver Central Park en 3D sin registrarme", "Entrar", "Demo sin rodillo", "Cargando la ruta…", "Pausa", "Seguir", "Cámara", "Subí o bajá los vatios y mirá cómo cambia la velocidad.", "Para conectar el rodillo, abrí RutaViva en la compu.", "Compartir enlace", "Enlace copiado", "Conectar por Bluetooth", "Encendé el rodillo, cerrá otras apps que lo usen y elegilo en la lista.", "Elegir ruta", "Conectado", "Probá Chrome o Edge en una compu con Bluetooth.", "No se pudo abrir la vista 3D.", "Reintentar", "Pendiente", "Iniciar", "Ver encuentro", "Tu primera salida", "Cerrar", "Volver a empezar", "Potencia simulada", "Recorrido de sierras", "Entrar o registrarme", "Abrí la ruta y tocá Iniciar cuando estés listo.", "Velocidad"],
+    en: ["Preview Central Park in 3D without signing up", "Sign in", "Trainer-free demo", "Loading route…", "Pause", "Resume", "Camera", "Adjust watts to see your speed change.", "To connect your trainer, open RutaViva on a computer.", "Share link", "Link copied", "Connect via Bluetooth", "Wake your trainer, close other apps using it and select it from the list.", "Choose a route", "Connected", "Try Chrome or Edge on a computer with Bluetooth.", "Could not open the 3D preview.", "Try again", "Grade", "Start", "View group ride", "Your first ride", "Close", "Restart", "Power", "Hill circuit", "Sign in or register", "Load a route and press Start when ready.", "Speed"],
+    pt: ["Ver o Central Park em 3D sem cadastro", "Entrar", "Demo sem rolo", "Carregando percurso…", "Pausar", "Continuar", "Câmera", "Ajuste os watts e veja a velocidade mudar.", "Para conectar o rolo, abra o RutaViva no computador.", "Compartilhar link", "Link copiado", "Conectar por Bluetooth", "Ligue o rolo, feche outros apps que o usam e escolha o dispositivo.", "Escolher percurso", "Conectado", "Use Chrome ou Edge em um computador com Bluetooth.", "Não foi possível abrir a prévia 3D.", "Tentar de novo", "Inclinação", "Iniciar", "Ver encontro", "Sua primeira pedalada", "Fechar", "Recomeçar", "Potência simulada", "Circuito de serras", "Entrar ou cadastrar", "Carregue uma rota e toque em Iniciar quando estiver pronto.", "Velocidade"]
   };
   const tx = () => copy[document.documentElement.lang] || copy.es;
   const style = document.createElement("style");
@@ -59,6 +62,10 @@
     #rvTour .controls .step{flex:0 0 46px;font-size:20px;padding:6px}
     #rvTour p{color:#d9e6f4;font-size:13px;line-height:1.35;margin:0 0 10px}
     #rvTour .help{margin:10px 0 0}
+    #rvTour .gpsPreview{padding:0 14px;flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center;gap:6px}
+    #rvTour .gpsPreview canvas{display:block;width:100%;height:clamp(100px,37vh,330px);border:1px solid #ffffff27;border-radius:14px;background:#16251f}
+    #rvTour .gpsPreview input{width:100%;accent-color:#ff8549} #rvTour .gpsPreview small{color:#fff;text-align:center}
+    @media(max-height:500px) and (orientation:landscape){#rvTour.is-fallback{display:grid;grid-template-columns:minmax(180px,36%) 1fr;gap:8px;align-items:start;overflow-y:auto}#rvTour.is-fallback header,#rvTour.is-fallback footer{width:100%;max-width:none;grid-column:1}#rvTour.is-fallback .gpsPreview{grid-column:2;grid-row:1 / span 2;width:100%;align-self:center}#rvTour.is-fallback .gpsPreview canvas{height:55vh}}
     #rvTour .share{font-size:13px;background:transparent;padding:5px 10px;margin:0 auto;border:0;text-decoration:underline}
     #rvTour .credit{text-align:center;font-size:10px;letter-spacing:0}
     .rvFirst [hidden],#rvTour [hidden]{display:none!important}
@@ -95,7 +102,7 @@
     const tabs = document.querySelector("#rv-login .rv-tabs");
     if (!tabs || $("rvTry")) return;
     const link = document.createElement("a");
-    link.id = "rvTry"; link.href = "?demo=1"; link.textContent = "▶  " + tx()[0];
+    link.id = "rvTry"; link.href = "?demo=1&park=1"; link.textContent = "▶  " + tx()[0];
     tabs.before(link);
   });
   new MutationObserver(() => {
@@ -119,7 +126,7 @@
         <p id="rvAdvice"></p>
         <button class="primary" id="rvConnect"></button>
         <button id="rvSelect">${t[13]}</button>
-        <a href="?demo=1" id="rvExplore">▶ ${t[2]} · Tourmalet</a>
+        <a href="?demo=1&park=1" id="rvExplore">▶ ${t[2]} · Central Park</a>
         <button class="ride" hidden></button></article>`;
       document.body.append(box);
       const close = () => { clearInterval(timer); box.remove(); set(key); };
@@ -167,6 +174,52 @@
     }
   });
 
+  async function getPreviewPoints(file) {
+    const abort=new AbortController(), timeout=setTimeout(()=>abort.abort(),15000);
+    try {
+      const res=await fetch(file,{signal:abort.signal});if(!res.ok)throw Error("GPX");
+      const doc=new DOMParser().parseFromString(await res.text(),"application/xml");
+      const points=Array.from(doc.getElementsByTagName("trkpt")).map(p=>({
+        lat:parseFloat(p.getAttribute("lat")),lon:parseFloat(p.getAttribute("lon")),ele:parseFloat(p.getElementsByTagName("ele")[0]?.textContent)
+      })).filter(p=>Object.values(p).every(Number.isFinite));
+      if(points.length<100)throw Error("GPX incompleto");return points;
+    } finally {clearTimeout(timeout);}
+  }
+  function gpsMetrics(points) {
+    const rad=Math.PI/180,distances=[0];let ascent=0;
+    for(let i=1;i<points.length;i++){const a=points[i-1],b=points[i],h=Math.sin((b.lat-a.lat)*rad/2)**2+Math.cos(a.lat*rad)*Math.cos(b.lat*rad)*Math.sin((b.lon-a.lon)*rad/2)**2;
+      distances.push(distances.at(-1)+6371000*2*Math.asin(Math.sqrt(Math.min(1,h))));ascent+=Math.max(0,b.ele-a.ele);}
+    return {distances,total:distances.at(-1),ascent};
+  }
+  function showGpsPreview(ui,points,t) {
+    if($("rvGpsPreview"))return;
+    const lang=document.documentElement.lang, label=lang==="en"?"GPS route preview · 2D":lang==="pt"?"Prévia do percurso GPS · 2D":"Vista del recorrido GPS · 2D";
+    const section=document.createElement("section");section.id="rvGpsPreview";section.className="gpsPreview";section.innerHTML='<canvas aria-label="'+label+'" role="img"></canvas><small id="rvGpsInfo"></small><input type="range" min="0" max="1000" value="0" aria-label="'+label+'">';
+    ui.classList.add("is-fallback");ui.querySelector("footer").before(section);
+    const cv=section.querySelector("canvas"),slider=section.querySelector("input"),metrics=gpsMetrics(points);
+    const rad=Math.PI/180,avg=points.reduce((a,p)=>a+p.lat,0)/points.length,xScale=Math.cos(avg*rad);
+    const xs=points.map(p=>p.lon*xScale),ys=points.map(p=>-p.lat),xmin=Math.min(...xs),xmax=Math.max(...xs),ymin=Math.min(...ys),ymax=Math.max(...ys);
+    const elev=points.map(p=>p.ele),emin=Math.min(...elev),emax=Math.max(...elev);
+    const draw=()=>{
+      const box=cv.getBoundingClientRect(),w=box.width,h=box.height;if(w<10||h<10)return;
+      const dpr=Math.min(2,devicePixelRatio||1);cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr);
+      const ctx=cv.getContext("2d");if(!ctx)return;ctx.scale(dpr,dpr);
+      const target=metrics.total*Number(slider.value)/1000, index=metrics.distances.findIndex(d=>d>=target),i=index<0?points.length-1:index;
+      const top=14,mapH=h*.68,scale=Math.min((w-36)/Math.max(xmax-xmin,1e-9),(mapH-25)/Math.max(ymax-ymin,1e-9));
+      const px=k=>(w-(xmax-xmin)*scale)/2+(xs[k]-xmin)*scale,py=k=>top+(mapH-25-(ymax-ymin)*scale)/2+(ys[k]-ymin)*scale;
+      ctx.fillStyle="#14251e";ctx.fillRect(0,0,w,h);ctx.strokeStyle="#284236";ctx.lineWidth=1;for(let x=0;x<w;x+=24){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,mapH);ctx.stroke();}for(let y=0;y<mapH;y+=24){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y);ctx.stroke();}
+      const route=()=>{ctx.beginPath();points.forEach((_,k)=>k?ctx.lineTo(px(k),py(k)):ctx.moveTo(px(k),py(k)));};
+      ctx.lineJoin=ctx.lineCap="round";route();ctx.strokeStyle="#16211b";ctx.lineWidth=8;ctx.stroke();route();ctx.strokeStyle="#77df9d";ctx.lineWidth=4;ctx.stroke();
+      ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(px(i),py(i),6,0,Math.PI*2);ctx.fill();ctx.strokeStyle="#ff8549";ctx.lineWidth=3;ctx.stroke();
+      const chartY=mapH+8,chartH=Math.max(10,h-chartY-16);ctx.beginPath();points.forEach((p,k)=>{const x=14+(w-28)*metrics.distances[k]/metrics.total,y=chartY+chartH*(1-(p.ele-emin)/Math.max(1,emax-emin));k?ctx.lineTo(x,y):ctx.moveTo(x,y);});ctx.strokeStyle="#f2b77b";ctx.lineWidth=2;ctx.stroke();
+      const cx=14+(w-28)*metrics.distances[i]/metrics.total;ctx.strokeStyle="#fff9";ctx.beginPath();ctx.moveTo(cx,chartY);ctx.lineTo(cx,chartY+chartH);ctx.stroke();
+      $("rvGpsInfo").textContent=label+" · "+(metrics.distances[i]/1000).toFixed(2)+" / "+(metrics.total/1000).toFixed(2)+" km · "+Math.round(points[i].ele)+" m";
+      $("rvMeters").textContent=(metrics.total/1000).toFixed(2)+" km";
+      $("rvProgress").value=target/metrics.total;
+    };
+    slider.addEventListener("input",draw);window.addEventListener("resize",draw);requestAnimationFrame(draw);
+  }
+
   async function showPreview() {
     const t = tx(), s = window.__S, r = window.__R;
     const ui = document.createElement("main");
@@ -182,7 +235,7 @@
           <div title="${t[18]}"><b id="rvSlope">–</b> <span>%</span><small class="statsLabel">${t[18]}</small></div>
         </div>
         <progress id="rvProgress" value="0" max="1" aria-label="km"></progress>
-        <nav class="routes" aria-label="${t[13]}"><a href="?demo=1&park=1" ${parkPreview?'aria-current="page"':""}>Central Park</a><a href="?demo=1" ${!parkPreview?'aria-current="page"':""}>Tourmalet</a></nav>
+        <nav class="routes" aria-label="${t[13]}"><a href="?demo=1&park=1" ${parkPreview?'aria-current="page"':""}>Central Park</a><a href="?demo=1&javier=1" ${javierPreview?'aria-current="page"':""}>San Javier</a><a href="?demo=1&tour=1" ${!parkPreview&&!javierPreview?'aria-current="page"':""}>Tourmalet</a></nav>
       </div></header>
       <footer><div class="box">
         <p id="rvHint" role="status">${t[3]}</p>
@@ -199,9 +252,14 @@
     share(ui.querySelector(".share"), previewRoute.url);
     if (phone) set("rv_intro_3d");
     if (innerWidth < 365 || innerHeight < 500) ui.querySelector("header a").textContent = t[1] + " →";
-    const fail = () => {
+    let points, fallbackStarted=false;
+    const fail = async () => {
+      if(fallbackStarted)return;fallbackStarted=true;
       ui.querySelector(".controls").hidden = true;
       $("rvHint").textContent = t[16];
+      try { points=points||await getPreviewPoints(previewRoute.file);showGpsPreview(ui,points,t);
+        $("rvHint").textContent = document.documentElement.lang==="en"?"3D is unavailable on this device. Explore the GPS route below.":document.documentElement.lang==="pt"?"3D indisponível neste dispositivo. Explore o percurso GPS.":"La vista 3D no está disponible en este dispositivo. Explorá el recorrido GPS.";
+      } catch {} 
       const retry = document.createElement("a");
       retry.href = previewRoute.url; retry.textContent = t[17];
       $("rvHint").after(retry);
@@ -210,17 +268,7 @@
     try {
       // El motor de calidad administra resolución y sombras; no desactivar el arte final.
       for(const id of ["chkTiles","chkTrees","chkScenery","chkAds"])if($(id))$(id).checked=true;
-      let points;
-      const abort = new AbortController(), timeout = setTimeout(()=>abort.abort(),15000);
-      try {
-        const res = await fetch(previewRoute.file,{signal:abort.signal});
-        if (!res.ok) throw Error("GPX");
-        const doc = new DOMParser().parseFromString(await res.text(),"application/xml");
-        points = Array.from(doc.getElementsByTagName("trkpt")).map(p=>({
-          lat:parseFloat(p.getAttribute("lat")),lon:parseFloat(p.getAttribute("lon")),ele:parseFloat(p.getElementsByTagName("ele")[0]?.textContent)
-        })).filter(p=>Object.values(p).every(Number.isFinite));
-      } catch {} finally { clearTimeout(timeout); }
-      if (!points || points.length<100) throw Error("GPX incompleto");
+      points = await getPreviewPoints(previewRoute.file);
       // Ruta real, completa, para activar señalética y decoración de la versión principal.
       // __rvPreview mantiene el aislamiento de cuentas y registro de salidas.
       await r.loadPoints(points,previewRoute.name,{tiles:true,demo:false});
