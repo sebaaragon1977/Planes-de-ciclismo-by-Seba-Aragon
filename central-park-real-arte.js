@@ -8,7 +8,7 @@ import * as THREE from "three";
 
 const NAME = "Real Central Park Social";
 const R = () => window.__R, S = () => window.__S;
-const mobile = /iPhone|iPod|Android.+Mobile/i.test(navigator.userAgent);
+const mobile = /iPhone|iPod|Android.+Mobile/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 0 && Math.min(screen.width, screen.height) < 600);
 const lang = () => (["es", "en", "pt"].includes(document.documentElement.lang) ? document.documentElement.lang : "es");
 const rng = (n) => { let x = n >>> 0; return () => ((x = (Math.imul(x, 1664525) + 1013904223) >>> 0) / 4294967296); };
 const GRID = 29 * Math.PI / 180; // la grilla de Manhattan está girada 29° respecto del norte
@@ -98,6 +98,24 @@ function setup(rt, w) {
   return st;
 }
 
+// Select textured trees near and ahead of the rider while respecting each mesh capacity.
+function selectParkTrees(points, cam, front, radius, limit, capacities) {
+  const candidates = [], maxSq = radius * radius;
+  for (const a of points) {
+    const dx=a.x-cam.x, dz=a.z-cam.z, fx=a.x-front.x, fz=a.z-front.z;
+    const score=Math.min(dx*dx+dz*dz,(fx*fx+fz*fz)*.49);
+    if(score<maxSq) candidates.push([score,a]);
+  }
+  candidates.sort((a,b)=>a[0]-b[0]);
+  const used=capacities.map(()=>0), result=[];
+  for (const [,a] of candidates) {
+    const k=a.kind%capacities.length;
+    if(used[k]>=capacities[k]) continue;
+    used[k]++; result.push(a); if(result.length>=limit)break;
+  }
+  return result;
+}
+
 function addTrees(st) {
   const { rt, halfW, soil, dist, tangent, group } = st, r = rng(1857);
   const trunks = [], crowns = [[], [], [], []], points = [], waterNear = (x, z) => st.waters.some((e) => e.inside(x, z, 10));
@@ -125,7 +143,7 @@ function addTrees(st) {
   const crownMeshes = crowns.map((list, j) => inst(crownGeo, st.mat({ color: colors[j], roughness: .9, flatShading: true }), list));
   st.trees = points.length;
   // Cerca de la cámara: árboles texturados de la biblioteca de RutaViva (ez-tree, CC0)
-  const hd = [], zero = new THREE.Matrix4().makeScale(0, 0, 0); let near = [], last = -1e9, lastD = -1e9;
+  const hd = [], zero = new THREE.Matrix4().makeScale(0, 0, 0); let near = [], last = -1e9, lastD = -1e9, lastScenic = null;
   const restore = (mesh, list, i) => { if (!mesh) return; const a = list[i]; p.set(a[0], a[1], a[2]); sc.set(a[3], a[4], a[5]); q.identity(); m4.compose(p, q, sc); mesh.setMatrixAt(i, m4); };
   Promise.resolve().then(() => window.__AR?.load()).then((lib) => {
     if (!lib || st.closed) return;
@@ -134,15 +152,18 @@ function addTrees(st) {
     keys.forEach((k, i) => {
       const v = lib[k], leaf = v.leafMat.clone(); leaf.color.setHex([0xe8b45a, 0xb5b267, 0xd98a44][i % 3]); st.mats.push(leaf);
       const b = new THREE.InstancedMesh(v.bark, v.barkMat, N), l = new THREE.InstancedMesh(v.leaves, leaf, N);
-      b.count = l.count = 0; b.frustumCulled = l.frustumCulled = false; b.castShadow = l.castShadow = true; group.add(b, l); hd.push({ b, l, v, N });
+      b.count = l.count = 0; b.frustumCulled = l.frustumCulled = false; b.castShadow = l.castShadow = !mobile; group.add(b, l); hd.push({ b, l, v, N });
     });
   }).catch((e) => console.warn("[park art] trees", e));
   const up = new THREE.Vector3(0, 1, 0);
-  st.anim.push((t) => {
-    const d = S().d || 0; if (!hd.length || (t - last < .7 && Math.abs(d - lastD) < 25)) return; last = t; lastD = d;
+  st.refreshTrees = (t) => {
+    const raw=Number(S().d)||0,d=((raw%rt.total)+rt.total)%rt.total,scenic=!!window.__rvVRScenic;
+    const delta=Math.abs(d-lastD),loopDelta=Math.min(delta,Math.abs(rt.total-delta));
+    if(!hd.length||(scenic===lastScenic&&t-last<(scenic?1.2:.7)&&loopDelta<25))return;
+    last=t;lastD=d;lastScenic=scenic;
     for (const a of near) { restore(trunkMesh, trunks, a.ti); restore(crownMeshes[a.kind], crowns[a.kind], a.ci); restore(crownMeshes[a.kind], crowns[a.kind], a.ci + 1); }
-    const cam = R().Me(d), front = R().Me((d + 70) % rt.total), lim = hd.length * hd[0].N;
-    near = points.map((a) => [Math.min(Math.hypot(a.x - cam.x, a.z - cam.z), Math.hypot(a.x - front.x, a.z - front.z) * .7), a]).filter((v) => v[0] < 140).sort((a, b) => a[0] - b[0]).slice(0, lim).map((v) => v[1]);
+    const cam=R().Me(d),front=R().Me((d+70)%rt.total),radius=scenic?85:mobile?115:140,lim=scenic?36:mobile?90:180;
+    near=selectParkTrees(points,cam,front,radius,lim,hd.map(g=>g.N));
     for (const g of hd) g.b.count = g.l.count = 0;
     for (const a of near) {
       const g = hd[a.kind % hd.length], i = g.b.count; if (i >= g.N) continue;
@@ -152,8 +173,8 @@ function addTrees(st) {
     }
     trunkMesh.instanceMatrix.needsUpdate = true; for (const m of crownMeshes) if (m) m.instanceMatrix.needsUpdate = true;
     for (const g of hd) g.b.instanceMatrix.needsUpdate = g.l.instanceMatrix.needsUpdate = true;
-    st.hdTrees = near.length;
-  });
+    st.hdTrees = hd.reduce((sum,g)=>sum+g.b.count,0);
+  };
 }
 
 function addFurniture(st) {
@@ -329,7 +350,7 @@ function tick() {
   w.traverse((o) => { if (o.isInstancedMesh && (o.userData.rvTree || o.userData.rvTrunk) && o.visible && !cur.group.getObjectById(o.id)) { o.visible = false; cur.hidden.push(o); } });
 }
 let frame = 0;
-function loop(t) { requestAnimationFrame(loop); if (!cur || ++frame % 2) return; const ts = t / 1000; if (window.__rvVRScenic && mobile) return; for (const f of cur.anim) { try { f(ts); } catch {} } }
+function loop(t) { requestAnimationFrame(loop); if (!cur || ++frame % 2) return; const ts = t / 1000; try { cur.refreshTrees?.(ts); } catch {} if (window.__rvVRScenic && mobile) return; for (const f of cur.anim) { try { f(ts); } catch {} } }
 setInterval(() => { try { tick(); } catch (e) { console.warn("[park art]", e); } }, 1000);
 requestAnimationFrame(loop);
 window.__RV_PARK_ART_INFO = { get stats() { return cur ? { trees: cur.trees, hdTrees: cur.hdTrees || 0, lamps: cur.lamps, benches: cur.benches, fallbackWater: cur.fallbackWater } : null; } };
