@@ -1,0 +1,41 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import vm from 'node:vm';
+import {validateLoop} from '../tools/validate-central-park-loop.mjs';
+const read = path => readFileSync(new URL(path,import.meta.url),'utf8');
+test('published owner-provided GPS route is a closed, valid loop without duplicate points or timestamps',()=>{
+ const gpx=read('../rutas/real-central-park-social.gpx');
+ const p=[...gpx.matchAll(/<trkpt lat="([^"]+)" lon="([^"]+)"><ele>([^<]+)<\/ele><\/trkpt>/g)].map(m=>[+m[2],+m[1],+m[3]]);
+ assert.equal(p.length,417);
+ assert.deepEqual(p[0],p.at(-1));
+ assert.doesNotMatch(gpx,/<time>/i);
+ const result=validateLoop(p);
+ assert.ok(Math.abs(result.lengthMeters-9860.84)<1);
+ assert.ok(Math.abs(result.ascentMeters-86.21)<.1);
+ assert.equal(result.direction,'counterclockwise');
+ assert.equal(result.closureGapMeters,0);
+});
+const mobile=read('../movil.js');
+const choice=mobile.slice(mobile.indexOf('  const parkPreview ='),mobile.indexOf('  window.__rvPreview = preview;'));
+const choose=vm.runInNewContext('(params,first)=>{'+choice+';return previewRoute;}');
+test('mobile first visit uses Central Park while explicit Tourmalet demo remains available',()=>{
+ assert.equal(choose(new URLSearchParams(),true).name,'Real Central Park Social');
+ assert.equal(choose(new URLSearchParams('demo=1'),true).file,'rutas/tourmalet.gpx');
+ assert.equal(choose(new URLSearchParams('demo=1&park=1'),false).file,'rutas/real-central-park-social.gpx');
+ assert.match(mobile,/loadPoints\(points,previewRoute\.name,\{tiles:true,demo:false\}\)/);
+ assert.match(mobile,/retry\.href = previewRoute\.url/);
+ assert.match(mobile,/share\(ui\.querySelector\("\.share"\), previewRoute\.url\)/);
+});
+const art=read('../central-park-real-arte.js');
+const fn=art.slice(art.indexOf('function selectParkTrees('),art.indexOf('function addTrees('));
+const chooseTrees=vm.runInNewContext(fn+';selectParkTrees');
+test('textured trees keep the nearest and look-ahead trees within per-species and global budgets',()=>{
+ const points=[{kind:0,x:0,z:0,id:0},{kind:0,x:1,z:0,id:1},{kind:1,x:100,z:0,id:2},{kind:1,x:500,z:0,id:3},{kind:2,x:110,z:0,id:4}];
+ const cam={x:0,z:0}, front={x:100,z:0};
+ const a=chooseTrees(points,cam,front,85,3,[1,1,1]);
+ assert.deepEqual(Array.from(a,p=>p.id),[0,2,4]);
+ assert.equal(chooseTrees(points,cam,front,85,2,[8,8,8]).length,2);
+ assert.equal(chooseTrees([],cam,front,85,3,[1,1,1]).length,0);
+ assert.match(art,/cur\.refreshTrees\?\.\(ts\).*__rvVRScenic/);
+});
