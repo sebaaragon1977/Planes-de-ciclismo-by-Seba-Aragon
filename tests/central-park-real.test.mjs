@@ -50,3 +50,8 @@ test('GPS fallback computes length and ascent independently of WebGL',()=>{
  assert.match(mobile,/points=points\|\|await getPreviewPoints\(previewRoute\.file\);showGpsPreview\(ui,points,t\)/);
  assert.match(mobile,/if \(!s \|\| !r\) return fail\(\)/);
 });
+
+test('mixed elevation is rejected before geometry validation',()=>{
+ const p=[[-73.97,40.78,10],[-73.969,40.78],[-73.969,40.781,12],[-73.97,40.78,10]];
+ assert.throws(()=>validateLoop(p),/Incomplete elevation data/);
+});
