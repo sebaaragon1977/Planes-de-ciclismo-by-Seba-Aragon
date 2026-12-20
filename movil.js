@@ -252,9 +252,14 @@
     share(ui.querySelector(".share"), previewRoute.url);
     if (phone) set("rv_intro_3d");
     if (innerWidth < 365 || innerHeight < 500) ui.querySelector("header a").textContent = t[1] + " →";
-    let points, fallbackStarted=false;
+    let points, fallbackStarted=false, paintTimer=null;
+    const onVisibility = () => { if (!fallbackStarted && document.hidden && s?.riding) $("btnStart").click(); };
     const fail = async () => {
       if(fallbackStarted)return;fallbackStarted=true;
+      if(paintTimer!==null){clearInterval(paintTimer);paintTimer=null;}
+      document.removeEventListener("visibilitychange",onVisibility);
+      if(s?.riding) { try { $("btnStart")?.click(); } catch {} }
+      for(const id of ["rvWatts","rvSpeed","rvSlope"]) $(id).textContent="–";
       ui.querySelector(".controls").hidden = true;
       $("rvHint").textContent = t[16];
       try { points=points||await getPreviewPoints(previewRoute.file);showGpsPreview(ui,points,t);
@@ -287,6 +292,7 @@
       $("rvPlus").onclick = () => adjust(25);
       $("rvCamera").onclick = () => $("btnCam").click();
       const paint = () => {
+        if(fallbackStarted)return;
         $("rvWatts").textContent = power.value;
         $("rvSpeed").textContent = $("vSpd").textContent;
         $("rvSlope").textContent = $("vGrade").textContent;
@@ -298,8 +304,8 @@
       $("rvHint").textContent = t[7];
       ui.querySelector(".controls").hidden = false;
       if (!matchMedia("(prefers-reduced-motion: reduce)").matches && !document.hidden && !s.riding) $("btnStart").click();
-      paint(); setInterval(paint,250);
-      document.addEventListener("visibilitychange",()=>{if (document.hidden && s.riding) $("btnStart").click();});
+      paint(); paintTimer=setInterval(paint,250);
+      document.addEventListener("visibilitychange",onVisibility);
       r.renderer.domElement.addEventListener("webglcontextlost",fail,{once:true});
     } catch(e) {console.warn("[RutaViva demo]",e); fail();}
   }
