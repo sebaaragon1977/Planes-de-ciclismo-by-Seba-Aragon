@@ -146,3 +146,11 @@ test('validator rejects short closed loops inside park bounds',()=>{
  const short=loop.map(([x,y])=>[-73.97+(x+73.97)*0.5,40.78+(y-40.78)*0.5]);
  assert.throws(()=>validateLoop(short),/Unexpected full-loop length/);
 });
+
+test('closure diagnostics distinguish exact and approximate lap seams',()=>{
+ assert.equal(validateLoop(loop).closureGapMeters,0);
+ const p=loop.map(x=>x.slice(0,2));p.at(-1)[0]+=0.000005;
+ const result=validateLoop(p);
+ assert.ok(result.closureGapMeters>0.4&&result.closureGapMeters<0.5);
+ assert.equal(result.ascentMeters,null);
+});
