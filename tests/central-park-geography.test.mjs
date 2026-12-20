@@ -154,3 +154,12 @@ test('closure diagnostics distinguish exact and approximate lap seams',()=>{
  assert.ok(result.closureGapMeters>0.4&&result.closureGapMeters<0.5);
  assert.equal(result.ascentMeters,null);
 });
+
+test('tolerated lap seam is included in distance and balances total ascent and descent',()=>{
+ const p=loop.map(x=>[...x]);p.at(-1)[0]+=0.000005;p.at(-1)[2]+=0.5;
+ const result=validateLoop(p);
+ assert.ok(result.closureGapMeters>0.4&&result.closureGapMeters<0.5);
+ assert.ok(Math.abs(result.ascentMeters-result.descentMeters)<1e-8);
+ const flat=p.map(x=>x.slice(0,2));
+ assert.equal(validateLoop(flat).lengthMeters,result.lengthMeters);
+});
