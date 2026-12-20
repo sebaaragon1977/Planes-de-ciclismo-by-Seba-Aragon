@@ -1,7 +1,7 @@
 name: Central Park regression
 on:
   push:
-    branches: ['test/central-park-lod-regression']
+    branches: ['main', 'test/central-park-*']
   pull_request:
     paths: ['neo.js', 'tests/central-park-lod.test.mjs', 'tests/central-park-geography.test.mjs', 'tools/validate-central-park-loop.mjs', 'tools/assemble-central-park-osm.mjs', '.github/workflows/central-park-regression.yml']
 permissions:
