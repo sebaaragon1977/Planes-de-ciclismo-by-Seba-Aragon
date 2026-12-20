@@ -50,3 +50,16 @@ test('GPS fallback computes length and ascent independently of WebGL',()=>{
  assert.match(mobile,/points=points\|\|await getPreviewPoints\(previewRoute\.file\);showGpsPreview\(ui,points,t\)/);
  assert.match(mobile,/if \(!s \|\| !r\) return fail\(\)/);
 });
+
+test('mobile fallback stops the 3D timer and detaches visibility handling exactly once', async ()=>{
+ const source=mobile.slice(mobile.indexOf('    let points, fallbackStarted='),mobile.indexOf('    if (!s || !r) return fail();'));
+ const calls=[], nodes=new Map();
+ const $=id=>{if(!nodes.has(id))nodes.set(id,{textContent:'old',click:()=>calls.push('pause'),after:()=>calls.push('retry')});return nodes.get(id);};
+ const controls={hidden:false};
+ const context={$,s:{riding:true},ui:{querySelector:()=>controls},t:[],previewRoute:{file:'test.gpx',url:'?demo=1'},document:{documentElement:{lang:'en'},removeEventListener:()=>calls.push('detach'),createElement:()=>({})},clearInterval:id=>calls.push('clear:'+id),getPreviewPoints:async()=>[],showGpsPreview:()=>calls.push('gps')};
+ const run=vm.runInNewContext('(async()=>{'+source+';paintTimer=42;await fail();await fail();})',context);
+ await run();
+ assert.deepEqual(calls,['clear:42','detach','pause','gps','retry']);
+ assert.equal(controls.hidden,true);
+ assert.equal($('rvSpeed').textContent,'–');
+});
