@@ -8,7 +8,8 @@ export function validateLoop(points, {source} = {}) {
  }
  const rad=Math.PI/180;
  const dist=(a,b)=>{const h=Math.sin((b[1]-a[1])*rad/2)**2+Math.cos(a[1]*rad)*Math.cos(b[1]*rad)*Math.sin((b[0]-a[0])*rad/2)**2;return 6371000*2*Math.asin(Math.sqrt(Math.min(1,h)));};
- if(dist(points[0],points.at(-1))>2) throw Error('Open loop');
+ const closureGapMeters=dist(points[0],points.at(-1));
+ if(closureGapMeters>2) throw Error('Open loop');
  let length=0,area=0,ascent=0,descent=0;
  const elevation=points.every(p=>p.length===3);
  if(points[0].length===3 && points.at(-1).length===3 && Math.abs(points[0][2]-points.at(-1)[2])>1) throw Error('Elevation discontinuity at loop closure');
@@ -21,5 +22,5 @@ export function validateLoop(points, {source} = {}) {
  }
  if(length<9000||length>11000) throw Error('Unexpected full-loop length');
  if(area<=0) throw Error('Expected counterclockwise direction');
- return {lengthMeters:length,direction:'counterclockwise',ascentMeters:elevation?ascent:null,descentMeters:elevation?descent:null,attribution:source==='OSM'?'© OpenStreetMap contributors':null,attributionUrl:source==='OSM'?'https://www.openstreetmap.org/copyright':null};
+ return {closureGapMeters,lengthMeters:length,direction:'counterclockwise',ascentMeters:elevation?ascent:null,descentMeters:elevation?descent:null,attribution:source==='OSM'?'© OpenStreetMap contributors':null,attributionUrl:source==='OSM'?'https://www.openstreetmap.org/copyright':null};
 }
