@@ -279,6 +279,7 @@
       for(const id of ["chkTiles","chkTrees","chkScenery","chkAds"])if($(id))$(id).checked=true;
       points = await getPreviewPoints(previewRoute.file);
       if(fallbackStarted)return;
+      if(r.renderer?.getContext?.()?.isContextLost?.())return fail();
       // Ruta real, completa, para activar señalética y decoración de la versión principal.
       // __rvPreview mantiene el aislamiento de cuentas y registro de salidas.
       await r.loadPoints(points,previewRoute.name,{tiles:true,demo:false});
@@ -316,6 +317,7 @@
       $("rvHint").textContent = t[7];
       ui.querySelector(".controls").hidden = false;
       if (!matchMedia("(prefers-reduced-motion: reduce)").matches && !document.hidden && !s.riding) $("btnStart").click();
+      if(fallbackStarted)return;
       paint(); paintTimer=setInterval(paint,250);
       document.addEventListener("visibilitychange",onVisibility);
 
