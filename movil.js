@@ -11,6 +11,11 @@
   const direct = ["code","error","encuentro","entrar","ruta","route","gpx","vr","strava","type","token_hash"].some(k=>params.has(k));
   const first = phone && !get("rutaviva-auth") && !get("rv_pending");
   const preview = !location.hash && !direct && (params.get("demo")==="1" || params.get("avisoMovil")==="1" || (first && !params.has("demo")));
+  // Explicit demo links retain their route. First-time mobile visitors see Central Park.
+  const parkPreview = params.get("park") === "1" || (first && !params.has("demo") && !params.has("park"));
+  const previewRoute = parkPreview
+    ? {file:"rutas/real-central-park-social.gpx",name:"Real Central Park Social",title:"Central Park · New York",url:"?demo=1&park=1",credit:"GPS RutaViva · NYC Open Data"}
+    : {file:"rutas/tourmalet.gpx",name:"Col du Tourmalet (desde Luz-Saint-Sauveur)",title:"Col du Tourmalet",url:"?demo=1",credit:"© OpenStreetMap · ODbL · Copernicus DEM"};
   window.__rvPreview = preview;
   const copy = {
     es: ["Ver el Tourmalet en 3D sin registrarme", "Entrar", "Demo sin rodillo", "Cargando la ruta…", "Pausa", "Seguir", "Cámara", "Subí o bajá los vatios y mirá cómo cambia la velocidad.", "Para conectar el rodillo, abrí RutaViva en la compu.", "Compartir enlace", "Enlace copiado", "Conectar por Bluetooth", "Encendé el rodillo, cerrá otras apps que lo usen y elegilo en la lista.", "Elegir ruta", "Conectado", "Probá Chrome o Edge en una compu con Bluetooth.", "No se pudo abrir la vista 3D.", "Reintentar", "Pendiente", "Iniciar", "Ver encuentro", "Tu primera salida", "Cerrar", "Volver a empezar", "Potencia simulada", "Recorrido de sierras", "Entrar o registrarme", "Abrí la ruta y tocá Iniciar cuando estés listo.", "Velocidad"],
@@ -41,6 +46,7 @@
     #rvTour .brand{font-size:18px;font-weight:850;letter-spacing:-.5px}
     #rvTour .brand span{color:#ff8b52}
     #rvTour small{display:block;font-size:11px;font-weight:650;color:#e1ebf8;letter-spacing:.03em}
+    #rvTour .routes{display:flex;gap:6px;margin-top:7px} #rvTour .routes a{flex:1;min-height:32px;padding:3px 6px;font-size:12px} #rvTour .routes a[aria-current="page"]{border-color:#ff8549;color:#ffd1b7;background:#40251d}
     #rvTour .box{background:#0a1627e8;border:1px solid #ffffff27;border-radius:17px;padding:12px 14px;margin-top:10px;box-shadow:0 4px 18px #00112526}
     #rvTour .numbers{margin-top:8px;font-size:clamp(19px,6vw,27px);font-variant-numeric:tabular-nums}
     #rvTour .numbers span{font-size:12px;color:#bbcde0}
@@ -69,8 +75,8 @@
   `;
   document.head.append(style);
 
-  function share(button) {
-    const url = location.origin + location.pathname;
+  function share(button, suffix = "") {
+    const url = location.origin + location.pathname + suffix;
     button.onclick = async () => {
       try {
         if (navigator.share) return await navigator.share({ title:"RutaViva", url });
@@ -169,13 +175,14 @@
       <div class="row3"><div class="brand">Ruta<span>Viva</span><small>${t[2]}</small></div>
       <a class="go" href="?entrar=1">${t[26]} →</a></div>
       <div class="box">
-        <div class="row3"><strong id="rvRouteName">Col du Tourmalet</strong><small id="rvMeters"></small></div>
+        <div class="row3"><strong id="rvRouteName">${previewRoute.title}</strong><small id="rvMeters"></small></div>
         <div class="row3 numbers">
           <div><b id="rvWatts">–</b> <span>W</span><small class="statsLabel">${t[24].split(" ")[0]}</small></div>
           <div><b id="rvSpeed">–</b> <span>km/h</span><small class="statsLabel">${t[28]}</small></div>
           <div title="${t[18]}"><b id="rvSlope">–</b> <span>%</span><small class="statsLabel">${t[18]}</small></div>
         </div>
         <progress id="rvProgress" value="0" max="1" aria-label="km"></progress>
+        <nav class="routes" aria-label="${t[13]}"><a href="?demo=1&park=1" ${parkPreview?'aria-current="page"':""}>Central Park</a><a href="?demo=1" ${!parkPreview?'aria-current="page"':""}>Tourmalet</a></nav>
       </div></header>
       <footer><div class="box">
         <p id="rvHint" role="status">${t[3]}</p>
@@ -186,17 +193,17 @@
           <button id="rvCamera">${t[6]}</button>
         </div>
         <p class="help">${t[8]}</p><button class="share">${t[9]}</button>
-        <small class="credit">© OpenStreetMap · ODbL · Copernicus DEM</small>
+        <small class="credit">${previewRoute.credit}</small>
       </div></footer>`;
     document.body.append(ui);
-    share(ui.querySelector(".share"));
+    share(ui.querySelector(".share"), previewRoute.url);
     if (phone) set("rv_intro_3d");
     if (innerWidth < 365 || innerHeight < 500) ui.querySelector("header a").textContent = t[1] + " →";
     const fail = () => {
       ui.querySelector(".controls").hidden = true;
       $("rvHint").textContent = t[16];
       const retry = document.createElement("a");
-      retry.href = "?demo=1"; retry.textContent = t[17];
+      retry.href = previewRoute.url; retry.textContent = t[17];
       $("rvHint").after(retry);
     };
     if (!s || !r) return fail();
@@ -206,7 +213,7 @@
       let points;
       const abort = new AbortController(), timeout = setTimeout(()=>abort.abort(),15000);
       try {
-        const res = await fetch("rutas/tourmalet.gpx",{signal:abort.signal});
+        const res = await fetch(previewRoute.file,{signal:abort.signal});
         if (!res.ok) throw Error("GPX");
         const doc = new DOMParser().parseFromString(await res.text(),"application/xml");
         points = Array.from(doc.getElementsByTagName("trkpt")).map(p=>({
@@ -216,10 +223,10 @@
       if (!points || points.length<100) throw Error("GPX incompleto");
       // Ruta real, completa, para activar señalética y decoración de la versión principal.
       // __rvPreview mantiene el aislamiento de cuentas y registro de salidas.
-      await r.loadPoints(points,"Col du Tourmalet (desde Luz-Saint-Sauveur)",{tiles:true,demo:false});
+      await r.loadPoints(points,previewRoute.name,{tiles:true,demo:false});
       if (!s.route || s.loading || $("btnStart").disabled) throw Error("3D");
       window.__M3D?.updateSun?.();
-      const credit=$("attrib")?.textContent?.trim();if(credit)ui.querySelector(".credit").textContent=credit+" · © OpenStreetMap · ODbL";
+      const credit=$("attrib")?.textContent?.trim();if(credit)ui.querySelector(".credit").textContent=credit+" · "+previewRoute.credit;
       const power = $("rngSim");
       const adjust = delta => {
         power.value = Math.max(50,Math.min(500,Number(power.value)+delta));
@@ -235,7 +242,7 @@
         $("rvWatts").textContent = power.value;
         $("rvSpeed").textContent = $("vSpd").textContent;
         $("rvSlope").textContent = $("vGrade").textContent;
-        $("rvMeters").textContent = Math.round(s.d||0) + " / " + Math.round(s.route.total) + " m";
+        $("rvMeters").textContent = (parkPreview ? (document.documentElement.lang === "en" ? "Lap " : document.documentElement.lang === "pt" ? "Volta " : "Vuelta ") + ((s.laps||0)+1) + " · " : "") + Math.round(s.d||0) + " / " + Math.round(s.route.total) + " m";
         $("rvProgress").value = (s.d||0)/s.route.total;
         $("rvPause").textContent = s.finished ? t[23] : s.riding ? t[4] : s.startTime===null ? t[19] : t[5];
       };
