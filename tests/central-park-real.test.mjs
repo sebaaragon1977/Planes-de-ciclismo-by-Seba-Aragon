@@ -17,12 +17,14 @@ test('published owner-provided GPS route is a closed, valid loop without duplica
  assert.equal(result.closureGapMeters,0);
 });
 const mobile=read('../movil.js');
-const choice=mobile.slice(mobile.indexOf('  const parkPreview ='),mobile.indexOf('  window.__rvPreview = preview;'));
-const choose=vm.runInNewContext('(params,first)=>{'+choice+';return previewRoute;}');
+const choice=mobile.slice(mobile.indexOf('  const javierPreview ='),mobile.indexOf('  window.__rvPreview = preview;'));
+const choose=vm.runInNewContext('(params,phone)=>{'+choice+';return previewRoute;}');
 test('mobile first visit uses Central Park while explicit Tourmalet demo remains available',()=>{
  assert.equal(choose(new URLSearchParams(),true).name,'Real Central Park Social');
- assert.equal(choose(new URLSearchParams('demo=1'),true).file,'rutas/tourmalet.gpx');
+ assert.equal(choose(new URLSearchParams('demo=1&tour=1'),true).file,'rutas/tourmalet.gpx');
  assert.equal(choose(new URLSearchParams('demo=1&park=1'),false).file,'rutas/real-central-park-social.gpx');
+ assert.equal(choose(new URLSearchParams('demo=1'),true).file,'rutas/real-central-park-social.gpx');
+ assert.equal(choose(new URLSearchParams('demo=1&javier=1'),true).file,'rutas/yerba-buena-san-javier.gpx');
  assert.match(mobile,/loadPoints\(points,previewRoute\.name,\{tiles:true,demo:false\}\)/);
  assert.match(mobile,/retry\.href = previewRoute\.url/);
  assert.match(mobile,/share\(ui\.querySelector\("\.share"\), previewRoute\.url\)/);
@@ -38,4 +40,13 @@ test('textured trees keep the nearest and look-ahead trees within per-species an
  assert.equal(chooseTrees(points,cam,front,85,2,[8,8,8]).length,2);
  assert.equal(chooseTrees([],cam,front,85,3,[1,1,1]).length,0);
  assert.match(art,/cur\.refreshTrees\?\.\(ts\).*__rvVRScenic/);
+});
+
+const gpsSource=mobile.slice(mobile.indexOf('  function gpsMetrics('),mobile.indexOf('  function showGpsPreview('));
+const metrics=vm.runInNewContext(gpsSource+';gpsMetrics');
+test('GPS fallback computes length and ascent independently of WebGL',()=>{
+ const a=metrics([{lat:0,lon:0,ele:10},{lat:0,lon:.001,ele:20},{lat:0,lon:.002,ele:15}]);
+ assert.ok(Math.abs(a.total-222.39)<.1);assert.equal(a.ascent,10);
+ assert.match(mobile,/points=points\|\|await getPreviewPoints\(previewRoute\.file\);showGpsPreview\(ui,points,t\)/);
+ assert.match(mobile,/if \(!s \|\| !r\) return fail\(\)/);
 });
