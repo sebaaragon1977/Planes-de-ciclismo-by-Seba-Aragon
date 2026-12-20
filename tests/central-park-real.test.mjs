@@ -50,3 +50,13 @@ test('GPS fallback computes length and ascent independently of WebGL',()=>{
  assert.match(mobile,/points=points\|\|await getPreviewPoints\(previewRoute\.file\);showGpsPreview\(ui,points,t\)/);
  assert.match(mobile,/if \(!s \|\| !r\) return fail\(\)/);
 });
+
+test('real loop rejects partial elevation but accepts explicitly horizontal geometry',()=>{
+ const gpx=read('../rutas/real-central-park-social.gpx');
+ const p=[...gpx.matchAll(/<trkpt lat="([^"]+)" lon="([^"]+)"><ele>([^<]+)<\/ele><\/trkpt>/g)].map(m=>[+m[2],+m[1],+m[3]]);
+ const mixed=p.map((v,i)=>i===20?v.slice(0,2):v);
+ assert.throws(()=>validateLoop(mixed),/Mixed elevation dimensions/);
+ const flat=validateLoop(p.map(v=>v.slice(0,2)));
+ assert.equal(flat.ascentMeters,null);assert.equal(flat.descentMeters,null);
+ assert.ok(Math.abs(flat.lengthMeters-9860.84)<1);
+});
