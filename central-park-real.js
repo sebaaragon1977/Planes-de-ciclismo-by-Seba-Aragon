@@ -100,7 +100,7 @@ async function nearby(st){
  const p=R().Me(S().d||0),step=.004,lat=Math.floor(p.lat/step),lon=Math.floor(p.lon/step);
  const order=[[0,0],[0,-1],[0,1],[-1,0],[1,0],[-1,-1],[-1,1],[1,-1],[1,1]],max=mobile?5:9;
  const desired=new Set(order.slice(0,max).map(([a,b])=>(lat+a)+":"+(lon+b)));
- for(const [key,t] of st.tiles)if(!desired.has(key)&&t.g){disposeGroup(t.g);st.buildings-=t.n;st.tiles.delete(key);}
+ for(const [key,t] of st.tiles)if(!desired.has(key)){if(t.g){disposeGroup(t.g);st.buildings-=t.n;}st.tiles.delete(key);}
  const want=order.slice(0,max).map(([a,b])=>[lat+a,lon+b]).find(([a,b])=>!st.tiles.has(a+":"+b));if(!want)return;
  const [a,b]=want,key=a+":"+b,box=[b*step,a*step,(b+1)*step,(a+1)*step];st.pending=true;st.tiles.set(key,{});
  try{const f=await query(st,BUILD,box,"HEIGHT_ROOF >= 8 AND HEIGHT_ROOF < 160 AND FEATURE_CODE = 2100","HEIGHT_ROOF,CONSTRUCTION_YEAR",mobile?140:300);if(st.closed)return;const g=new THREE.Group();st.group.add(g);const n=addBuildings(st,f,box,g);st.tiles.set(key,{g,n});st.buildings+=n;}catch(e){if(!st.closed){st.tiles.set(key,{failed:true});console.warn("[real park] buildings",e);}}finally{st.pending=false;}
