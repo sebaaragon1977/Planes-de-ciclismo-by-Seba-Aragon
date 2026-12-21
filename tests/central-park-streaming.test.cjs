@@ -83,3 +83,18 @@ test('pending and closed route states skip requests',async()=>{
  h.st.pending=false;h.st.closed=true;await h.nearby(h.st);
  assert.equal(h.calls.length,0);
 });
+
+test('entering scenic VR during a request discards geometry and permits later reload',async()=>{
+ const h=harness();let resolve;
+ h.context.query=()=>new Promise(r=>{resolve=r;});
+ const pending=h.nearby(h.st);
+ assert.equal(h.st.pending,true);
+ h.window.__rvVRScenic=true;resolve([]);await pending;
+ assert.equal(h.st.tiles.size,0);
+ assert.equal(h.st.buildings,0);
+ assert.equal(h.st.pending,false);
+ h.window.__rvVRScenic=false;h.context.query=async()=>[];
+ await h.nearby(h.st);
+ assert.equal(h.st.tiles.size,1);
+ assert.equal(h.st.buildings,2);
+});
