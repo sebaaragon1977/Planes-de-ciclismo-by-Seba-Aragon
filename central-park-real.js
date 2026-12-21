@@ -96,8 +96,10 @@ async function loadWater(st){
  try{const f=await query(st,WATER,[-73.983,40.765,-73.95,40.802],"1=1","*",100);if(!st.closed)addWater(st,f);}catch(e){if(!st.closed)console.warn("[real park] hydrography",e);}
 }
 async function nearby(st){
- if(st.pending||st.closed||window.__rvVRScenic&&mobile)return;
- const p=R().Me(S().d||0),step=.004,lat=Math.floor(p.lat/step),lon=Math.floor(p.lon/step);
+ if(st.pending||st.closed||window.__rvVRScenic)return;
+ const p=R().Me(S().d||0);
+ if(!Number.isFinite(p?.lat)||!Number.isFinite(p?.lon)||p.lon<bounds[0]||p.lat<bounds[1]||p.lon>bounds[2]||p.lat>bounds[3])return;
+ const step=.004,lat=Math.floor(p.lat/step),lon=Math.floor(p.lon/step);
  const order=[[0,0],[0,-1],[0,1],[-1,0],[1,0],[-1,-1],[-1,1],[1,-1],[1,1]],max=mobile?5:9;
  const desired=new Set(order.slice(0,max).map(([a,b])=>(lat+a)+":"+(lon+b)));
  for(const [key,t] of st.tiles)if(!desired.has(key)){if(t.g){disposeGroup(t.g);st.buildings-=t.n;}st.tiles.delete(key);}
