@@ -1,9 +1,9 @@
 name: Central Park regression
 on:
   push:
-    branches: ['main', 'test/central-park-*']
+    branches: ['main', 'test/central-park-*', 'experiment/park-loop-*']
   pull_request:
-    paths: ['neo.js', 'tests/central-park-lod.test.mjs', 'tests/central-park-geography.test.mjs', 'tools/validate-central-park-loop.mjs', 'tools/assemble-central-park-osm.mjs', 'movil.js', 'central-park-real-arte.js', 'rutas/real-central-park-social.gpx', 'tests/central-park-real.test.mjs', 'index.html', '.github/workflows/central-park-regression.yml']
+    paths: ['central-park-real.js', 'tests/central-park-streaming.test.cjs', 'neo.js', 'tests/central-park-lod.test.mjs', 'tests/central-park-geography.test.mjs', 'tools/validate-central-park-loop.mjs', 'tools/assemble-central-park-osm.mjs', 'movil.js', 'central-park-real-arte.js', 'rutas/real-central-park-social.gpx', 'tests/central-park-real.test.mjs', 'index.html', '.github/workflows/central-park-regression.yml']
 permissions:
   contents: read
 jobs:
@@ -32,3 +32,8 @@ jobs:
           node --check movil.js
           node --input-type=module --check < central-park-real-arte.js
           node --test tests/central-park-real.test.mjs
+
+      - name: Central Park streaming regression
+        run: |
+          node --check central-park-real.js
+          node --test tests/central-park-streaming.test.cjs
