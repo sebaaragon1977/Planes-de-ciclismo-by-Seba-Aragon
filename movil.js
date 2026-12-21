@@ -254,8 +254,10 @@
     if (innerWidth < 365 || innerHeight < 500) ui.querySelector("header a").textContent = t[1] + " →";
     let points, fallbackStarted=false, paintTimer=null, contextCanvas=null;
     const onVisibility = () => { if (!fallbackStarted && document.hidden && s?.riding) $("btnStart").click(); };
-    const fail = async () => {
+    const fail = async (event) => {
       if(fallbackStarted)return;fallbackStarted=true;
+      // Own the lost context so the browser can restore it on a later retry.
+      event?.preventDefault?.();
       if(paintTimer!==null){clearInterval(paintTimer);paintTimer=null;}
       document.removeEventListener("visibilitychange",onVisibility);
       contextCanvas?.removeEventListener("webglcontextlost",fail);
