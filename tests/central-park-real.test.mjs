@@ -50,3 +50,33 @@ test('GPS fallback computes length and ascent independently of WebGL',()=>{
  assert.match(mobile,/points=points\|\|await getPreviewPoints\(previewRoute\.file\);showGpsPreview\(ui,points,t\)/);
  assert.match(mobile,/if \(!s \|\| !r\) return fail\(\)/);
 });
+
+test('phone demo starts clear and allows panel and playback control in three languages',()=>{
+ const block=mobile.slice(mobile.indexOf('    let compact;'),mobile.indexOf('    if (innerWidth < 365'));
+ for(const [lang,open,close] of [['es','Menú','Cerrar'],['en','Menu','Close'],['pt','Menu','Fechar']]){
+  let clicks=0;
+  const element=()=>({children:[],append(...items){this.children.push(...items)},setAttribute(k,v){this[k]=v}});
+  const ui={classList:{add(){}},querySelector:s=>s,append(sheet,bar){this.sheet=sheet;this.toggle=bar.children[1]},addEventListener(){}};
+  const make=vm.runInNewContext('(phone)=>{'+block+';return compact;}',{
+   document:{documentElement:{lang},createElement:element},ui,set(){},previewRoute:{credit:'GPS'},t:[],
+   $:id=>({click(){assert.equal(id,'rvPause');clicks++}})
+  });
+  assert.equal(make(false),undefined);
+  const c=make(true), toggle=ui.toggle;
+  assert.equal(c.play.hidden,true);
+  c.play.onclick();assert.equal(clicks,1);
+  assert.equal(toggle.textContent,open);assert.equal(ui.sheet.hidden,true);
+  assert.deepEqual(ui.sheet.children,['header','footer']);
+  toggle.onclick();assert.equal(toggle.textContent,close);assert.equal(ui.sheet.hidden,false);
+  toggle.onclick();assert.equal(ui.sheet.hidden,true);assert.equal(toggle['aria-expanded'],'false');
+ }
+});
+
+test('canopy shade wraps at lap seam, remains bounded and preserves uncovered road',()=>{
+ const light=vm.runInNewContext(art.slice(art.indexOf('function canopyLight('),art.indexOf('function shadeParkRoad('))+';canopyLight');
+ const rt={n:101,total:500}, pos={getX:i=>i%2?3:-3,getZ:i=>Math.floor(i/2)*5};
+ const clear=light(rt,pos,[]);assert.ok(clear.every(x=>x===1));
+ const rgb=light(rt,pos,[{k:99,x:-10.8,z:3.6,h:10,rad:5}]);
+ assert.equal(rgb.length,606);assert.ok(rgb.every(x=>x>=.70&&x<=1));
+ assert.ok(rgb[0]<rgb[3]);assert.equal(rgb[300],1);assert.deepEqual(rgb.slice(0,6),rgb.slice(-6));
+});
