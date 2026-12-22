@@ -114,3 +114,26 @@ test('moving far away during a request discards stale geometry and loads the new
  assert.equal(h.st.tiles.size,1);
  assert.equal(h.st.buildings,2);
 });
+
+for(const mobile of [true,false]){
+ test('diagonal tile after movement respects device budget: '+mobile,async()=>{
+  const h=harness({mobile});let resolve;
+  h.context.query=()=>new Promise(r=>{resolve=r;});
+  const pending=h.nearby(h.st);
+  h.position={lat:40.785,lon:-73.965};
+  resolve([]);await pending;
+  assert.equal(h.st.buildings,mobile?0:2);
+  assert.equal(h.st.pending,false);
+ });
+}
+test('moving outside map bounds during fetch discards geometry',async()=>{
+ const h=harness();let resolve;
+ h.position={lat:40.8049,lon:-73.97};
+ h.context.query=()=>new Promise(r=>{resolve=r;});
+ const pending=h.nearby(h.st);
+ h.position={lat:40.8051,lon:-73.97};
+ resolve([]);await pending;
+ assert.equal(h.st.buildings,0);
+ assert.equal(h.st.tiles.size,0);
+ assert.equal(h.st.pending,false);
+});
