@@ -116,6 +116,40 @@ function selectParkTrees(points, cam, front, radius, limit, capacities) {
   return result;
 }
 
+// Soft, baked canopy shade. Approximate a single afternoon light direction
+// using nearby crowns, keeping both sides of the lap seam identical.
+function canopyLight(rt, positions, trees) {
+  const n=rt.n-1, shade=new Float32Array(n*2);
+  const reach=Math.min(Math.floor((n-1)/2),Math.ceil(40*n/rt.total));
+  for(const tree of trees){
+    const cx=tree.x+.78*tree.h, cz=tree.z-.36*tree.h, radius=tree.rad*1.6;
+    for(let offset=-reach;offset<=reach;offset++){
+      const j=(tree.k+offset+n)%n;
+      for(let side=0;side<2;side++){
+        const id=j*2+side, dx=positions.getX(id)-cx, dz=positions.getZ(id)-cz;
+        const f=1-(dx*dx+dz*dz)/(radius*radius);
+        if(f>0)shade[id]=Math.max(shade[id],f*f*(3-2*f));
+      }
+    }
+  }
+  const rgb=new Float32Array(rt.n*6);
+  for(let i=0;i<rt.n*2;i++){
+    const a=shade[i%(2*n)];
+    rgb.set([1-.29*a,1-.245*a,1-.18*a],3*i);
+  }
+  return rgb;
+}
+function shadeParkRoad(st,trees){
+  const road=st.w.children.find(o=>o.isMesh && o.geometry?.attributes.position?.count===2*st.rt.n && o.material?.userData?.rvRoadTheme);
+  if(!road || road.geometry.attributes.color)return;
+  const geo=road.geometry, mat=road.material, previous=mat.vertexColors;
+  const attr=new THREE.BufferAttribute(canopyLight(st.rt,geo.attributes.position,trees),3);
+  geo.setAttribute("color",attr);mat.vertexColors=true;mat.needsUpdate=true;
+  st.restoreShade=()=>{
+    if(geo.attributes.color===attr)geo.deleteAttribute("color");
+    mat.vertexColors=previous;mat.needsUpdate=true;
+  };
+}
 function addTrees(st) {
   const { rt, halfW, soil, dist, tangent, group } = st, r = rng(1857);
   const trunks = [], crowns = [[], [], [], []], points = [], waterNear = (x, z) => st.waters.some((e) => e.inside(x, z, 10));
@@ -128,9 +162,11 @@ function addTrees(st) {
       const off = halfW + 6 + j * 13 + r() * 9, x = rt.x[k] - tz * off * side + (r() - .5) * 6, z = rt.z[k] + tx * off * side + (r() - .5) * 6;
       if (dist(x, z) < halfW + 5 || busy(x, z)) continue;
       const y = soil(x, z), h = 9 + r() * 10, rad = 3 + r() * 3, kind = Math.floor(r() * 4);
-      points.push({ x, y, z, h, ti: trunks.length, ci: crowns[kind].length, kind });
+      points.push({ x, y, z, h, k, rad, ti: trunks.length, ci: crowns[kind].length, kind });
       trunks.push([x, y + h * .3, z, .28, h * .6, .28]);
-      crowns[kind].push([x, y + h * .72, z, rad, h * .4, rad * .9], [x + rad * .5, y + h * .6, z - rad * .3, rad * .7, h * .28, rad * .7]);
+      const angle=(k*2.39996+j*1.73+side), spread=.46+.16*Math.sin(angle*3);
+      crowns[kind].push([x,y+h*.72,z,rad,h*.4,rad*(.92+.14*Math.cos(angle))],
+        [x+rad*spread*Math.cos(angle),y+h*(.59+.06*Math.sin(angle)),z+rad*spread*Math.sin(angle),rad*.73,h*.28,rad*.68]);
     }
   }
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), sc = new THREE.Vector3();
@@ -138,10 +174,33 @@ function addTrees(st) {
   const bark = st.mat({ color: 0x5b4636, roughness: .95 });
   const trunkMesh = inst(st.geo(new THREE.CylinderGeometry(.7, 1, 1, 7)), bark, trunks);
   const crownGeo = st.geo(new THREE.IcosahedronGeometry(1, 1));
-  { const a = crownGeo.attributes.position, v = new THREE.Vector3(); for (let i = 0; i < a.count; i++) { v.fromBufferAttribute(a, i); const n = 1 + .16 * Math.sin(v.x * 5.1 + v.y * 3.7) * Math.cos(v.z * 4.3); a.setXYZ(i, v.x * n, v.y * n, v.z * n); } crownGeo.computeVertexNormals(); }
-  const colors = [0xc79a3c, 0x8a8a3a, 0xc8702c, 0x6f7f3a];
-  const crownMeshes = crowns.map((list, j) => inst(crownGeo, st.mat({ color: colors[j], roughness: .9, flatShading: true }), list));
+  // Radial normals keep duplicated vertices smooth. Darker undersides suggest
+  // ambient occlusion without a per-frame shadow pass.
+  const pos=crownGeo.attributes.position, normal=crownGeo.attributes.normal;
+  const tint=new Float32Array(pos.count*3), v=new THREE.Vector3();
+  for(let i=0;i<pos.count;i++){
+    v.fromBufferAttribute(pos,i).normalize();
+    const noise=Math.sin(v.x*5.1+v.y*3.7)*Math.cos(v.z*4.3);
+    const scale=1+.16*noise, light=.72+.24*v.y+.06*noise;
+    pos.setXYZ(i,v.x*scale,v.y*scale,v.z*scale);
+    normal.setXYZ(i,v.x,v.y,v.z);
+    tint.set([light,light+.025,light+.045],3*i);
+  }
+  crownGeo.setAttribute("color",new THREE.BufferAttribute(tint,3));
+  const colors = [0xc59b46,0x858c45,0xb96430,0x617d3c];
+  const crownMeshes = crowns.map((list,j)=>{
+    const mesh=inst(crownGeo,st.mat({color:colors[j],roughness:.95,vertexColors:true}),list);
+    if(mesh){
+      const variation=rng(830+j), c=new THREE.Color();
+      for(let i=0;i<list.length;i+=2){
+        c.setRGB(.8+.2*variation(),.82+.18*variation(),.78+.22*variation());
+        mesh.setColorAt(i,c);mesh.setColorAt(i+1,c);
+      }
+    }
+    return mesh;
+  });
   st.trees = points.length;
+  st.shadeTrees=points;
   // Cerca de la cámara: árboles texturados de la biblioteca de RutaViva (ez-tree, CC0)
   const hd = [], zero = new THREE.Matrix4().makeScale(0, 0, 0); let near = [], last = -1e9, lastD = -1e9, lastScenic = null;
   const restore = (mesh, list, i) => { if (!mesh) return; const a = list[i]; p.set(a[0], a[1], a[2]); sc.set(a[3], a[4], a[5]); q.identity(); m4.compose(p, q, sc); mesh.setMatrixAt(i, m4); };
@@ -338,6 +397,7 @@ function build(st) {
 
 function teardown() {
   if (!cur) return; const st = cur; cur = null; st.closed = true; window.__RV_PARK_ART = false;
+  st.restoreShade?.();
   for (const o of st.hidden) o.visible = true;
   st.group.removeFromParent(); for (const g of st.geos) g.dispose(); for (const m of st.mats) m.dispose(); for (const t of st.texs) t.dispose();
 }
@@ -346,6 +406,7 @@ function tick() {
   if (cur && (cur.rt !== rt || cur.w !== w || s.loading)) teardown();
   if (!rt || (rt.name || "").trim() !== NAME || s.loading || !w) return;
   if (!cur) { window.__RV_PARK_ART = true; cur = setup(rt, w); try { build(cur); } catch (e) { console.warn("[park art]", e); } }
+  if(cur.shadeTrees && !cur.restoreShade)shadeParkRoad(cur,cur.shadeTrees);
   // árboles genéricos que aparezcan tarde (relieve/suelo) también se esconden
   w.traverse((o) => { if (o.isInstancedMesh && (o.userData.rvTree || o.userData.rvTrunk) && o.visible && !cur.group.getObjectById(o.id)) { o.visible = false; cur.hidden.push(o); } });
 }
