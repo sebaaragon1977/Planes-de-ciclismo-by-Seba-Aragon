@@ -16,9 +16,10 @@ const wrap=(x,n)=>((x%n)+n)%n;
 const seed=n=>{let x=n>>>0;return()=>((x=(Math.imul(x,1664525)+1013904223)>>>0)/4294967296)};
 const T=(es,en,pt)=>({es,en,pt})[document.documentElement.lang.slice(0,2)]||en;
 const fmt=t=>{const s=Math.floor(Math.max(0,t)||0);return [Math.floor(s/3600),Math.floor(s/60)%60,s%60].map(x=>String(x).padStart(2,"0")).join(":")};
-function canvas(w,h,draw){const c=document.createElement("canvas");c.width=w;c.height=h;draw(c.getContext("2d"),w,h);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=Math.min(8,R().renderer.capabilities.getMaxAnisotropy()||1);return t;}
+function canvas(w,h,draw){const c=document.createElement("canvas");c.width=w;c.height=h;draw(c.getContext("2d"),w,h);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=Math.min(mobile?2:8,R().renderer.capabilities.getMaxAnisotropy()||1);return t;}
 function facade(kind){
- return canvas(256,256,(c,w,h)=>{const rand=seed(731+kind),pal=[["#b9ac98","#5c625e","#d2c3a8"],["#92796b","#414f57","#b9a295"],["#a1adb3","#345461","#c3cbd0"]][kind];
+ return canvas(mobile?128:256,mobile?128:256,(c,w,h)=>{const rand=seed(731+kind),pal=[["#b9ac98","#5c625e","#d2c3a8"],["#92796b","#414f57","#b9a295"],["#a1adb3","#345461","#c3cbd0"]][kind];
+ if(mobile){c.scale(.5,.5);w*=2;h*=2;}
  c.fillStyle=pal[0];c.fillRect(0,0,w,h);
  for(let i=0;i<4000;i++){c.fillStyle=rand()<.5?"#ffffff13":"#19242a12";c.fillRect(rand()*w,rand()*h,1+rand()*2,1+rand()*2);}
  for(let y=0;y<h;y+=64){c.fillStyle=pal[2];c.fillRect(0,y+1,w,3);for(let x=0;x<w;x+=64){c.fillStyle="#292b2b65";c.fillRect(x+12,y+10,42,43);c.fillStyle=pal[2];c.fillRect(x+13,y+9,36,42);const g=c.createLinearGradient(x+17,y+13,x+46,y+48);g.addColorStop(0,"#b5c9d1");g.addColorStop(.35,pal[1]);g.addColorStop(1,"#253b49");c.fillStyle=g;c.fillRect(x+17,y+13,28,34);c.fillStyle=pal[2];c.fillRect(x+30,y+13,2,34);c.fillRect(x+17,y+31,28,2);c.fillRect(x+10,y+49,42,4);}}
@@ -96,7 +97,9 @@ async function loadWater(st){
  try{const f=await query(st,WATER,[-73.983,40.765,-73.95,40.802],"1=1","*",100);if(!st.closed)addWater(st,f);}catch(e){if(!st.closed)console.warn("[real park] hydrography",e);}
 }
 async function nearby(st){
- if(st.pending||st.closed||window.__rvVRScenic)return;
+ if(st.closed)return;
+ if(window.__rvVRScenic){for(const [key,t] of st.tiles){if(t.g){disposeGroup(t.g);st.buildings-=t.n;st.tiles.delete(key);}}return;}
+ if(st.pending)return;
  const p=R().Me(S().d||0);
  if(!Number.isFinite(p?.lat)||!Number.isFinite(p?.lon)||p.lon<bounds[0]||p.lat<bounds[1]||p.lon>bounds[2]||p.lat>bounds[3])return;
  const step=.004,lat=Math.floor(p.lat/step),lon=Math.floor(p.lon/step);
@@ -105,7 +108,7 @@ async function nearby(st){
  for(const [key,t] of st.tiles)if(!desired.has(key)){if(t.g){disposeGroup(t.g);st.buildings-=t.n;}st.tiles.delete(key);}
  const want=order.slice(0,max).map(([a,b])=>[lat+a,lon+b]).find(([a,b])=>{const t=st.tiles.get(a+":"+b);return !t||(t.failed&&performance.now()>=t.retryAt);});if(!want)return;
  const [a,b]=want,key=a+":"+b,box=[b*step,a*step,(b+1)*step,(a+1)*step];st.pending=true;st.tiles.set(key,{});
- try{const f=await query(st,BUILD,box,"HEIGHT_ROOF >= 8 AND HEIGHT_ROOF < 160 AND FEATURE_CODE = 2100","HEIGHT_ROOF,CONSTRUCTION_YEAR",mobile?140:300);if(st.closed)return;if(window.__rvVRScenic){st.tiles.delete(key);return;}const current=R().Me(S().d||0);if(!Number.isFinite(current?.lat)||!Number.isFinite(current?.lon)||!order.slice(0,max).some(([da,db])=>Math.floor(current.lat/step)+da===a&&Math.floor(current.lon/step)+db===b)||current.lon<bounds[0]||current.lat<bounds[1]||current.lon>bounds[2]||current.lat>bounds[3]){st.tiles.delete(key);return;}const g=new THREE.Group();st.group.add(g);const n=addBuildings(st,f,box,g);st.tiles.set(key,{g,n});st.buildings+=n;}catch(e){if(!st.closed){st.tiles.set(key,{failed:true,retryAt:performance.now()+60000});console.warn("[real park] buildings",e);}}finally{st.pending=false;}
+ try{const f=await query(st,BUILD,box,"HEIGHT_ROOF >= 8 AND HEIGHT_ROOF < 160 AND FEATURE_CODE = 2100","HEIGHT_ROOF,CONSTRUCTION_YEAR",mobile?140:300);if(st.closed)return;if(window.__rvVRScenic){st.tiles.delete(key);return;}const current=R().Me(S().d||0);if(!Number.isFinite(current?.lat)||!Number.isFinite(current?.lon)||!order.slice(0,max).some(([da,db])=>Math.floor(current.lat/step)+da===a&&Math.floor(current.lon/step)+db===b)||current.lon<bounds[0]||current.lat<bounds[1]||current.lon>bounds[2]||current.lat>bounds[3]){st.tiles.delete(key);return;}const g=new THREE.Group();st.group.add(g);const n=addBuildings(st,f,box,g);st.tiles.set(key,{g,n});st.buildings+=n;}catch(e){if(!st.closed){if(window.__rvVRScenic){st.tiles.delete(key);}else{st.tiles.set(key,{failed:true,retryAt:performance.now()+60000});console.warn("[real park] buildings",e);}}}finally{st.pending=false;}
 }
 function teardown(){if(!cur)return;const st=cur;cur=null;st.closed=true;for(const a of st.controllers)a.abort();disposeGroup(st.group);for(const m of [...st.mats,st.roof,st.water])m.dispose();for(const t of st.maps)t.dispose();st.hud.remove();st.attr.remove();}
 function tick(){

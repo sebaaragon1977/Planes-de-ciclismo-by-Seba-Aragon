@@ -137,3 +137,23 @@ test('moving outside map bounds during fetch discards geometry',async()=>{
  assert.equal(h.st.tiles.size,0);
  assert.equal(h.st.pending,false);
 });
+
+test('scenic VR releases cached buildings once and reloads on exit',async()=>{
+ const h=harness();h.fail=false;await h.nearby(h.st);
+ const group=[...h.st.tiles.values()][0].g;
+ h.window.__rvVRScenic=true;await h.nearby(h.st);await h.nearby(h.st);
+ assert.deepEqual(h.disposed,[group]);assert.equal(h.st.buildings,0);
+ assert.equal(h.st.tiles.size,0);assert.equal(h.calls.length,1);
+ h.window.__rvVRScenic=false;await h.nearby(h.st);
+ assert.equal(h.st.buildings,2);assert.equal(h.calls.length,2);
+});
+
+test('failed in-flight request during scenic VR does not delay reload',async()=>{
+ const h=harness();let reject;
+ h.context.query=()=>new Promise((_,r)=>{reject=r;});
+ const pending=h.nearby(h.st);
+ h.window.__rvVRScenic=true;reject(Error('offline'));await pending;
+ assert.equal(h.st.tiles.size,0);assert.equal(h.st.pending,false);
+ h.window.__rvVRScenic=false;h.context.query=async()=>[];
+ await h.nearby(h.st);assert.equal(h.st.buildings,2);
+});
