@@ -32,9 +32,9 @@ function setup(rt,w){
  const mats=maps.map(map=>new THREE.MeshStandardMaterial({map,roughness:.77,metalness:.05,bumpMap:map,bumpScale:.035}));
  const roof=new THREE.MeshStandardMaterial({color:0x777a76,roughness:.94});
  const water=new THREE.MeshStandardMaterial({color:0x477879,roughness:.24,metalness:.23,transparent:true,opacity:.83,side:THREE.DoubleSide,depthWrite:false});
- const uniforms={time:{value:0}};
- water.onBeforeCompile=sh=>{sh.uniforms.rvTime=uniforms.time;sh.vertexShader="varying vec2 rvWater;\n"+sh.vertexShader.replace("#include <begin_vertex>","#include <begin_vertex>\n rvWater=position.xz;");sh.fragmentShader="uniform float rvTime; varying vec2 rvWater;\n"+sh.fragmentShader.replace("#include <color_fragment>","#include <color_fragment>\n float ripple=sin(rvWater.x*1.4+rvWater.y*.9+rvTime*.8)*sin(rvWater.y*2.1-rvTime*.6); diffuseColor.rgb*=.98+.035*ripple;");};
- water.customProgramCacheKey=()=>"real-park-water-1";
+ const uniforms={time:{value:0},rippleStrength:{value:.035}};
+ water.onBeforeCompile=sh=>{sh.uniforms.rvTime=uniforms.time;sh.uniforms.rvRippleStrength=uniforms.rippleStrength;sh.vertexShader="varying vec2 rvWater;\n"+sh.vertexShader.replace("#include <begin_vertex>","#include <begin_vertex>\n rvWater=position.xz;");sh.fragmentShader="uniform float rvTime; uniform float rvRippleStrength; varying vec2 rvWater;\n"+sh.fragmentShader.replace("#include <color_fragment>","#include <color_fragment>\n if(rvRippleStrength>0.0){float ripple=sin(rvWater.x*1.4+rvWater.y*.9+rvTime*.8)*sin(rvWater.y*2.1-rvTime*.6); diffuseColor.rgb*=.98+rvRippleStrength*ripple;}");};
+ water.customProgramCacheKey=()=>"real-park-water-2";
  const lat0=rt.lat[0],lon0=rt.lon[0],x0=rt.x[0],z0=rt.z[0],midLat=(Math.min(...rt.lat)+Math.max(...rt.lat))/2;
  const project=(lon,lat)=>[(lon-lon0)*111194.9266*Math.cos(midLat*Math.PI/180)+x0,-(lat-lat0)*111194.9266+z0];
  const soil=(x,z)=>{const a=window.__SUELO?.at?.(x,z);if(Number.isFinite(a))return a;return Number(S().heightFn?.(x,z))||0;};
@@ -85,7 +85,7 @@ function addWater(st,features){
    // Mantener satélite debajo; una lámina sobre la superficie real sin excavar el terreno.
    const y=st.soil(center[0],center[1])+.15,b=batch();
    for(const tri of THREE.ShapeUtils.triangulateShape(p.map(q=>new THREE.Vector2(...q)),[])){for(const j of tri){const q=p[j];vertex(b,[q[0],y,q[1]],q[0]/10,q[1]/10);}}
-   const o=mesh(b,st.water,"nyc-water");if(o){st.group.add(o);st.waterBodies++;}
+   const o=mesh(b,st.water,"nyc-water");if(o){o.receiveShadow=false;st.group.add(o);st.waterBodies++;}
   }
  }
 }
@@ -119,7 +119,10 @@ function tick(){
  const st=cur;const elapsed=s.elapsed||0,d=s.d||0,laps=s.laps||0;
  if(elapsed<st.lastElapsed||laps<st.laps){st.lapStart=0;st.best=null;st.laps=0;}
  if(laps>st.laps){const current=elapsed-st.lapStart;if((s.d0||0)<5||st.laps>0)st.best=st.best===null?current:Math.min(st.best,current);st.lapStart=elapsed;st.laps=laps;}
- st.lastElapsed=elapsed;st.lastD=d;st.uniforms.time.value=performance.now()/1000;
+ st.lastElapsed=elapsed;st.lastD=d;
+ if(!mobile&&!window.__rvVRScenic)st.uniforms.time.value=performance.now()/1000;
+ // Keep geographic water surfaces in scenic VR, but skip animated ripples on constrained devices.
+ st.uniforms.rippleStrength.value=(mobile||window.__rvVRScenic)?0:.035;
  const dist=Math.max(0,laps*rt.total+d-(s.d0||0))/1000;
  st.hud.textContent=T("Vuelta","Lap","Volta")+" "+(laps+1)+" · "+(d/1000).toFixed(2)+"/"+(rt.total/1000).toFixed(2)+" km · "+T("Total","Total","Total")+" "+dist.toFixed(2)+" km · "+fmt(elapsed-st.lapStart)+(st.best!==null?" · "+T("Mejor","Best","Melhor")+" "+fmt(st.best):"");
  st.hud.hidden=!!window.__rvVRScenic;
