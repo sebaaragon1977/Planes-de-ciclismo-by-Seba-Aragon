@@ -85,7 +85,7 @@ function addWater(st,features){
    // Mantener satélite debajo; una lámina sobre la superficie real sin excavar el terreno.
    const y=st.soil(center[0],center[1])+.15,b=batch();
    for(const tri of THREE.ShapeUtils.triangulateShape(p.map(q=>new THREE.Vector2(...q)),[])){for(const j of tri){const q=p[j];vertex(b,[q[0],y,q[1]],q[0]/10,q[1]/10);}}
-   const o=mesh(b,st.water,"nyc-water");if(o){st.group.add(o);st.waterBodies++;}
+   const o=mesh(b,st.water,"nyc-water");if(o){o.receiveShadow=false;st.group.add(o);st.waterBodies++;}
   }
  }
 }
