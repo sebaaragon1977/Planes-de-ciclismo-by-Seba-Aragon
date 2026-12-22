@@ -119,7 +119,8 @@ function tick(){
  const st=cur;const elapsed=s.elapsed||0,d=s.d||0,laps=s.laps||0;
  if(elapsed<st.lastElapsed||laps<st.laps){st.lapStart=0;st.best=null;st.laps=0;}
  if(laps>st.laps){const current=elapsed-st.lapStart;if((s.d0||0)<5||st.laps>0)st.best=st.best===null?current:Math.min(st.best,current);st.lapStart=elapsed;st.laps=laps;}
- st.lastElapsed=elapsed;st.lastD=d;st.uniforms.time.value=performance.now()/1000;
+ st.lastElapsed=elapsed;st.lastD=d;
+ if(!mobile&&!window.__rvVRScenic)st.uniforms.time.value=performance.now()/1000;
  // Keep geographic water surfaces in scenic VR, but skip animated ripples on constrained devices.
  st.uniforms.rippleStrength.value=(mobile||window.__rvVRScenic)?0:.035;
  const dist=Math.max(0,laps*rt.total+d-(s.d0||0))/1000;
