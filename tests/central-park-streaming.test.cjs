@@ -98,3 +98,19 @@ test('entering scenic VR during a request discards geometry and permits later re
  assert.equal(h.st.tiles.size,1);
  assert.equal(h.st.buildings,2);
 });
+
+test('moving far away during a request discards stale geometry and loads the new sector',async()=>{
+ const h=harness();let resolve;
+ h.context.query=()=>new Promise(r=>{resolve=r;});
+ const pending=h.nearby(h.st);
+ assert.equal(h.st.pending,true);
+ h.position={lat:40.8,lon:-73.95};
+ resolve([]);await pending;
+ assert.equal(h.st.tiles.size,0);
+ assert.equal(h.st.buildings,0);
+ assert.equal(h.st.pending,false);
+ h.context.query=async()=>[];
+ await h.nearby(h.st);
+ assert.equal(h.st.tiles.size,1);
+ assert.equal(h.st.buildings,2);
+});
