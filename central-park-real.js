@@ -96,7 +96,9 @@ async function loadWater(st){
  try{const f=await query(st,WATER,[-73.983,40.765,-73.95,40.802],"1=1","*",100);if(!st.closed)addWater(st,f);}catch(e){if(!st.closed)console.warn("[real park] hydrography",e);}
 }
 async function nearby(st){
- if(st.pending||st.closed||window.__rvVRScenic)return;
+ if(st.closed)return;
+ if(window.__rvVRScenic){for(const [key,t] of st.tiles){if(t.g){disposeGroup(t.g);st.buildings-=t.n;st.tiles.delete(key);}}return;}
+ if(st.pending)return;
  const p=R().Me(S().d||0);
  if(!Number.isFinite(p?.lat)||!Number.isFinite(p?.lon)||p.lon<bounds[0]||p.lat<bounds[1]||p.lon>bounds[2]||p.lat>bounds[3])return;
  const step=.004,lat=Math.floor(p.lat/step),lon=Math.floor(p.lon/step);
