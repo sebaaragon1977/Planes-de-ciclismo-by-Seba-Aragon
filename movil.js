@@ -40,7 +40,7 @@
     .rvFirst .primary,#rvTour .go{background:#ff7b42;color:#111921;border-color:transparent}
     .rvFirst .ride{color:#ffc4a2;background:#312324;line-height:1.5}
     #rvFast{margin:7px 0;width:100%;min-height:38px}
-    body.rv-preview>:not(#view):not(#rvTour){display:none!important}
+    html body.rv-preview>:not(#view):not(#rvTour){display:none!important}
     #rvTour{position:fixed;inset:0;z-index:15000;display:flex;flex-direction:column;justify-content:space-between;align-items:center;pointer-events:none;background:linear-gradient(#091524bd,transparent 28%,transparent 55%,#05101de8)}
     #rvTour>*{pointer-events:auto;width:min(100%,480px);padding:12px 14px}
     #rvTour header{padding-top:max(12px,env(safe-area-inset-top))}
@@ -79,6 +79,20 @@
     @media(max-width:365px){#rvTour .controls{gap:4px}#rvTour .controls button{font-size:12px;padding:6px}#rvTour .controls .step{flex-basis:44px}}
     @media(max-height:730px) and (orientation:portrait){#rvTour footer{padding:6px 10px}#rvTour .box{padding:8px 10px}#rvTour p{font-size:12px;margin-bottom:5px}#rvTour .help{margin:6px 0 0}#rvTour .share{min-height:32px}#rvTour .credit{font-size:9px}#rvTour header a{font-size:12px;padding:6px}}
     @media(max-height:580px){#rvTour .statsLabel{display:none}#rvTour p{font-size:12px}#rvTour .share{min-height:34px}}
+    #rvTour.rv-phone{background:none;display:block;overflow:hidden}
+    #rvTour.rv-phone>.rv-bar{position:absolute;top:max(8px,env(safe-area-inset-top));right:max(10px,env(safe-area-inset-right));display:flex;gap:6px;width:auto;padding:0;z-index:2}
+    #rvTour .rv-bar button{min-width:44px;background:#0b182bd9;border-radius:24px;padding:0 13px;font-size:13px;box-shadow:0 1px 6px #0003}
+    #rvTour.rv-phone>.rv-sheet{position:absolute;right:max(8px,env(safe-area-inset-right));top:calc(max(8px,env(safe-area-inset-top)) + 52px);bottom:auto;max-height:calc(100% - max(8px,env(safe-area-inset-top)) - 64px - env(safe-area-inset-bottom));width:min(370px,calc(100% - 16px - env(safe-area-inset-left) - env(safe-area-inset-right)));padding:8px;overflow:auto;overscroll-behavior:contain;background:#091525ed;border-radius:18px}
+    #rvTour.rv-phone .rv-sheet header,#rvTour.rv-phone .rv-sheet footer{width:100%;max-width:none;padding:0}
+    #rvTour.rv-phone .rv-sheet .box{margin-top:6px;padding:9px}
+    #rvTour.rv-phone .rv-sheet .help,#rvTour.rv-phone .rv-sheet .credit{display:none}
+    #rvTour.rv-phone .rv-sheet .routes a{min-height:42px}
+    #rvTour.rv-phone>.rv-source{position:absolute;bottom:max(4px,env(safe-area-inset-bottom));left:max(6px,env(safe-area-inset-left));width:auto;max-width:90%;padding:2px 5px;background:#0715229c;border-radius:5px;font-size:10px;pointer-events:none}
+    #rvTour.rv-phone>.rv-loading{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:auto;background:#071522cf;border-radius:12px}
+    #rvTour.rv-phone.is-fallback{background:#101d2a;overflow:auto;padding-top:calc(56px + env(safe-area-inset-top))}
+    #rvTour.rv-phone.is-fallback .gpsPreview{width:100%;max-width:600px;margin:auto}
+    #rvTour.rv-phone.is-fallback .rv-sheet{z-index:1}
+    #rvTour.rv-phone.is-fallback .rv-source{display:none} #rvTour.rv-phone.is-fallback .rv-sheet .credit{display:block}
   `;
   document.head.append(style);
 
@@ -195,7 +209,7 @@
     if($("rvGpsPreview"))return;
     const lang=document.documentElement.lang, label=lang==="en"?"GPS route preview · 2D":lang==="pt"?"Prévia do percurso GPS · 2D":"Vista del recorrido GPS · 2D";
     const section=document.createElement("section");section.id="rvGpsPreview";section.className="gpsPreview";section.innerHTML='<canvas aria-label="'+label+'" role="img"></canvas><small id="rvGpsInfo"></small><input type="range" min="0" max="1000" value="0" aria-label="'+label+'">';
-    ui.classList.add("is-fallback");ui.querySelector("footer").before(section);
+    ui.classList.add("is-fallback");(ui.querySelector(".rv-sheet")||ui.querySelector("footer")).before(section);
     const cv=section.querySelector("canvas"),slider=section.querySelector("input"),metrics=gpsMetrics(points);
     const rad=Math.PI/180,avg=points.reduce((a,p)=>a+p.lat,0)/points.length,xScale=Math.cos(avg*rad);
     const xs=points.map(p=>p.lon*xScale),ys=points.map(p=>-p.lat),xmin=Math.min(...xs),xmax=Math.max(...xs),ymin=Math.min(...ys),ymax=Math.max(...ys);
@@ -250,12 +264,36 @@
       </div></footer>`;
     document.body.append(ui);
     share(ui.querySelector(".share"), previewRoute.url);
-    if (phone) set("rv_intro_3d");
+    let compact;
+    if (phone) {
+      set("rv_intro_3d");
+      const labels=({en:["Menu","Close"],pt:["Menu","Fechar"]})[document.documentElement.lang]||["Menú","Cerrar"];
+      ui.classList.add("rv-phone");
+      const sheet=document.createElement("div"),bar=document.createElement("div");
+      sheet.id="rvDemoPanel";sheet.className="rv-sheet";sheet.hidden=true;
+      sheet.append(ui.querySelector("header"),ui.querySelector("footer"));
+      bar.className="rv-bar";
+      const toggle=document.createElement("button"),play=document.createElement("button");
+      play.hidden=true;play.onclick=()=>$("rvPause").click();
+      toggle.setAttribute("aria-controls",sheet.id);
+      const expand=open=>{
+        sheet.hidden=!open;toggle.setAttribute("aria-expanded",String(open));
+        toggle.textContent=labels[Number(open)];
+      };
+      toggle.onclick=()=>expand(sheet.hidden);expand(false);
+      ui.addEventListener("keydown",e=>{if(e.key==="Escape"){expand(false);toggle.focus();}});
+      const source=document.createElement("small"),loading=document.createElement("small");
+      source.className="rv-source";source.textContent=previewRoute.credit;
+      loading.className="rv-loading";loading.textContent=t[3];loading.setAttribute("role","status");
+      bar.append(play,toggle);ui.append(sheet,bar,source,loading);
+      compact={play,source,loading,expand};
+    }
     if (innerWidth < 365 || innerHeight < 500) ui.querySelector("header a").textContent = t[1] + " →";
     let points, fallbackStarted=false;
     const fail = async () => {
       if(fallbackStarted)return;fallbackStarted=true;
       ui.querySelector(".controls").hidden = true;
+      if(compact){compact.play.hidden=true;compact.loading.hidden=true;compact.expand(true);}
       $("rvHint").textContent = t[16];
       try { points=points||await getPreviewPoints(previewRoute.file);showGpsPreview(ui,points,t);
         $("rvHint").textContent = document.documentElement.lang==="en"?"3D is unavailable on this device. Explore the GPS route below.":document.documentElement.lang==="pt"?"3D indisponível neste dispositivo. Explore o percurso GPS.":"La vista 3D no está disponible en este dispositivo. Explorá el recorrido GPS.";
@@ -275,6 +313,7 @@
       if (!s.route || s.loading || $("btnStart").disabled) throw Error("3D");
       window.__M3D?.updateSun?.();
       const credit=$("attrib")?.textContent?.trim();if(credit)ui.querySelector(".credit").textContent=credit+" · "+previewRoute.credit;
+      if(compact){compact.loading.hidden=true;compact.source.textContent=ui.querySelector(".credit").textContent;compact.play.hidden=false;}
       const power = $("rngSim");
       const adjust = delta => {
         power.value = Math.max(50,Math.min(500,Number(power.value)+delta));
@@ -293,6 +332,7 @@
         $("rvMeters").textContent = (parkPreview ? (document.documentElement.lang === "en" ? "Lap " : document.documentElement.lang === "pt" ? "Volta " : "Vuelta ") + ((s.laps||0)+1) + " · " : "") + Math.round(s.d||0) + " / " + Math.round(s.route.total) + " m";
         $("rvProgress").value = (s.d||0)/s.route.total;
         $("rvPause").textContent = s.finished ? t[23] : s.riding ? t[4] : s.startTime===null ? t[19] : t[5];
+        if(compact && compact.play.textContent!==$("rvPause").textContent)compact.play.textContent=$("rvPause").textContent;
       };
       $("rvPause").onclick = () => { $("btnStart").click(); paint(); };
       $("rvHint").textContent = t[7];
