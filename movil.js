@@ -87,6 +87,10 @@
     #rvTour.rv-phone .rv-sheet .box{margin-top:6px;padding:9px}
     #rvTour.rv-phone .rv-sheet .help,#rvTour.rv-phone .rv-sheet .credit{display:none}
     #rvTour.rv-phone .rv-sheet .routes a{min-height:42px}
+    #rvTour.rv-phone:has(>.rv-sheet[hidden]) #rvRecorder:not(.active):has(.rv-rec-result[hidden]){display:none!important}
+    #rvTour.rv-phone #rvRecorder{top:auto;bottom:max(12px,env(safe-area-inset-bottom));right:max(10px,env(safe-area-inset-right))}
+    #rvTour.rv-phone:not(.is-fallback)>.rv-sheet{max-height:calc(100% - max(8px,env(safe-area-inset-top)) - 126px - env(safe-area-inset-bottom))}
+    #rvTour.rv-phone.is-fallback #rvRecorder:not(.active):has(.rv-rec-result[hidden]){display:none!important}
     #rvTour.rv-phone>.rv-source{position:absolute;bottom:max(4px,env(safe-area-inset-bottom));left:max(6px,env(safe-area-inset-left));width:auto;max-width:90%;padding:2px 5px;background:#0715229c;border-radius:5px;font-size:10px;pointer-events:none}
     #rvTour.rv-phone>.rv-loading{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:auto;background:#071522cf;border-radius:12px}
     #rvTour.rv-phone.is-fallback{background:#101d2a;overflow:auto;padding-top:calc(56px + env(safe-area-inset-top))}
@@ -296,6 +300,7 @@
       if(compact){compact.play.hidden=true;compact.loading.hidden=true;compact.expand(true);}
       $("rvHint").textContent = t[16];
       try { points=points||await getPreviewPoints(previewRoute.file);showGpsPreview(ui,points,t);
+        compact?.expand(false);
         $("rvHint").textContent = document.documentElement.lang==="en"?"3D is unavailable on this device. Explore the GPS route below.":document.documentElement.lang==="pt"?"3D indisponível neste dispositivo. Explore o percurso GPS.":"La vista 3D no está disponible en este dispositivo. Explorá el recorrido GPS.";
       } catch {} 
       const retry = document.createElement("a");
