@@ -14,6 +14,6 @@ for (const p of coords) {
   assert.ok(Array.isArray(p) && p.length >= 3 && p.slice(0,3).every(Number.isFinite), 'Missing finite longitude, latitude or elevation');
   assert.ok(p[0] >= -74 && p[0] <= -73.94 && p[1] >= 40.76 && p[1] <= 40.81, 'Point outside Central Park region');
 }
-const result = spawnSync(process.execPath, [path.join(__dirname, 'park-lap-invariants.cjs'), route], {stdio:'inherit'});
+const result = spawnSync(process.execPath, ['--test', path.join(__dirname, 'park-lap-invariants.cjs')], {stdio:'inherit', env:{...process.env, PARK_GEOJSON:route}});
 assert.ifError(result.error);
 assert.equal(result.status, 0, 'Existing route invariants failed');
