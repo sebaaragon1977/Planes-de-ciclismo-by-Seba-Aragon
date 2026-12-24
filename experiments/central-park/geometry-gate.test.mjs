@@ -1,0 +1,33 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {validateParkLoop, lapPosition} from './geometry-gate.mjs';
+
+// Synthetic ellipse: regression fixture only, not an OSM route.
+const loop = Array.from({length:201}, (_,i)=>{
+  const t=2*Math.PI*i/200;
+  return [-73.97+0.012*Math.cos(t),40.78+0.017*Math.sin(t),20+10*Math.sin(t)];
+});
+test('closed counterclockwise fixture',()=>{
+  const r=validateParkLoop(loop);
+  assert.equal(r.direction,'counterclockwise');
+  assert.ok(r.lengthMeters>=9200 && r.lengthMeters<=10200);
+  assert.ok(Math.abs(r.elevationGainMeters-20)<0.001);
+});
+test('reject reversed and open loops',()=>{
+  assert.throws(()=>validateParkLoop([...loop].reverse()),/counterclockwise/);
+  assert.throws(()=>validateParkLoop(loop.slice(0,-1)),/closed/);
+});
+test('reject invalid coordinates and gaps',()=>{
+  assert.throws(()=>validateParkLoop([[0,0],...loop]),/envelope/);
+  assert.throws(()=>validateParkLoop([loop[0],...loop.slice(20)]),/gap/);
+});
+test('missing elevation remains unknown',()=>{
+  assert.equal(validateParkLoop(loop.map(p=>p.slice(0,2))).elevationGainMeters,null);
+});
+test('unlimited laps and exact boundary',()=>{
+  assert.deepEqual(lapPosition(0,9700),{lap:1,offsetMeters:0});
+  assert.deepEqual(lapPosition(9700,9700),{lap:2,offsetMeters:0});
+  assert.deepEqual(lapPosition(9700*1000+123,9700),{lap:1001,offsetMeters:123});
+  for(const d of [-1,NaN,Infinity]) assert.throws(()=>lapPosition(d,9700));
+  assert.throws(()=>lapPosition(1,0));
+});
