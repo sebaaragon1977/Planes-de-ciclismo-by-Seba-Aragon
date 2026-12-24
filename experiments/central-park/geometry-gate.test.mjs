@@ -15,7 +15,7 @@ test('closed counterclockwise fixture',()=>{
 });
 test('reject reversed and open loops',()=>{
   assert.throws(()=>validateParkLoop([...loop].reverse()),/counterclockwise/);
-  assert.throws(()=>validateParkLoop(loop.slice(0,-1)),/closed/);
+  assert.throws(()=>validateParkLoop(loop.slice(0,-2)),/closed/);
 });
 test('reject invalid coordinates and gaps',()=>{
   assert.throws(()=>validateParkLoop([[0,0],...loop]),/envelope/);
