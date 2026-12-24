@@ -1,0 +1,26 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {landscapeBudget} from './vr-frame-budget.mjs';
+test('VR always excludes characters across quality levels',()=>{
+ for(const frameMs of [8,14,30]) {
+  const b=landscapeBudget({vr:true,frameMs});
+  for(const key of ['characters','spectators','gregarios']) assert.equal(b[key],false);
+  assert.equal(b.instancing,true);
+ }
+});
+test('slow frames reduce landscape distances',()=>{
+ const fast=landscapeBudget({vr:true,frameMs:8});
+ const slow=landscapeBudget({vr:true,frameMs:30});
+ assert.equal(slow.quality,'low');
+ assert.ok(slow.treeDistance<fast.treeDistance);
+ assert.ok(slow.shadowDistance<fast.shadowDistance);
+});
+test('hysteresis retains quality near target',()=>{
+ for(const previous of ['low','high']) assert.equal(landscapeBudget({vr:true,frameMs:1000/72,previous}).quality,previous);
+});
+test('invalid timings rejected',()=>{
+ for(const frameMs of [0,-1,NaN,Infinity]) assert.throws(()=>landscapeBudget({frameMs}),RangeError);
+});
+test('desktop keeps characters available',()=>{
+ assert.equal(landscapeBudget({vr:false}).characters,true);
+});
