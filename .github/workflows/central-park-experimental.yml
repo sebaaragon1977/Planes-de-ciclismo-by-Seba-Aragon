@@ -16,3 +16,5 @@ jobs:
           node-version: '22'
       - run: node --check experiments/central-park/geometry-gate.mjs
       - run: node --test experiments/central-park/geometry-gate.test.mjs
+      - run: node --check experiments/central-park/vr-frame-budget.mjs
+      - run: node --test experiments/central-park/vr-frame-budget.test.mjs
