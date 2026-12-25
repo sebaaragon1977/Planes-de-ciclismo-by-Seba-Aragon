@@ -62,3 +62,12 @@ test('independent VR sessions do not inherit degraded quality',()=>{
  assert.equal(second(13,0).quality,'high');
  assert.equal(second(13,20).characters,false);
 });
+
+import {createFrameTelemetry} from './vr-frame-budget.mjs';
+test('frame telemetry measures intervals and resets between sessions',()=>{
+ const t=createFrameTelemetry(); assert.equal(t.report(),null);
+ for(let i=0;i<=400;i++) t.sample(i*20);
+ assert.deepEqual(t.report(),{frames:300,fps:50,p95FrameMs:20});
+ assert.throws(()=>t.sample(8000),RangeError);
+ t.reset();assert.equal(t.report(),null);t.sample(10000);t.sample(10010);assert.equal(t.report().fps,100);
+});
