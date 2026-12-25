@@ -38,3 +38,19 @@ test('controller smooths a transient spike and limits quality switching',()=>{
  assert.equal(recovered.characters,false);
  assert.throws(()=>sample(5,2499),RangeError);
 });
+
+test('VR landscape-only invariant survives sustained load and recovery',()=>{
+ const sample=createLandscapeController({vr:true,alpha:0.2,dwellMs:1500});
+ const qualities=new Set();
+ for(let i=0;i<360;i++) {
+  const b=sample(i<120?45:8,i*20);
+  qualities.add(b.quality);
+  assert.equal(b.characters,false);
+  assert.equal(b.spectators,false);
+  assert.equal(b.gregarios,false);
+  assert.equal(b.instancing,true);
+  assert.ok(Number.isFinite(b.averageFrameMs));
+ }
+ assert.ok(qualities.has('low'));
+ assert.ok(qualities.has('high'));
+});
