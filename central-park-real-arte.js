@@ -413,7 +413,7 @@ function tick() {
   w.traverse((o) => { if (o.isInstancedMesh && (o.userData.rvTree || o.userData.rvTrunk) && o.visible && !cur.group.getObjectById(o.id)) { o.visible = false; cur.hidden.push(o); } });
 }
 let frame = 0;
-function loop(t) { requestAnimationFrame(loop); if (!cur || ++frame % 2) return; const ts = t / 1000; try { cur.refreshTrees?.(ts); } catch {} if (window.__rvVRScenic && mobile) return; for (const f of cur.anim) { try { f(ts); } catch {} } }
+function loop(t) { requestAnimationFrame(loop); if (!cur || ++frame % 2) return; const ts = t / 1000; try { cur.refreshTrees?.(ts); } catch {} if (window.__rvVRScenic) return; for (const f of cur.anim) { try { f(ts); } catch {} } }
 setInterval(() => { try { tick(); } catch (e) { console.warn("[park art]", e); } }, 1000);
 requestAnimationFrame(loop);
 window.__RV_PARK_ART_INFO = { get stats() { return cur ? { trees: cur.trees, hdTrees: cur.hdTrees || 0, lamps: cur.lamps, benches: cur.benches, fallbackWater: cur.fallbackWater } : null; } };
