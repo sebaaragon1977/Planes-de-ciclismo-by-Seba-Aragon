@@ -22,3 +22,14 @@ export function createLandscapeController({vr=false, alpha=0.12, dwellMs=1500}={
     return {...landscapeBudget({vr,frameMs:1000/(vr?72:60),previous:quality}), averageFrameMs:average};
   };
 }
+
+// Collect actual frame intervals from a render loop, excluding paused sessions.
+export function createFrameTelemetry() {
+  let previous=null, samples=[];
+  return {reset(){previous=null;samples=[];}, sample(nowMs){
+    if(!Number.isFinite(nowMs)) throw new RangeError('Invalid timestamp');
+    if(previous!==null && nowMs<=previous) throw new RangeError('Non-increasing timestamp');
+    if(previous!==null){samples.push(nowMs-previous);if(samples.length>300)samples.shift();}
+    previous=nowMs;
+  }, report(){if(!samples.length)return null;const sorted=[...samples].sort((a,b)=>a-b);return {frames:samples.length,fps:1000*samples.length/samples.reduce((a,b)=>a+b,0),p95FrameMs:sorted[Math.ceil(sorted.length*.95)-1]};}};
+}
