@@ -71,3 +71,25 @@ test('frame telemetry measures intervals and resets between sessions',()=>{
  assert.throws(()=>t.sample(8000),RangeError);
  t.reset();assert.equal(t.report(),null);t.sample(10000);t.sample(10010);assert.equal(t.report().fps,100);
 });
+
+import {createLandscapeRenderBridge} from './vr-frame-budget.mjs';
+test('render bridge applies VR budget immediately and only on quality transitions',()=>{
+ const applied=[];
+ const bridge=createLandscapeRenderBridge(b=>applied.push(b));
+ assert.equal(applied.length,1);
+ assert.equal(applied[0].characters,true);
+ bridge.reset(true);
+ assert.equal(applied.at(-1).characters,false);
+ for(let i=0;i<=100;i++) bridge.frame(i*40);
+ assert.equal(applied.length,3);
+ assert.equal(applied.at(-1).quality,'low');
+ assert.equal(applied.at(-1).spectators,false);
+ assert.equal(applied.at(-1).gregarios,false);
+ assert.equal(bridge.report().fps,25);
+ bridge.reset(false);
+ assert.equal(bridge.report(),null);
+ assert.equal(applied.at(-1).characters,true);
+ assert.equal(applied.at(-1).quality,'high');
+ bridge.frame(0); bridge.frame(20);
+ assert.equal(bridge.report().fps,50);
+});
