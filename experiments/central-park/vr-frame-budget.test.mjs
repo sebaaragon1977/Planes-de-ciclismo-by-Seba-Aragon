@@ -24,3 +24,17 @@ test('invalid timings rejected',()=>{
 test('desktop keeps characters available',()=>{
  assert.equal(landscapeBudget({vr:false}).characters,true);
 });
+
+import {createLandscapeController} from './vr-frame-budget.mjs';
+test('controller smooths a transient spike and limits quality switching',()=>{
+ const sample=createLandscapeController({vr:true,alpha:0.1,dwellMs:1500});
+ assert.equal(sample(25,0).quality,'high');
+ for(let i=1;i<=20;i++) sample(40,i*20);
+ assert.equal(sample(40,420).quality,'low');
+ for(let i=22;i<=50;i++) sample(5,i*20);
+ assert.equal(sample(5,1020).quality,'low');
+ const recovered=sample(5,2500);
+ assert.equal(recovered.quality,'high');
+ assert.equal(recovered.characters,false);
+ assert.throws(()=>sample(5,2499),RangeError);
+});
