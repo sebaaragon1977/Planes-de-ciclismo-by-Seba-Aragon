@@ -220,6 +220,8 @@ function addTrees(st) {
     const delta=Math.abs(d-lastD),loopDelta=Math.min(delta,Math.abs(rt.total-delta));
     if(!hd.length||(scenic===lastScenic&&t-last<(scenic?1.2:.7)&&loopDelta<25))return;
     last=t;lastD=d;lastScenic=scenic;
+    // Scenic VR keeps textured foliage but avoids dynamic tree shadow passes.
+    for (const g of hd) g.b.castShadow = g.l.castShadow = !mobile && !scenic;
     for (const a of near) { restore(trunkMesh, trunks, a.ti); restore(crownMeshes[a.kind], crowns[a.kind], a.ci); restore(crownMeshes[a.kind], crowns[a.kind], a.ci + 1); }
     const cam=R().Me(d),front=R().Me((d+70)%rt.total),radius=scenic?85:mobile?115:140,lim=scenic?36:mobile?90:180;
     near=selectParkTrees(points,cam,front,radius,lim,hd.map(g=>g.N));
