@@ -31,3 +31,15 @@ test('unlimited laps and exact boundary',()=>{
   for(const d of [-1,NaN,Infinity]) assert.throws(()=>lapPosition(d,9700));
   assert.throws(()=>lapPosition(1,0));
 });
+
+test('lap offsets remain continuous across repeated boundaries',()=>{
+  const length=validateParkLoop(loop).lengthMeters;
+  for(const n of [1,2,10,100]) {
+    const before=lapPosition(n*length-0.01,length);
+    const after=lapPosition(n*length+0.01,length);
+    assert.equal(before.lap,n);
+    assert.equal(after.lap,n+1);
+    assert.ok(Math.abs(before.offsetMeters-(length-0.01))<1e-7);
+    assert.ok(Math.abs(after.offsetMeters-0.01)<1e-7);
+  }
+});
