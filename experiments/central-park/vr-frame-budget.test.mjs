@@ -54,3 +54,11 @@ test('VR landscape-only invariant survives sustained load and recovery',()=>{
  assert.ok(qualities.has('low'));
  assert.ok(qualities.has('high'));
 });
+
+test('independent VR sessions do not inherit degraded quality',()=>{
+ const first=createLandscapeController({vr:true,alpha:1});
+ assert.equal(first(45,0).quality,'low');
+ const second=createLandscapeController({vr:true});
+ assert.equal(second(13,0).quality,'high');
+ assert.equal(second(13,20).characters,false);
+});
