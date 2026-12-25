@@ -33,3 +33,27 @@ export function createFrameTelemetry() {
     previous=nowMs;
   }, report(){if(!samples.length)return null;const sorted=[...samples].sort((a,b)=>a-b);return {frames:samples.length,fps:1000*samples.length/samples.reduce((a,b)=>a+b,0),p95FrameMs:sorted[Math.ceil(sorted.length*.95)-1]};}};
 }
+
+// Bridge for the actual animation loop; callbacks only fire on budget changes.
+// Reset on XR session entry/exit or visibility changes to exclude paused frames.
+export function createLandscapeRenderBridge(applyBudget) {
+  if(typeof applyBudget !== 'function') throw new TypeError('Expected budget callback');
+  let controller, telemetry, previous, signature;
+  function reset(vr=false) {
+    controller=createLandscapeController({vr});
+    telemetry=createFrameTelemetry();
+    previous=null; signature=null;
+    const budget=landscapeBudget({vr,frameMs:1000/(vr?72:60)});
+    applyBudget(budget); signature=budget.quality;
+  }
+  reset();
+  return {reset, frame(nowMs) {
+    if(!Number.isFinite(nowMs)||(previous!==null&&nowMs<=previous)) throw new RangeError('Invalid frame timestamp');
+    telemetry.sample(nowMs);
+    if(previous!==null) {
+      const budget=controller(nowMs-previous,nowMs);
+      if(budget.quality!==signature) {applyBudget(budget);signature=budget.quality;}
+    }
+    previous=nowMs;
+  }, report(){return telemetry.report();}};
+}
