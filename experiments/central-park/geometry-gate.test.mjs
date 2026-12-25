@@ -51,3 +51,15 @@ test('partial elevation never produces misleading total gain',()=>{
 test('reject swapped longitude and latitude',()=>{
   assert.throws(()=>validateParkLoop(loop.map(([lon,lat,z])=>[lat,lon,z])),/envelope/);
 });
+
+test('reject non-finite coordinates and invalid lap lengths',()=>{
+  for(const invalid of [NaN,Infinity,-Infinity]) {
+    const points=loop.map((p,i)=>i===20?[invalid,p[1],p[2]]:p);
+    assert.throws(()=>validateParkLoop(points),/envelope/);
+    assert.throws(()=>lapPosition(100,invalid),/Invalid distance/);
+  }
+});
+test('reject closed but truncated circuit',()=>{
+  const short=loop.map(([x,y,z])=>[-73.97+(x+73.97)*0.5,40.78+(y-40.78)*0.5,z]);
+  assert.throws(()=>validateParkLoop(short),/length/);
+});
