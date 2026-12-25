@@ -43,3 +43,11 @@ test('lap offsets remain continuous across repeated boundaries',()=>{
     assert.ok(Math.abs(after.offsetMeters-0.01)<1e-7);
   }
 });
+
+test('partial elevation never produces misleading total gain',()=>{
+  const partial=loop.map((p,i)=>i===50?p.slice(0,2):p);
+  assert.equal(validateParkLoop(partial).elevationGainMeters,null);
+});
+test('reject swapped longitude and latitude',()=>{
+  assert.throws(()=>validateParkLoop(loop.map(([lon,lat,z])=>[lat,lon,z])),/envelope/);
+});
