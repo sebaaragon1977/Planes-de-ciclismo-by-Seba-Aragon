@@ -220,6 +220,8 @@ function addTrees(st) {
     const delta=Math.abs(d-lastD),loopDelta=Math.min(delta,Math.abs(rt.total-delta));
     if(!hd.length||(scenic===lastScenic&&t-last<(scenic?1.2:.7)&&loopDelta<25))return;
     last=t;lastD=d;lastScenic=scenic;
+    // Scenic VR keeps textured foliage but avoids dynamic tree shadow passes.
+    for (const g of hd) g.b.castShadow = g.l.castShadow = !mobile && !scenic;
     for (const a of near) { restore(trunkMesh, trunks, a.ti); restore(crownMeshes[a.kind], crowns[a.kind], a.ci); restore(crownMeshes[a.kind], crowns[a.kind], a.ci + 1); }
     const cam=R().Me(d),front=R().Me((d+70)%rt.total),radius=scenic?85:mobile?115:140,lim=scenic?36:mobile?90:180;
     near=selectParkTrees(points,cam,front,radius,lim,hd.map(g=>g.N));
@@ -411,7 +413,7 @@ function tick() {
   w.traverse((o) => { if (o.isInstancedMesh && (o.userData.rvTree || o.userData.rvTrunk) && o.visible && !cur.group.getObjectById(o.id)) { o.visible = false; cur.hidden.push(o); } });
 }
 let frame = 0;
-function loop(t) { requestAnimationFrame(loop); if (!cur || ++frame % 2) return; const ts = t / 1000; try { cur.refreshTrees?.(ts); } catch {} if (window.__rvVRScenic && mobile) return; for (const f of cur.anim) { try { f(ts); } catch {} } }
+function loop(t) { requestAnimationFrame(loop); if (!cur || ++frame % 2) return; const ts = t / 1000; try { cur.refreshTrees?.(ts); } catch {} if (window.__rvVRScenic) return; for (const f of cur.anim) { try { f(ts); } catch {} } }
 setInterval(() => { try { tick(); } catch (e) { console.warn("[park art]", e); } }, 1000);
 requestAnimationFrame(loop);
 window.__RV_PARK_ART_INFO = { get stats() { return cur ? { trees: cur.trees, hdTrees: cur.hdTrees || 0, lamps: cur.lamps, benches: cur.benches, fallbackWater: cur.fallbackWater } : null; } };
