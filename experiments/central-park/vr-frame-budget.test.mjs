@@ -93,3 +93,20 @@ test('render bridge applies VR budget immediately and only on quality transition
  bridge.frame(0); bridge.frame(20);
  assert.equal(bridge.report().fps,50);
 });
+
+test('XR transition excludes paused interval and restores desktop actors',()=>{
+ const applied=[];
+ const bridge=createLandscapeRenderBridge(b=>applied.push(b));
+ bridge.frame(0); bridge.frame(16);
+ bridge.reset(true);
+ bridge.frame(60000); bridge.frame(60014);
+ assert.equal(bridge.report().frames,1);
+ assert.equal(bridge.report().p95FrameMs,14);
+ assert.equal(applied.at(-1).characters,false);
+ assert.equal(applied.at(-1).spectators,false);
+ assert.equal(applied.at(-1).gregarios,false);
+ bridge.reset(false);
+ bridge.frame(120000); bridge.frame(120016);
+ assert.equal(bridge.report().frames,1);
+ assert.equal(applied.at(-1).characters,true);
+});
