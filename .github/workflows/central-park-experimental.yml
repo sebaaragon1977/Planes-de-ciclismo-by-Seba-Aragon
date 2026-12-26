@@ -1,8 +1,11 @@
 name: Central Park experimental regression
 on:
   push:
-    branches: ['experiment/park-validation-*']
-    paths: ['experiments/central-park/**', '.github/workflows/central-park-experimental.yml']
+    branches: ['main', 'experiment/park-validation-*']
+    paths: ['experiments/central-park/**', '.github/workflows/central-park-experimental.yml', 'central-park-real-arte.js']
+  pull_request:
+    branches: ['main']
+    paths: ['experiments/central-park/**', '.github/workflows/central-park-experimental.yml', 'central-park-real-arte.js']
 permissions:
   contents: read
 jobs:
@@ -14,6 +17,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - run: node --input-type=module --check < central-park-real-arte.js
+      - run: node --check experiments/central-park/import-osm.mjs
       - run: node --check experiments/central-park/geometry-gate.mjs
       - run: node --test experiments/central-park/geometry-gate.test.mjs
       - run: node --check experiments/central-park/vr-frame-budget.mjs
