@@ -194,8 +194,9 @@ function addTrees(st) {
       const variation=rng(830+j), c=new THREE.Color();
       for(let i=0;i<list.length;i+=2){
         c.setRGB(.8+.2*variation(),.82+.18*variation(),.78+.22*variation());
-        mesh.setColorAt(i,c);mesh.setColorAt(i+1,c);
+        mesh.setColorAt(i,c);if(i+1<list.length)mesh.setColorAt(i+1,c);
       }
+      if(mesh.instanceColor) mesh.instanceColor.needsUpdate=true;
     }
     return mesh;
   });
