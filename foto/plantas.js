@@ -35,22 +35,22 @@ export function crearPlantas(U, R) {
       s.vertexShader = s.vertexShader.replace("#include <common>", `#include <common>
         attribute vec4 aO; attribute float aH; uniform float uRad,uT,uViento,uMedia2,uHaySat,uSeco; uniform vec3 uCam,uCic2; uniform vec4 uSat,uSat2; uniform sampler2D tSat; varying vec3 vCol; varying vec3 vFw;` + COMUN + "\nvec3 fPos; vec3 fNor;")
         .replace("#include <beginnormal_vertex>", `
-          float w=uRad*2.; vec2 o=aO.xy*w, q=uCam.xz+mod(o-uCam.xz+uRad,w)-uRad; vec4 l=mapaL(q), g=mapaG(q); float e=3.; vec3 N=normalize(vec3(mapaL(q-vec2(e,0.)).r-mapaL(q+vec2(e,0.)).r,2.*e,mapaL(q-vec2(0.,e)).r-mapaL(q+vec2(0.,e)).r));
-          float dist=distance(q,uCam.xz), ori=l.g-uMedia2, r1=aO.z, r2=aO.w; vec4 m=textureLod(tRuido,q/43.,0.), mg=textureLod(tRuido,q/310.,0.), mf=textureLod(tRuido,q/9.,0.); float T=enLocal(uvL(q))*step(l.a,.02)*(1.-smoothstep(uRad*.72,uRad*.98,dist+r2*uRad*.15));
+          float w=uRad*2.; vec2 o=aO.xy*w, q=uCam.xz+mod(o-uCam.xz+uRad,w)-uRad; vec4 l=mapaL(q); vec3 g=mapaG(q); float Ny=1.-l.b; vec3 N=vec3(0.,1.,0.);
+          float dist=distance(q,uCam.xz), ori=l.r-uMedia2, r1=aO.z, r2=aO.w; vec4 m=textureLod(tRuido,q/43.,0.), mg=textureLod(tRuido,q/310.,0.), mf=textureLod(tRuido,q/9.,0.); float T=enLocal(uvL(q))*step(l.a,.02)*(1.-smoothstep(uRad*.72,uRad*.98,dist+r2*uRad*.15));
           vec3 sat=vec3(.13,.14,.06); if(uHaySat>.5){ vec2 su=vec2(dot(uSat.xy,q)+uSat.z,dot(uSat2.xy,q)+uSat2.z); sat=textureLod(tSat,su,2.).rgb; }
           float an=r1*6.2832*7., cs=cos(an), sn=sin(an); vec3 P=position; P.xz=mat2(cs,-sn,sn,cs)*P.xz; float esc;
           ${tipo === 0 ? `
-          float fr=smoothstep(.22,.55,m.g*.6+mf.g*.3+g.b*.35+smoothstep(0.,3.,l.b)*.15); esc=(.10+.30*fr*r2+.10*fr)*(.65+.7*mg.g); esc*=smoothstep(.15,.9+mf.g*1.2,ori)*step(.12+.75*(1.-fr),r1*.999+.0005+fr*.2); esc*=1.+.55*(1.-smoothstep(.6,3.,ori)); T*=smoothstep(.72,.86,N.y);
+          float fr=smoothstep(.22,.55,m.g*.6+mf.g*.3+g.g*.35+smoothstep(0.,3.,l.g)*.15); esc=(.10+.30*fr*r2+.10*fr)*(.65+.7*mg.g); esc*=smoothstep(.15,.9+mf.g*1.2,ori)*step(.12+.75*(1.-fr),r1*.999+.0005+fr*.2); esc*=1.+.55*(1.-smoothstep(.6,3.,ori)); T*=smoothstep(.72,.86,Ny);
           float vi=uViento*(.05+.13*textureLod(tRuido,q/23.+uT*.05,0.).g+.03*sin(uT*3.+r1*40.)); vec2 pa=q-uCic2.xz; vi+=0.; P.xz+=vec2(.8,.6)*vi*aH*aH*2.2+normalize(pa+1e-3)*.25*aH*exp(-dot(pa,pa)/3.);
           vec3 ver=mix(vec3(.050,.066,.020),vec3(.175,.180,.060),aH), sec=mix(vec3(.11,.085,.040),vec3(.33,.275,.15),aH); vCol=mix(ver,sec,clamp(uSeco*.75+(r2-.5)*.7+(m.a-.5)*.5,0.,1.)*.85);`
           : tipo === 1 ? `
-          float fr=smoothstep(.50,.66,m.g*.55+mg.g*.4+g.g*.22+(r2-.5)*.10); esc=(.35+1.25*r2*r2)*(.7+.6*mg.g)*fr; esc*=smoothstep(1.6,4.5,ori); T*=smoothstep(.70,.84,N.y); P.xz+=vec2(.8,.6)*uViento*.035*aH*sin(uT*2.2+r1*30.+P.y*3.);
+          float fr=smoothstep(.50,.66,m.g*.55+mg.g*.4+g.r*.22+(r2-.5)*.10); esc=(.35+1.25*r2*r2)*(.7+.6*mg.g)*fr; esc*=smoothstep(1.6,4.5,ori); T*=smoothstep(.70,.84,Ny); P.xz+=vec2(.8,.6)*uViento*.035*aH*sin(uT*2.2+r1*30.+P.y*3.);
           vCol=mix(vec3(.026,.034,.013),mix(vec3(.12,.135,.048),vec3(.21,.185,.085),r1),aH*aH);`
           : `
-          float fr=smoothstep(.35,.7,m.b*.35+mf.g*.4+g.b*.7+(1.-N.y)*1.6); float bq=exp(-pow((ori-.7)/.8,2.)); esc=mix(.03,.42*pow(r2,5.)+.05,fr)+.035*bq; esc*=step(.62-.5*fr-.6*bq,r1)*smoothstep(.05,.3,ori); P*=vec3(1.+r1*.4,.75+.4*r2,1.); 
+          float fr=smoothstep(.35,.7,m.b*.35+mf.g*.4+g.g*.7+(1.-Ny)*1.6); float bq=exp(-pow((ori-.7)/.8,2.)); esc=mix(.03,.42*pow(r2,5.)+.05,fr)+.035*bq; esc*=step(.62-.5*fr-.6*bq,r1)*smoothstep(.05,.3,ori); P*=vec3(1.+r1*.4,.75+.4*r2,1.); 
           vCol=mix(vec3(.17,.155,.135),vec3(.42,.40,.36),fract(r1*17.))*(.55+.5*aH);`}
           vCol=mix(vCol,vCol*clamp(sat/max(dot(sat,vec3(.3,.6,.1)),.03),vec3(.6),vec3(1.5)),uHaySat*.6)*(.8+.4*mg.g);
-          esc*=T; P*=esc; ${tipo === 2 ? "P.y-=esc*.12;" : "P.y-=.02;"} P.y+=0.; fPos=vec3(q.x,l.r,q.y)+P; ${tipo === 2 ? "vec3 nn=normal; nn.xz=mat2(cs,-sn,sn,cs)*nn.xz; fNor=normalize(nn);" : tipo === 1 ? "fNor=normalize(vec3(P.x,abs(P.y)*.8+.35*esc,P.z)/max(esc,.01)+.001);" : "fNor=normalize(N+vec3(P.x,0.,P.z)*.7);"}
+          esc*=T; P*=esc; ${tipo === 2 ? "P.y-=esc*.12;" : "P.y-=.02;"} P.y+=0.; fPos=vec3(q.x,esc>.002?altura(q):-1e4,q.y)+P; ${tipo === 2 ? "vec3 nn=normal; nn.xz=mat2(cs,-sn,sn,cs)*nn.xz; fNor=normalize(nn);" : tipo === 1 ? "fNor=normalize(vec3(P.x,abs(P.y)*.8+.35*esc,P.z)/max(esc,.01)+.001);" : "fNor=normalize(N+vec3(P.x,0.,P.z)*.7);"}
           vec3 objectNormal=fNor;
           #ifdef USE_TANGENT
             vec3 objectTangent=vec3(1.,0.,0.);
@@ -64,7 +64,7 @@ export function crearPlantas(U, R) {
     m.customProgramCacheKey = () => "foto-pl5-" + tipo;
     const me = new THREE.Mesh(g, m); me.frustumCulled = false; me.receiveShadow = true; me.castShadow = false; me.userData.max = n; me.userData.tipo = tipo; grupo.add(me); lotes.push(me); return me;
   }
-  lote(geoPasto(7, .2), 30000, 28, 0); lote(geoPasto(9, .6, true), 14000, 95, 0); lote(geoMata(15, 21), 900, 115, 1); lote(geoPiedra(), 2600, 40, 2);
+  lote(geoPasto(7, .2), 28000, 27, 0); lote(geoPasto(9, .6, true), 14000, 95, 0); lote(geoMata(15, 21), 900, 115, 1); lote(geoPiedra(), 2600, 40, 2);
   R.scene.add(grupo);
 
   // color del satélite: relación afín entre mundo y UV del relieve

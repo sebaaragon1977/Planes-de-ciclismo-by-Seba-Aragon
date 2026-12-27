@@ -5,9 +5,11 @@ import * as THREE from "three";
 export const NG = 512, NL = 256, PASO = 1.5;
 
 export function crearMapas(U, pedir) {
-  const tex = (n) => { const t = new THREE.DataTexture(new Float32Array(n * n * 4), n, n, THREE.RGBAFormat, THREE.FloatType); t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; return t; };
-  const G = tex(NG), L = tex(NL); G.image.data.fill(0); for (let i = 3; i < G.image.data.length; i += 4) G.image.data[i] = 1; for (let i = 1; i < L.image.data.length; i += 4) L.image.data[i] = 200;
-  U.tGlobal = { value: G }; U.tLocal = { value: L }; U.uGlobal = { value: new THREE.Vector4(0, 0, 1e-5, 1e-5) }; U.uLocal = { value: new THREE.Vector4(1e7, 1e7, 1e-5, 1e-5) };
+  const texH = (n) => { const t = new THREE.DataTexture(new Float32Array(n * n), n, n, THREE.RedFormat, THREE.FloatType); t.minFilter = t.magFilter = THREE.LinearFilter; t.unpackAlignment = 4; t.needsUpdate = true; return t; };
+  const tex8 = (n, d) => { const a = new Uint8Array(n * n * 4); for (let i = 0; i < a.length; i++) a[i] = d[i & 3]; const t = new THREE.DataTexture(a, n, n, THREE.RGBAFormat); t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; return t; };
+  // G2: paso del agua · depósito · sombra del relieve      L2: distancia a la ruta /64 · hondonada · pendiente · agua
+  const G = texH(NG), L = texH(NL), G2 = tex8(NG, [0, 0, 255, 0]), L2 = tex8(NL, [255, 26, 0, 0]);
+  U.tGlobal = { value: G }; U.tLocal = { value: L }; U.tGlobal2 = { value: G2 }; U.tLocal2 = { value: L2 }; U.uGlobal = { value: new THREE.Vector4(0, 0, 1e-5, 1e-5) }; U.uLocal = { value: new THREE.Vector4(1e7, 1e7, 1e-5, 1e-5) };
   let g = null, ruta = null, grilla = null, turno = 0, trabajo = null, centro = null, version = -1, solPedido = null;
 
   function alturaG(x, z) { if (!g) return 0; const a = Math.max(0, Math.min(NG - 1.001, (x - g.x0) / g.cx)), b = Math.max(0, Math.min(NG - 1.001, (z - g.z0) / g.cz)), i = a | 0, j = b | 0, u = a - i, v = b - j, k = j * NG + i, h = g.h; return (h[k] * (1 - u) + h[k + 1] * u) * (1 - v) + (h[k + NG] * (1 - u) + h[k + NG + 1] * u) * v; }
@@ -16,14 +18,14 @@ export function crearMapas(U, pedir) {
     const p = malla.geometry.attributes.position, q = malla.geometry.parameters, nx = q.widthSegments + 1, ny = q.heightSegments + 1, a = p.array; malla.updateMatrixWorld(true);
     const e = malla.matrixWorld.elements, x0 = a[0] + e[12], z0 = a[2] + e[14], x1 = a[3 * (nx - 1)] + e[12], z1 = a[3 * nx * (ny - 1) + 2] + e[14], h = new Float32Array(NG * NG), cx = (x1 - x0) / (NG - 1), cz = (z1 - z0) / (NG - 1);
     for (let j = 0; j < NG; j++) for (let i = 0; i < NG; i++) { const u = i / (NG - 1) * (nx - 1), v = j / (NG - 1) * (ny - 1), I = Math.min(nx - 2, u | 0), J = Math.min(ny - 2, v | 0), s = u - I, t = v - J, H = (y, x) => a[3 * (y * nx + x) + 1] + e[13]; h[j * NG + i] = (H(J, I) * (1 - s) + H(J, I + 1) * s) * (1 - t) + (H(J + 1, I) * (1 - s) + H(J + 1, I + 1) * s) * t; }
-    g = { x0, z0, cx, cz, h }; const D = G.image.data; for (let k = 0; k < NG * NG; k++) { D[4 * k] = h[k]; D[4 * k + 1] = 0; D[4 * k + 2] = 0; D[4 * k + 3] = 1; } G.needsUpdate = true;
+    g = { x0, z0, cx, cz, h }; const D = G2.image.data; G.image.data.set(h); for (let k = 0; k < NG * NG; k++) { D[4 * k] = D[4 * k + 1] = 0; D[4 * k + 2] = 255; } G.needsUpdate = G2.needsUpdate = true;
     U.uGlobal.value.set(x0 - cx / 2, z0 - cz / 2, 1 / (cx * NG), 1 / (cz * NG)); solPedido = null; centro = trabajo = null;
     const t = ++turno;
-    pedir({ op: "erosion", h, N: NG, cell: (Math.abs(cx) + Math.abs(cz)) / 2, drops: 300000 }).then((r) => { if (t !== turno) return; for (let k = 0; k < NG * NG; k++) { D[4 * k + 1] = r.flow[k]; D[4 * k + 2] = r.dep[k]; } G.needsUpdate = true; api.erosionLista = true; });
+    pedir({ op: "erosion", h, N: NG, cell: (Math.abs(cx) + Math.abs(cz)) / 2, drops: 300000 }).then((r) => { if (t !== turno) return; for (let k = 0; k < NG * NG; k++) { D[4 * k] = r.flow[k] * 255; D[4 * k + 1] = r.dep[k] * 255; } G2.needsUpdate = true; api.erosionLista = true; });
   }
   function sombra(sol) {
     if (!g || (solPedido && solPedido.dot(sol) > .99995)) return; solPedido = sol.clone(); const t = turno;
-    pedir({ op: "horizonte", h: g.h, N: NG, cx: g.cx, cz: g.cz, sun: [sol.x, sol.y, sol.z] }).then((r) => { if (t !== turno) return; const D = G.image.data; for (let k = 0; k < NG * NG; k++) D[4 * k + 3] = r.s[k]; G.needsUpdate = true; });
+    pedir({ op: "horizonte", h: g.h, N: NG, cx: g.cx, cz: g.cz, sun: [sol.x, sol.y, sol.z] }).then((r) => { if (t !== turno) return; const D = G2.image.data; for (let k = 0; k < NG * NG; k++) D[4 * k + 2] = r.s[k] * 255; G2.needsUpdate = true; });
   }
   const C = 16, clave = (i, j) => i * 73856093 ^ j * 19349663;
   function indexar(rt) { ruta = rt; grilla = new Map(); for (let i = 0; i < rt.n; i++) { const k = clave(Math.floor(rt.x[i] / C), Math.floor(rt.z[i] / C)); let a = grilla.get(k); if (!a) grilla.set(k, a = []); a.push(i); } }
@@ -45,7 +47,7 @@ export function crearMapas(U, pedir) {
     const q = trabajo, ox = q.x - NL * PASO / 2, oz = q.z - NL * PASO / 2, t0 = performance.now(), tope = !centro || Math.hypot(px - centro.x, pz - centro.z) > 110 ? 30 : 2.5;
     while (q.j < NL && performance.now() - t0 < tope) { const z = oz + q.j * PASO; for (let i = 0; i < NL; i++) { const x = ox + i * PASO, k = 4 * (q.j * NL + i), h = suelo(x, z); q.D[k] = h; q.D[k + 1] = distRuta(x, z); q.D[k + 2] = (alturaG(x + 45, z) + alturaG(x - 45, z) + alturaG(x, z + 45) + alturaG(x, z - 45)) / 4 - alturaG(x, z); } q.j++; }
     if (q.j < NL) return;
-    agua(q.D, ox, oz); L.image.data.set(q.D); L.needsUpdate = true; U.uLocal.value.set(ox - PASO / 2, oz - PASO / 2, 1 / (NL * PASO), 1 / (NL * PASO)); centro = { x: q.x, z: q.z }; version = q.v; trabajo = null; api.localListo = true;
+    agua(q.D, ox, oz); { const H = L.image.data, B = L2.image.data, D = q.D, c = (v) => (v < 0 ? 0 : v > 255 ? 255 : v); for (let j = 0; j < NL; j++) for (let i = 0; i < NL; i++) { const k = j * NL + i, a = Math.max(0, i - 1), b = Math.min(NL - 1, i + 1), e = Math.max(0, j - 1), f = Math.min(NL - 1, j + 1), gx = (D[4 * (j * NL + b)] - D[4 * (j * NL + a)]) / ((b - a) * PASO), gz = (D[4 * (f * NL + i)] - D[4 * (e * NL + i)]) / ((f - e) * PASO); H[k] = D[4 * k]; B[4 * k] = c(D[4 * k + 1] * 4); B[4 * k + 1] = c((D[4 * k + 2] + 1) * 25); B[4 * k + 2] = c((1 - 1 / Math.sqrt(1 + gx * gx + gz * gz)) * 255); B[4 * k + 3] = D[4 * k + 3] ? 255 : 0; } L.needsUpdate = L2.needsUpdate = true; } U.uLocal.value.set(ox - PASO / 2, oz - PASO / 2, 1 / (NL * PASO), 1 / (NL * PASO)); centro = { x: q.x, z: q.z }; version = q.v; trabajo = null; api.localListo = true;
   }
   const api = { global, sombra, indexar, local, suelo, distRuta, alturaG, erosionLista: false, localListo: false, reiniciar() { centro = null; trabajo = null; api.localListo = api.erosionLista = false; U.uLocal.value.set(1e7, 1e7, 1e-5, 1e-5); } };
   return api;

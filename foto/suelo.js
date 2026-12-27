@@ -15,7 +15,7 @@ export function encadenar(mat, clave, fn) {
 const mundo = (s) => { s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vFw;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvFw=(modelMatrix*vec4(transformed,1.)).xyz;"); };
 
 export function crearSuelo(U) {
-  const poner = (s) => { for (const k of ["tCielo", "tGlobal", "tLocal", "tRuido", "uGlobal", "uLocal", "uSol", "uSolC", "uCieloC", "uFoto", "uMojado", "uMedia2", "uT", "uSat", "uNoche"]) if (U[k]) s.uniforms[k] = U[k]; };
+  const poner = (s) => { for (const k of ["tCielo", "tGlobal", "tLocal", "tGlobal2", "tLocal2", "tRuido", "uGlobal", "uLocal", "uSol", "uSolC", "uCieloC", "uFoto", "uMojado", "uMedia2", "uT", "uSat", "uNoche"]) if (U[k]) s.uniforms[k] = U[k]; };
   const cab = "#include <common>\nvarying vec3 vFw; uniform float uFoto,uMojado,uMedia2,uT;\n" + COMUN + RUIDO3 + "\nfloat fH=0., fR=0., fK=0.;";
 
   function terreno(mat, satelital) {
@@ -29,8 +29,8 @@ export function crearSuelo(U) {
         #endif
         #include <map_fragment>
         if(uFoto>.5){ vec3 P=vFw, N=normalize(cross(dFdx(P),dFdy(P))); if(N.y<0.) N=-N; float D=length(vViewPosition);
-          vec3 b=pow(abs(N),vec3(4.)); b/=b.x+b.y+b.z; vec4 a=tri(P,b,3.), c=tri(P+17.,b,40.), e=tri(P+91.,b,400.); vec4 g=mapaG(P.xz), l=mapaL(P.xz);
-          float cerca=1.-smoothstep(25.,170.,D), pend=1.-N.y, orilla=l.g-uMedia2;
+          vec3 b=pow(abs(N),vec3(4.)); b/=b.x+b.y+b.z; vec4 a=tri(P,b,3.), c=tri(P+17.,b,40.), e=tri(P+91.,b,400.); vec3 gg=mapaG(P.xz); vec4 g=vec4(0.,gg.r,gg.g,0.), l=mapaL(P.xz);
+          float cerca=1.-smoothstep(25.,170.,D), pend=1.-N.y, orilla=l.r-uMedia2;
           // color de base: apagado, como en una foto
           vec3 sat=diffuse*fBase.rgb; float L=dot(sat,vec3(.2126,.7152,.0722));
           ${satelital ? "sat=mix(vec3(L),sat,.92); sat=mix(sat,sat*vec3(1.02,1.0,.93),.6)*1.02;" : "sat=mix(vec3(L),sat,.35)*vec3(1.16,1.0,.62);"}
@@ -72,7 +72,7 @@ export function crearSuelo(U) {
   function agua(mat) { mat.userData.rvAguaFoto = true;
     encadenar(mat, "|foto-a3", (s) => { poner(s); mundo(s);
       s.fragmentShader = s.fragmentShader.replace("#include <common>", cab).replace("#include <map_fragment>", `#include <map_fragment>
-        if(uFoto>.5){ vec3 V=normalize(cameraPosition-vFw); float hon=0.; vec2 q=vFw.xz; vec4 l=mapaL(q); float ori=0.;
+        if(uFoto>.5){ float hon=0.; vec2 q=vFw.xz; float ori=0.;
           for(int i=0;i<4;i++){ vec2 o=i==0?vec2(1.,0.):i==1?vec2(-1.,0.):i==2?vec2(0.,1.):vec2(0.,-1.); ori+=mapaL(q+o*3.).a*.6+mapaL(q+o*7.).a*.4; } ori=mix(1.,ori/4.,enLocal(uvL(q)));
           float n=texture2D(tRuido,q/11.).g; hon=smoothstep(.45,1.,ori+(n-.5)*.35); vec3 fondo=mix(vec3(.17,.14,.09),vec3(.30,.26,.19),texture2D(tRuido,q/2.).b);
           diffuseColor.rgb=mix(fondo*.55,vec3(.010,.034,.030),hon); float esp=smoothstep(.62,.8,texture2D(tRuido,q/3.1+uT*.01).a)*(1.-smoothstep(.35,.7,hon)); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.62,.65,.64),esp*.55); fR=mix(.045,.6,esp); }`)

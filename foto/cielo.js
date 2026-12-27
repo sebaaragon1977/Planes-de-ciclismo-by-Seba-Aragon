@@ -4,20 +4,20 @@ import { COMUN } from "./post.js";
 
 export function crearCielo(U) {
   const m = new THREE.Mesh(new THREE.SphereGeometry(20000, 48, 32), new THREE.ShaderMaterial({
-    uniforms: Object.assign(U, { uNubes: { value: .3 } }), side: THREE.BackSide, depthTest: false, depthWrite: false,
-    vertexShader: `varying vec3 vD; void main(){ vD=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
+    uniforms: Object.assign(U, { uNubes: { value: .3 } }), side: THREE.BackSide, depthTest: true, depthWrite: false,
+    vertexShader: `varying vec3 vD; void main(){ vD=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); gl_Position.z=gl_Position.w*.9999999; }`,
     fragmentShader: `varying vec3 vD; uniform float uT,uNubes;` + COMUN + `
       float nube(vec2 p){ float a=texture2D(tRuido,p*.035).g*.62+texture2D(tRuido,p*.13+vec2(.3,.1)).g*.26+texture2D(tRuido,p*.47).a*.12; return a; }
       void main(){ vec3 d=normalize(vD); vec3 c=cieloEn(vec3(d.x,max(d.y,.0005),d.z)); float mu=dot(d,uSol);
-        c+=uSolC*(smoothstep(.99985,.99995,mu)*26.+pow(max(mu,0.),900.)*1.1)*step(-.01,d.y)*(1.-uNubes*.8);
+        c=mix(c,vec3(dot(c,vec3(.3,.55,.15)))*vec3(.97,1.,1.05)*1.15,smoothstep(.5,1.,uNubes)*.8); c+=uSolC*(smoothstep(.99985,.99995,mu)*26.+pow(max(mu,0.),900.)*1.1)*step(-.01,d.y)*(1.-uNubes*.8);
         if(d.y>.015){ vec2 p=d.xz/(d.y+.09)*2.2+uT*vec2(.0016,.0009); float um=mix(.70,.30,uNubes), n=nube(p), k=smoothstep(um,um+.2,n);
           float den=nube(p+normalize(uSol.xz+1e-4)*.35), som=smoothstep(um-.05,um+.34,den);
-          vec3 l=mix(uSolC*1.05+uCieloC*.5,uCieloC*.95+.10,som*.75)+uSolC*pow(max(mu,0.),10.)*(1.-k)*.8;
-          float ci=smoothstep(.5,.95,texture2D(tRuido,p*vec2(.018,.06)+.4).g)*.22; c=mix(c,uSolC*.7+uCieloC*.6,ci*smoothstep(.05,.3,d.y));
+          float gris=smoothstep(.55,1.,uNubes); vec3 l=mix(uSolC*1.05+uCieloC*.5,uCieloC*.95+.10,som*.75)+uSolC*pow(max(mu,0.),10.)*(1.-k)*.8;
+          l=mix(l,vec3(.52,.55,.60)*(.62+.55*nube(p*1.7+4.)),gris*.85); float ci=smoothstep(.5,.95,texture2D(tRuido,p*vec2(.018,.06)+.4).g)*.22; c=mix(c,uSolC*.7+uCieloC*.6,ci*smoothstep(.05,.3,d.y));
           c=mix(c,l,k*.88*smoothstep(.015,.16,d.y)); }
         c=mix(c,c*vec3(.018,.024,.045)+vec3(.002,.004,.010),uNoche); gl_FragColor=vec4(c,1.); }`,
   }));
-  m.renderOrder = -20; m.frustumCulled = false; m.name = "rv-foto-cielo"; return m;
+  m.renderOrder = 1000; m.frustumCulled = false; m.name = "rv-foto-cielo"; return m;
 }
 // Mapa de entorno (reflejos y luz de sombra) a partir del mismo cielo
 export function entorno(datos, W, H, noche) {

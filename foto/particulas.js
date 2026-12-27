@@ -9,7 +9,7 @@ export function crearParticulas(U, R) {
     vertexShader: `attribute vec4 aA,aB; uniform float uT; uniform vec2 uVien2; varying vec2 vP; varying float vK,vV,vAl,vR;` + COMUN + `
       void main(){ float t=uT-aA.w, k=floor(aB.w), r=fract(aB.w)/.9; vK=k; vP=position.xy; vR=r; float vida=k<.5?1.9+r:k<1.5?.55:k<2.5?1.3:k<3.5?.7:k<4.5?1.4:3.2; vV=t/vida; if(t<0.||vV>1.){ gl_Position=vec4(2.,2.,2.,1.); return; }
         float gr=(k<.5||k>3.5&&k<4.5)?-.10:k>4.5?.9:9.8, ar=k<.5?2.6:k<2.5&&k>1.5?.25:k>4.5?1.3:k>3.5?2.2:.9; vec3 p=aA.xyz+aB.xyz*(1.-exp(-ar*t))/ar; p.y-=.5*gr*t*t; float roz=k<.5||k>3.5?1.:.15; p.xz+=uVien2*t*roz*(1.-exp(-t*2.));
-        float piso=mapaL(p.xz).r+.28; if(k>1.5&&k<2.5){ float y0=p.y-piso; p.y=piso+abs(y0)*(y0<0.?.32:1.); if(vV>.7) p.y=min(p.y,piso+.02);} else if(k>4.5) p+=vec3(sin(t*5.+r*20.)*.25,max(0.,sin(t*3.+r*9.))*.12,cos(t*4.+r*11.)*.25);
+        float piso=altura(p.xz)+.28; if(k>1.5&&k<2.5){ float y0=p.y-piso; p.y=piso+abs(y0)*(y0<0.?.32:1.); if(vV>.7) p.y=min(p.y,piso+.02);} else if(k>4.5) p+=vec3(sin(t*5.+r*20.)*.25,max(0.,sin(t*3.+r*9.))*.12,cos(t*4.+r*11.)*.25);
         float s=k<.5?.10+t*(.42+.3*r):k<1.5?.012+.05*t:k<2.5?.008+.012*r:k<3.5?.007:k<4.5?.05+t*.28:.035+.02*r; vAl=smoothstep(piso-.35,piso+.15+s*.5,p.y);
         vec4 v=viewMatrix*vec4(p,1.); vec2 q=position.xy; if(k>4.5){ float a=t*6.+r*30.; q=mat2(cos(a),-sin(a),sin(a),cos(a))*q*vec2(1.,.45*abs(sin(t*7.+r*8.))+.08); } if(k>.5&&k<1.5) q.y*=2.2; v.xy+=q*s; gl_Position=projectionMatrix*v; }`,
     fragmentShader: `varying vec2 vP; varying float vK,vV,vAl,vR; uniform float uT;` + COMUN + `
