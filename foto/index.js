@@ -64,7 +64,7 @@ async function arrancar() {
       if (!m.isMeshStandardMaterial) return; const ya = m.onBeforeCompile && m.onBeforeCompile.rvFoto;
       if (m.normalScale && m.normalMap && Math.abs(m.roughness - .13) < 1e-6 && m.color.getHex() === 0x0b3d55) { m.userData.rvAguaFoto = true; if (!ya) suelo.agua(m); return; }
       if (ya) return;
-      if (m.userData.rvRoadTheme) suelo.ruta(m, false);
+      if (m.userData.rvRoadTheme) suelo.ruta(m);
       else if (o.name === "rv-corredor" || (g.type === "PlaneGeometry" && o === mejor) || (g.type === "PlaneGeometry" && g.attributes.position.count <= 4 && g.parameters.width > 5e4)) suelo.terreno(m, !!(m.map && m.map.image && m.map.image.width > 600)); 
       else if (o.userData.rvTree) suelo.follaje(m);
       else if (/^rv-hojas-/.test(o.name)) { if (!m.userData.fotoC) m.userData.fotoC = m.color.clone(); m.userData.fotoHoja || (m.userData.fotoHoja = 1, hojas.push(m), activo && m.color.multiply(tono)); } });

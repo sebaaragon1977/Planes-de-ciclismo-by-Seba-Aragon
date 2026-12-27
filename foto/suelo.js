@@ -49,12 +49,12 @@ export function crearSuelo(U) {
         .replace("#include <normal_fragment_maps>", "#include <normal_fragment_maps>\nif(uFoto>.5&&fK>.01) normal=relieve(normal,-vViewPosition,fH,1.);"); });
   }
 
-  function ruta(mat, tierra) {
-    encadenar(mat, tierra ? "|foto-rt3" : "|foto-r3", (s) => { poner(s); mundo(s);
+  function ruta(mat) {
+    encadenar(mat, "|foto-r4", (s) => { poner(s); mundo(s);
       s.fragmentShader = s.fragmentShader.replace("#include <common>", cab).replace("#include <map_fragment>", `#include <map_fragment>
         if(uFoto>.5){ vec2 q=vFw.xz; vec4 a=texture2D(tRuido,q/2.3), c=texture2D(tRuido,q/31.), e=texture2D(tRuido,q/290.); vec3 col=diffuseColor.rgb; float L=dot(col,vec3(.2126,.7152,.0722)), D=length(vViewPosition); float u=fract(vMapUv.x), bd=min(u,1.-u)*uMedia2*2.;
           float cer=1.-smoothstep(20.,90.,D); fK=cer;
-          ${tierra ? "col=mix(vec3(L),col,.62)*vec3(.96,1.,1.04)*(.85+.5*c.g)*(.85+.35*e.g); col=mix(col,mix(vec3(.23,.185,.135),vec3(.38,.33,.265),a.b)*(.7+.5*a.r),.38); fH=(a.b*.010+a.r*.006)*cer; fR=.96;" : `
+          if(uTierra>.5){ col=mix(vec3(L),col,.62)*vec3(.96,1.,1.04)*(.85+.5*c.g)*(.85+.35*e.g); col=mix(col,mix(vec3(.23,.185,.135),vec3(.38,.33,.265),a.b)*(.7+.5*a.r),.38); fH=(a.b*.010+a.r*.006)*cer; fR=.96; } else {
           float pint=smoothstep(.27,.42,L); vec3 asf=mix(vec3(L),col,.35)*vec3(1.0,1.,.985)*1.40+.016; asf*=.70+.38*c.g+.26*e.g;
           float par=smoothstep(.735,.75,texture2D(tRuido,q/57.+.37).g); asf=mix(asf,vec3(.052,.052,.054)*(.7+.6*a.r),par*.75);            // parches
           float gr=smoothstep(.86,.97,texture2D(tRuido,q/19.+.11).a)*(.4+.6*smoothstep(.45,.7,c.g)); asf*=1.-.55*gr*cer;                   // grietas
@@ -62,11 +62,11 @@ export function crearSuelo(U) {
           float hu=exp(-pow((abs(u-.5)-.17)/.055,2.)); asf*=1.-.16*hu; float ac=exp(-pow((abs(u-.5)-.0)/.10,2.))*smoothstep(.55,.85,texture2D(tRuido,vec2(q.x+q.y,q.x-q.y)/9.).g); asf*=1.-.22*ac; // huella y aceite
           col=mix(asf,vec3(.50,.49,.455)*mix(vec3(1.),col/max(L,.05),.55)*(.72+.4*a.r),pint*(1.-.55*smoothstep(.5,.75,a.g*.5+c.a*.5)));
           float pol=(1.-smoothstep(.0,.55+c.g*.8,bd)); col=mix(col,mix(vec3(.24,.195,.14),vec3(.40,.36,.30),a.b)*(.7+.5*a.r),pol*.72);                 // polvo y ripio en el borde
-          fH=(a.r*.0022+a.b*.0022-gr*.006-poz*.016+pol*a.b*.007)*cer; fR=mix(.93,.70,hu*.6+ac*.4)+.05*pol; fR=mix(fR,.55,par*.3);`}
-          float ch=smoothstep(.50,.66,c.g*.55+e.g*.2+texture2D(tRuido,q/7.).g*.35+.12*${tierra ? "1." : "exp(-pow((abs(u-.5)-.17)/.07,2.))"})*uMojado; // película de agua en la huella
+          fH=(a.r*.0022+a.b*.0022-gr*.006-poz*.016+pol*a.b*.007)*cer; fR=mix(.93,.70,hu*.6+ac*.4)+.05*pol; fR=mix(fR,.55,par*.3); }
+          float ch=smoothstep(.50,.66,c.g*.55+e.g*.2+texture2D(tRuido,q/7.).g*.35+.12*exp(-pow((abs(u-.5)-.17)/.07,2.)))*uMojado; // película de agua en la huella
           col*=1.-.48*uMojado; fR=mix(mix(fR,.38,uMojado),.045,ch); fH*=1.-ch*.95; diffuseColor.rgb=col; }`)
         .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\nif(uFoto>.5) roughnessFactor=fR;")
-        .replace("#include <normal_fragment_maps>", "vec3 fN=normal;\n#include <normal_fragment_maps>\nif(uFoto>.5) normal=relieve(fN,-vViewPosition,fH,1.);"); });
+        .replace("#include <normal_fragment_maps>", "vec3 fN=normal;\n#include <normal_fragment_maps>\nif(uFoto>.5) normal=relieve(normalize(mix(fN,normal,uTierra*.22)),-vViewPosition,fH,1.);"); });
   }
 
   function agua(mat) { mat.userData.rvAguaFoto = true;
