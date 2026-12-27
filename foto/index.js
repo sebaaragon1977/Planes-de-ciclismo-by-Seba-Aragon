@@ -15,6 +15,10 @@ async function arrancar() {
   if (!R.fx || !ren.capabilities.isWebGL2 || !gl.getExtension("EXT_color_buffer_float") || !gl.getExtension("OES_texture_float_linear")) { console.info("[foto] esta placa no alcanza; queda el dibujo de siempre"); return; }
   const v = "?v=foto1", THREE = await import("three"), [{ crearPost }, { crearCielo, entorno }, { crearMapas }, { crearSuelo }, { crearPlantas }, { crearParticulas }, { crearLejanos }] = await Promise.all(["post", "cielo", "mapas", "suelo", "plantas", "particulas", "lejanos"].map((n) => import(`./${n}.js`)));
 
+  // El vidrio esmerilado de los paneles obliga a redifuminar la imagen 3D en cada cuadro: en una MacBook M2 costaba
+  // 8 ms (de 60 a 40 cuadros por segundo). En PC va un fondo más sólido.
+  { const st = document.createElement("style"); st.id = "rv-foto-paneles"; st.textContent = "*,*::before,*::after{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}.glass{background-color:rgba(14,20,30,.80)!important}"; document.head.append(st); }
+
   // ───── hilo de cálculo ─────
   const cod = await (await fetch(new URL("./obrero.js" + v, import.meta.url))).text(), ob = new Worker(URL.createObjectURL(new Blob([cod], { type: "text/javascript" }))), espera = new Map(); let nid = 0;
   ob.onmessage = ({ data }) => { const f = espera.get(data.id); espera.delete(data.id); f && f(data.r); }; ob.onerror = (e) => console.warn("[foto] obrero", e.message);
@@ -32,7 +36,7 @@ async function arrancar() {
   // ───── nivel ─────
   const NIV = [null, { ms: 0, px: 1.7e6, ao: false, niebla: false, mov: true, pasos: 12, plantas: .45 }, { ms: 0, px: 2.2e6, ao: true, niebla: true, mov: true, pasos: 10, plantas: .75 }, { ms: 2, px: 3.4e6, ao: true, niebla: true, mov: true, pasos: 16, plantas: 1 }];
   const fijo = /^[123]$/.test(pedido || ""), LS = "rv_foto", LSN = "rv_foto_nivel"; const leer = (k) => { try { return localStorage.getItem(k); } catch { return null; } }, guardar = (k, x) => { try { localStorage.setItem(k, x); } catch {} };
-  let escala = 1, techo = 1; let on = leer(LS) !== "0", nivel = fijo ? +pedido : Math.max(0, Math.min(3, +(leer(LSN) ?? 3))), color = true; if (nivel === 0 && !fijo) nivel = 1;
+  let escala = 1, techo = 1; let on = leer(LS) !== "0", nivel = fijo ? +pedido : Math.max(0, Math.min(3, +(leer(LSN) ?? 2))), color = true; if (nivel === 0 && !fijo) nivel = 1;
   const ponerNivel = (n) => { nivel = n; plantas.nivel(n ? NIV[n].plantas : 0); if (!fijo) guardar(LSN, String(n)); }; ponerNivel(nivel);
 
   // ───── sol y cielo ─────
@@ -136,13 +140,14 @@ async function arrancar() {
   setInterval(() => { try { if (S.route && !S.loading && R.world() && !window.__NEO_ON && on && !window.__rvVRScenic) { barrer(); elegirSol(); actualizarCielo(); } } catch (e) { console.warn("[foto] barrido", e); } }, 900);
 
   // ───── si la compu no llega, baja sola ─────
-  let a0 = 0, suma = 0, cant = 0, malo = 0, calma = 0, bien = 0, tope = 0, prueba = null; const est = window.rvFoto = { get on() { return on; }, set on(x) { on = !!x; guardar(LS, on ? "1" : "0"); const c = document.getElementById("chkFoto"); if (c) c.checked = on; }, get nivel() { return nivel; }, set nivel(n) { ponerNivel(n); }, get activo() { return activo; }, ms: 0, fps: 0, mapas, U, NIV, plantas, post, media, lejanos, get erosion() { return mapas.erosionLista; } };
+  let a0 = 0, suma = 0, cant = 0, malo = 0, calma = 0, bien = 0, tope = 0, prueba = null, sobra = 0, probe3 = nivel === 3; const est = window.rvFoto = { get on() { return on; }, set on(x) { on = !!x; guardar(LS, on ? "1" : "0"); const c = document.getElementById("chkFoto"); if (c) c.checked = on; }, get nivel() { return nivel; }, set nivel(n) { ponerNivel(n); }, get activo() { return activo; }, ms: 0, fps: 0, mapas, U, NIV, plantas, post, media, lejanos, get erosion() { return mapas.erosionLista; } };
   (function medir(t) { requestAnimationFrame(medir); const d = t - a0; a0 = t; if (!activo || document.hidden || d > 400) { calma = 0; return; } if (++calma < 90) return; suma += d; if (++cant < 60) return; est.ms = +(suma / cant).toFixed(1); est.fps = Math.round(1000 / est.ms); suma = cant = 0; est.escala = escala;
     // Tope del navegador (ahorro de batería, pantalla de 30/50 Hz): si bajar no cambia nada, se vuelve arriba y no se insiste.
     if (prueba) { prueba.n++; if (est.ms < prueba.ms * .94) prueba = null; else if (prueba.n >= 3 && !(Math.abs(est.ms - 33.35) < .7 || Math.abs(est.ms - 20) < .5)) prueba = null; else if (prueba.n >= 3) { tope = Math.max(tope, est.ms * 1.08); escala = techo = 1; if (prueba.nivel !== nivel) ponerNivel(prueba.nivel); prueba = null; malo = 0; calma = 0; est.tope = tope; console.info("[foto] el navegador limita los cuadros; mantengo la calidad"); return; } }
     if (tope && est.ms < tope * .8) tope = est.tope = 0; const lim = Math.max(17.8, tope);
     if (est.ms > lim && escala > .72) { prueba = prueba || { ms: est.ms, n: 0, nivel }; techo = Math.max(.72, escala - .04); escala = Math.max(.72, escala - .1); calma = 40; return; } // primero baja apenas la resolución interna
     if (est.ms < 17 && escala < techo - .001 && ++bien > 5) { bien = 0; escala = Math.min(techo, escala + .04); calma = 40; return; }
+    if (!fijo && nivel === 2 && !probe3 && escala > .99) { sobra = est.ms < 17.2 ? sobra + 1 : 0; if (sobra >= 8) { probe3 = true; ponerNivel(3); calma = 0; return; } } // sobra margen: una sola prueba con el máximo
     if (fijo) return; malo = est.ms > Math.max(19.5, tope) ? malo + 1 : Math.max(0, malo - 1);
     if (malo >= 3) { malo = 0; calma = 0; if (nivel > 1) { ponerNivel(nivel - 1); escala = techo = 1; console.info("[foto] bajo a nivel", nivel); } else if (est.ms > 34) { on = false; console.info("[foto] esta compu no llega: vuelvo al dibujo de siempre"); const c = document.getElementById("chkFoto"); if (c) c.checked = false; } } })(0);
 
