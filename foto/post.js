@@ -4,7 +4,7 @@ import * as THREE from "three";
 
 const VS = `varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.,1.); }`;
 export const COMUN = `
-uniform sampler2D tCielo, tGlobal, tLocal, tRuido; uniform vec4 uGlobal, uLocal; uniform vec3 uSol, uSolC, uCieloC;
+uniform sampler2D tCielo, tGlobal, tLocal, tRuido; uniform vec4 uGlobal, uLocal; uniform vec3 uSol, uSolC, uCieloC; uniform float uNoche;
 vec3 cieloEn(vec3 d){ float el=asin(clamp(d.y,-1.,1.))/1.5708; return texture2D(tCielo, vec2(atan(d.z,d.x)/6.2831853+.5, .5+.5*sign(el)*sqrt(abs(el)))).rgb; }
 vec4 mapaG(vec2 p){ return texture2D(tGlobal,(p-uGlobal.xy)*uGlobal.zw); }
 vec2 uvL(vec2 p){ return (p-uLocal.xy)*uLocal.zw; }
@@ -74,7 +74,7 @@ export function crearPost(ren, U, nivel) {
         c*=mix(vec3(.24,.30,.42),vec3(1.),so);
         // aire: contraste que se pierde con la distancia, más arriba el aire es más limpio
         float lim=exp(-max(0.,w.y-uCam.y)/900.), dd=L*uBruma*mix(.55,1.,lim), t=exp(-pow(dd/1150.,1.35)); vec3 h=normalize(vec3(d.x,max(d.y,.0)+.035,d.z));
-        vec3 ex=pow(vec3(t),vec3(.86,1.,1.22)); c=c*ex+cieloEn(h)*.92*(1.-ex); }
+        vec3 ex=pow(vec3(t),vec3(.86,1.,1.22)); c=c*ex+cieloEn(h)*mix(vec3(.92),vec3(.018,.024,.045),uNoche)*(1.-ex); }
       if(uHayNiebla>.01){ vec4 s=vec4(0.); float k=0.; for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){ vec2 q=vUv+vec2(float(x),float(y))*e*1.3; float g=1./(.03+abs(linZ(q)-zc)/max(.5,zc*.08)); s+=texture2D(tNiebla,q)*g; k+=g; } s/=k; c=c*s.a+s.rgb; }
       gl_FragColor=vec4(min(c,vec3(60.)),cic); }`, { CON_AO: 1 });
 

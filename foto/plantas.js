@@ -5,29 +5,30 @@ import * as THREE from "three";
 import { COMUN } from "./post.js";
 const rng = (s) => () => ((s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296);
 
-function geoPasto(n, abre) { // n hojas curvas por mata
-  const p = [], h = [], r = rng(n * 77 + 5);
-  for (let i = 0; i < n; i++) { const a = r() * 6.283, d = Math.sqrt(r()) * abre, x = Math.cos(a) * d, z = Math.sin(a) * d, b = r() * 6.283, cx = Math.cos(b), cz = Math.sin(b), al = .55 + r() * .45, w = .011 + r() * .010, cu = .12 + r() * .38;
+function geoPasto(n, abre, simple) { // n hojas curvas por mata (5 vértices cada una; 3 a lo lejos)
+  const p = [], h = [], ix = [], r = rng(n * 77 + 5);
+  for (let i = 0; i < n; i++) { const a = r() * 6.283, d = Math.sqrt(r()) * abre, x = Math.cos(a) * d, z = Math.sin(a) * d, b = r() * 6.283, cx = Math.cos(b), cz = Math.sin(b), al = .55 + r() * .45, w = (simple ? .034 : .017) + r() * .012, cu = .12 + r() * .38, k = p.length / 3;
     const P = (t, s) => [x + cx * cu * t * t * al - cz * w * s * (1 - t * .75), al * t * (1 - cu * .35 * t), z + cz * cu * t * t * al + cx * w * s * (1 - t * .75)];
-    const A = P(0, 1), B = P(0, -1), C = P(.5, 1), D = P(.5, -1), E = P(1, 0); p.push(...A, ...B, ...C, ...B, ...D, ...C, ...C, ...D, ...E); h.push(0, 0, .5, 0, .5, .5, .5, .5, 1); }
-  return [p, h];
+    if (simple) { p.push(...P(0, 1), ...P(0, -1), ...P(1, 0)); h.push(0, 0, 1); ix.push(k, k + 1, k + 2); }
+    else { p.push(...P(0, 1), ...P(0, -1), ...P(.5, 1), ...P(.5, -1), ...P(1, 0)); h.push(0, 0, .5, .5, 1); ix.push(k, k + 1, k + 2, k + 1, k + 3, k + 2, k + 2, k + 3, k + 4); } }
+  return [p, h, ix];
 }
-function geoMata(n, seed) { // arbusto: hojas chicas repartidas en ramas, no una bola
-  const p = [], h = [], r = rng(seed);
-  for (let b = 0; b < 11; b++) { const a = b * 2.4 + r(), inc = .25 + r() * 1.0, L = .6 + r() * .5;
+function geoMata(n, seed) { // arbusto: hojas repartidas en ramas, no una bola
+  const p = [], h = [], ix = [], r = rng(seed);
+  for (let b = 0; b < 10; b++) { const a = b * 2.4 + r(), inc = .25 + r() * 1.0, L = .6 + r() * .5;
     for (let i = 0; i < n; i++) { const t = .2 + .8 * Math.sqrt(r()), e = .22 * t + .05, x = Math.cos(a) * Math.sin(inc) * L * t + (r() - .5) * e * 2, y = Math.max(.02, Math.cos(inc) * L * t * .95 + (r() - .5) * e * 1.6), z = Math.sin(a) * Math.sin(inc) * L * t + (r() - .5) * e * 2;
-      const u = [r() - .5, r() - .5, r() - .5], v = [r() - .5, r() - .5, r() - .5], s = .055 + r() * .05, lu = Math.hypot(...u), lv = Math.hypot(...v), U = u.map((q) => q / lu * s), V = v.map((q) => q / lv * s * .55);
-      p.push(x - U[0], y - U[1], z - U[2], x + V[0], y + V[1], z + V[2], x + U[0], y + U[1], z + U[2], x - U[0], y - U[1], z - U[2], x + U[0], y + U[1], z + U[2], x - V[0], y - V[1], z - V[2]); const q = Math.min(1, y * .75 + Math.hypot(x, z) * .3); h.push(q, q, q, q, q, q); } }
-  return [p, h];
+      const u = [r() - .5, r() - .5, r() - .5], v = [r() - .5, r() - .5, r() - .5], s = .075 + r() * .06, lu = Math.hypot(...u), lv = Math.hypot(...v), U = u.map((q) => q / lu * s), V = v.map((q) => q / lv * s * .55), k = p.length / 3;
+      p.push(x - U[0], y - U[1], z - U[2], x + V[0], y + V[1], z + V[2], x + U[0], y + U[1], z + U[2], x - V[0], y - V[1], z - V[2]); ix.push(k, k + 1, k + 2, k, k + 2, k + 3); const q = Math.min(1, y * .75 + Math.hypot(x, z) * .3); h.push(q, q, q, q); } }
+  return [p, h, ix];
 }
-function geoPiedra() { const g = new THREE.IcosahedronGeometry(1, 2), a = g.attributes.position, r = rng(9), c = []; for (let i = 0; i < 9; i++) c.push(new THREE.Vector3(r() - .5, r() - .5, r() - .5).normalize().multiplyScalar(1)); const v = new THREE.Vector3(), p = [], h = [];
-  for (let i = 0; i < a.count; i++) { v.fromBufferAttribute(a, i); let k = 1; for (const n of c) k = Math.min(k, .68 / Math.max(.68, v.dot(n))); v.multiplyScalar(k); p.push(v.x, v.y * .7, v.z * .85); h.push(.5 + v.y * .5); } return [p, h]; }
+function geoPiedra() { const g = new THREE.IcosahedronGeometry(1, 1), a = g.attributes.position, r = rng(9), c = []; for (let i = 0; i < 9; i++) c.push(new THREE.Vector3(r() - .5, r() - .5, r() - .5).normalize()); const v = new THREE.Vector3(), p = [], h = [], ix = [], ver = new Map();
+  for (let i = 0; i < a.count; i++) { v.fromBufferAttribute(a, i); const cl = [v.x, v.y, v.z].map((q) => q.toFixed(3)).join(); if (!ver.has(cl)) { ver.set(cl, p.length / 3); let k = 1; for (const n of c) k = Math.min(k, .68 / Math.max(.68, v.dot(n))); v.multiplyScalar(k); p.push(v.x, v.y * .7, v.z * .85); h.push(.5 + v.y * .5); } ix.push(ver.get(cl)); } return [p, h, ix]; }
 
 export function crearPlantas(U, R) {
   const grupo = new THREE.Group(); grupo.name = "rv-foto-plantas"; const S = R.fx.MeshStandardMaterial, lotes = [];
   U.tSat = { value: null }; U.uSat = { value: new THREE.Vector4() }; U.uSat2 = { value: new THREE.Vector4() }; U.uHaySat = { value: 0 }; U.uViento = { value: .5 }; U.uSeco = { value: .35 }; U.uCic2 = { value: new THREE.Vector3() };
-  function lote([p, h], n, radio, tipo) {
-    const g = new THREE.InstancedBufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(new Float32Array(p), 3)); g.setAttribute("aH", new THREE.BufferAttribute(new Float32Array(h), 1)); g.computeVertexNormals();
+  function lote([p, h, ix], n, radio, tipo) {
+    const g = new THREE.InstancedBufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(new Float32Array(p), 3)); g.setAttribute("aH", new THREE.BufferAttribute(new Float32Array(h), 1)); g.setIndex(ix); g.computeVertexNormals();
     const o = new Float32Array(n * 4), r = rng(n + tipo * 13); for (let i = 0; i < o.length; i++) o[i] = r(); g.setAttribute("aO", new THREE.InstancedBufferAttribute(o, 4)); g.instanceCount = n;
     const m = new S({ color: 0xffffff, roughness: tipo === 2 ? .92 : .82, side: tipo === 2 ? 0 : 2, envMapIntensity: .9 });
     m.onBeforeCompile = (s) => { Object.assign(s.uniforms, U, { uRad: { value: radio } });
@@ -63,7 +64,7 @@ export function crearPlantas(U, R) {
     m.customProgramCacheKey = () => "foto-pl5-" + tipo;
     const me = new THREE.Mesh(g, m); me.frustumCulled = false; me.receiveShadow = true; me.castShadow = false; me.userData.max = n; me.userData.tipo = tipo; grupo.add(me); lotes.push(me); return me;
   }
-  lote(geoPasto(12, .2), 46000, 32, 0); lote(geoPasto(16, .6), 20000, 100, 0); lote(geoMata(34, 21), 2200, 150, 1); lote(geoPiedra(), 5200, 46, 2);
+  lote(geoPasto(7, .2), 30000, 28, 0); lote(geoPasto(9, .6, true), 14000, 95, 0); lote(geoMata(15, 21), 900, 115, 1); lote(geoPiedra(), 2600, 40, 2);
   R.scene.add(grupo);
 
   // color del satélite: relación afín entre mundo y UV del relieve

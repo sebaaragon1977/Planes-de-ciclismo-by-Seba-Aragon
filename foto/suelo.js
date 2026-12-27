@@ -15,7 +15,7 @@ export function encadenar(mat, clave, fn) {
 const mundo = (s) => { s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vFw;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvFw=(modelMatrix*vec4(transformed,1.)).xyz;"); };
 
 export function crearSuelo(U) {
-  const poner = (s) => { for (const k of ["tCielo", "tGlobal", "tLocal", "tRuido", "uGlobal", "uLocal", "uSol", "uSolC", "uCieloC", "uFoto", "uMojado", "uMedia2", "uT", "uSat"]) if (U[k]) s.uniforms[k] = U[k]; };
+  const poner = (s) => { for (const k of ["tCielo", "tGlobal", "tLocal", "tRuido", "uGlobal", "uLocal", "uSol", "uSolC", "uCieloC", "uFoto", "uMojado", "uMedia2", "uT", "uSat", "uNoche"]) if (U[k]) s.uniforms[k] = U[k]; };
   const cab = "#include <common>\nvarying vec3 vFw; uniform float uFoto,uMojado,uMedia2,uT;\n" + COMUN + RUIDO3 + "\nfloat fH=0., fR=0., fK=0.;";
 
   function terreno(mat, satelital) {

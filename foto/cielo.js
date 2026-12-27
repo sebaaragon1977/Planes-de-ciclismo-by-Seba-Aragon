@@ -4,9 +4,9 @@ import { COMUN } from "./post.js";
 
 export function crearCielo(U) {
   const m = new THREE.Mesh(new THREE.SphereGeometry(20000, 48, 32), new THREE.ShaderMaterial({
-    uniforms: Object.assign(U, { uNubes: { value: .3 }, uNoche: { value: 0 } }), side: THREE.BackSide, depthTest: false, depthWrite: false,
+    uniforms: Object.assign(U, { uNubes: { value: .3 } }), side: THREE.BackSide, depthTest: false, depthWrite: false,
     vertexShader: `varying vec3 vD; void main(){ vD=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
-    fragmentShader: `varying vec3 vD; uniform float uT,uNubes,uNoche;` + COMUN + `
+    fragmentShader: `varying vec3 vD; uniform float uT,uNubes;` + COMUN + `
       float nube(vec2 p){ float a=texture2D(tRuido,p*.035).g*.62+texture2D(tRuido,p*.13+vec2(.3,.1)).g*.26+texture2D(tRuido,p*.47).a*.12; return a; }
       void main(){ vec3 d=normalize(vD); vec3 c=cieloEn(vec3(d.x,max(d.y,.0005),d.z)); float mu=dot(d,uSol);
         c+=uSolC*(smoothstep(.99985,.99995,mu)*26.+pow(max(mu,0.),900.)*1.1)*step(-.01,d.y)*(1.-uNubes*.8);

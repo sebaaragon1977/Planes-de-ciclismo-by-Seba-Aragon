@@ -20,7 +20,7 @@ async function arrancar() {
   ob.onmessage = ({ data }) => { const f = espera.get(data.id); espera.delete(data.id); f && f(data.r); }; ob.onerror = (e) => console.warn("[foto] obrero", e.message);
   const pedir = (m) => new Promise((ok) => { m.id = ++nid; espera.set(m.id, ok); ob.postMessage(m); });
 
-  const U = { uT: { value: 0 }, uFoto: { value: 0 }, uMojado: { value: 0 }, uMedia2: { value: (R.roadWidth || 6) / 2 }, uSol: { value: new THREE.Vector3(.8, .31, .5).normalize() }, uSolC: { value: new THREE.Color(1, .8, .55) }, uCieloC: { value: new THREE.Color(.3, .42, .62) }, tRuido: { value: null }, tRuido3: { value: null }, tCielo: { value: null } };
+  const U = { uT: { value: 0 }, uFoto: { value: 0 }, uNoche: { value: 0 }, uMojado: { value: 0 }, uMedia2: { value: (R.roadWidth || 6) / 2 }, uSol: { value: new THREE.Vector3(.8, .31, .5).normalize() }, uSolC: { value: new THREE.Color(1, .8, .55) }, uCieloC: { value: new THREE.Color(.3, .42, .62) }, tRuido: { value: null }, tRuido3: { value: null }, tCielo: { value: null } };
   const [ru] = await Promise.all([pedir({ op: "ruido" })]);
   { const t = new THREE.DataTexture(ru.n2, 512, 512, THREE.RGBAFormat); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = Math.min(8, ren.capabilities.getMaxAnisotropy()); t.needsUpdate = true; U.tRuido.value = t;
     const d = new THREE.Data3DTexture(ru.n3, 48, 48, 48); d.format = THREE.RGFormat; d.minFilter = d.magFilter = THREE.LinearFilter; d.wrapS = d.wrapT = d.wrapR = THREE.RepeatWrapping; d.unpackAlignment = 1; d.needsUpdate = true; U.tRuido3.value = d; }
@@ -39,12 +39,11 @@ async function arrancar() {
   const sol = U.uSol.value, ultimo = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0); let bruma0 = -1, noche = false, pidiendo = false, irr = [.17, .3, .54], entViejo = R.scene.environment, entNuevo = null, solRuta = null, rutaSol = null;
   function elegirSol() {
     const modo = (document.getElementById("rvSol") || {}).value || "auto", C = window.__CLIMA, el = window.__M3D && window.__M3D.solarElevation, info = document.getElementById("rvSunInfo"), gpx = info && /GPX/.test(info.textContent), vivo = C && C.on && C.wx;
-    noche = false;
-    if (modo === "auto" && !gpx && !vivo) { // hora de foto: sol a 18° y a un costado del recorrido
+    noche = vivo ? C.wx.is_day === 0 : isFinite(el) && el < -3;
+    if (modo === "auto" && !gpx && (!vivo || noche)) { noche = false; // de noche en la ruta: igual se ve con luz de foto; hora de foto: sol a 18° y a un costado del recorrido
       if (rutaSol !== S.route) { rutaSol = S.route; const a = R.Me(S.d || 0), b = R.Me(Math.min(S.route.total, (S.d || 0) + 1500)), an = Math.atan2(b.z - a.z, b.x - a.x) + 1.15, e = 18 * Math.PI / 180; solRuta = new THREE.Vector3(Math.cos(an) * Math.cos(e), Math.sin(e), Math.sin(an) * Math.cos(e)); }
       sol.copy(solRuta); return; }
     if (R.sun) { sol.set(R.sun.position.x - R.sun.target.position.x, R.sun.position.y - R.sun.target.position.y, R.sun.position.z - R.sun.target.position.z).normalize(); if (sol.lengthSq() < .5) sol.set(.8, .31, .5).normalize(); }
-    noche = vivo ? C.wx.is_day === 0 : isFinite(el) && el < -3;
   }
   function actualizarCielo() {
     const C = window.__CLIMA, vivo = C && C.on && C.wx, nub = vivo ? Math.min(1, (C.wx.cloud_cover || 0) / 100) : .34, h = 1 + nub * 1.6 + (vivo ? (C.fog || 0) * 3 : 0); U.uNubes.value = nub; U.uNoche.value = noche ? 1 : 0;
@@ -135,7 +134,7 @@ async function arrancar() {
   setInterval(() => { try { if (S.route && !S.loading && R.world() && !window.__NEO_ON && on && !window.__rvVRScenic) { barrer(); elegirSol(); actualizarCielo(); } } catch (e) { console.warn("[foto] barrido", e); } }, 900);
 
   // ───── si la compu no llega, baja sola ─────
-  let a0 = 0, suma = 0, cant = 0, malo = 0, calma = 0; const est = window.rvFoto = { get on() { return on; }, set on(x) { on = !!x; guardar(LS, on ? "1" : "0"); const c = document.getElementById("chkFoto"); if (c) c.checked = on; }, get nivel() { return nivel; }, set nivel(n) { ponerNivel(n); }, get activo() { return activo; }, ms: 0, fps: 0, mapas, U, get erosion() { return mapas.erosionLista; } };
+  let a0 = 0, suma = 0, cant = 0, malo = 0, calma = 0; const est = window.rvFoto = { get on() { return on; }, set on(x) { on = !!x; guardar(LS, on ? "1" : "0"); const c = document.getElementById("chkFoto"); if (c) c.checked = on; }, get nivel() { return nivel; }, set nivel(n) { ponerNivel(n); }, get activo() { return activo; }, ms: 0, fps: 0, mapas, U, NIV, plantas, post, media, get erosion() { return mapas.erosionLista; } };
   (function medir(t) { requestAnimationFrame(medir); const d = t - a0; a0 = t; if (!activo || document.hidden || d > 400) { calma = 0; return; } if (++calma < 90) return; suma += d; if (++cant < 60) return; est.ms = +(suma / cant).toFixed(1); est.fps = Math.round(1000 / est.ms); suma = cant = 0; if (fijo) return;
     malo = est.ms > 21 ? malo + 1 : Math.max(0, malo - 1); if (malo >= 3) { malo = 0; calma = 0; if (nivel > 1) { ponerNivel(nivel - 1); console.info("[foto] bajo a nivel", nivel); } else if (est.ms > 34) { on = false; console.info("[foto] esta compu no llega: vuelvo al dibujo de siempre"); const c = document.getElementById("chkFoto"); if (c) c.checked = false; } } })(0);
 
