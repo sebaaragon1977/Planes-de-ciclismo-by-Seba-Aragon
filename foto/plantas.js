@@ -47,9 +47,9 @@ export function crearPlantas(U, R) {
           float fr=smoothstep(.50,.66,m.g*.55+mg.g*.4+g.r*.22+(r2-.5)*.10); esc=(.35+1.25*r2*r2)*(.7+.6*mg.g)*fr; esc*=smoothstep(1.6,4.5,ori); T*=smoothstep(.70,.84,Ny); P.xz+=vec2(.8,.6)*uViento*.035*aH*sin(uT*2.2+r1*30.+P.y*3.);
           vCol=mix(vec3(.026,.034,.013),mix(vec3(.12,.135,.048),vec3(.21,.185,.085),r1),aH*aH);`
           : `
-          float fr=smoothstep(.35,.7,m.b*.35+mf.g*.4+g.g*.7+(1.-Ny)*1.6); float bq=exp(-pow((ori-.7)/.8,2.)); esc=mix(.03,.42*pow(r2,5.)+.05,fr)+.035*bq; esc*=step(.62-.5*fr-.6*bq,r1)*smoothstep(.05,.3,ori); P*=vec3(1.+r1*.4,.75+.4*r2,1.); 
-          vCol=mix(vec3(.17,.155,.135),vec3(.42,.40,.36),fract(r1*17.))*(.55+.5*aH);`}
-          vCol=mix(vCol,vCol*clamp(sat/max(dot(sat,vec3(.3,.6,.1)),.03),vec3(.6),vec3(1.5)),uHaySat*.6)*(.8+.4*mg.g);
+          float fr=smoothstep(.35,.7,m.b*.35+mf.g*.4+g.g*.7+(1.-Ny)*1.6); float bq=exp(-pow((ori-.7)/.8,2.)); esc=mix(.02,.34*pow(r2,9.)+.03,fr)+.025*bq; esc*=step(.80-.42*fr-.55*bq,r1)*smoothstep(.05,.3,ori); P*=vec3(1.+r1*.4,.75+.4*r2,1.); 
+          vCol=mix(vec3(.12,.112,.10),vec3(.29,.275,.25),fract(r1*17.))*(.55+.5*aH);`}
+          vCol=mix(vCol,vCol*clamp(sat/max(dot(sat,vec3(.3,.6,.1)),.03),vec3(.6),vec3(1.5)),uHaySat*${tipo === 2 ? '.15' : '.6'})*(.8+.4*mg.g);
           float alY=altura(q); esc*=T*(1.-.93*smoothstep(uNieve-150.,uNieve+10.,alY)); P*=esc; ${tipo === 2 ? "P.y-=esc*.12;" : "P.y-=.02;"} P.y+=0.; fPos=vec3(q.x,esc>.002?alY:-1e4,q.y)+P; ${tipo === 2 ? "vec3 nn=normal; nn.xz=mat2(cs,-sn,sn,cs)*nn.xz; fNor=normalize(nn);" : tipo === 1 ? "fNor=normalize(vec3(P.x,abs(P.y)*.8+.35*esc,P.z)/max(esc,.01)+.001);" : "fNor=normalize(N+vec3(P.x,0.,P.z)*.7);"}
           vec3 objectNormal=fNor;
           #ifdef USE_TANGENT

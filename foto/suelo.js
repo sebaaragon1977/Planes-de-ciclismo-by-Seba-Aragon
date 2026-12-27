@@ -72,9 +72,9 @@ export function crearSuelo(U) {
   }
 
   function agua(mat) { mat.userData.rvAguaFoto = true;
-    encadenar(mat, "|foto-a3", (s) => { poner(s); mundo(s);
+    encadenar(mat, "|foto-a4", (s) => { poner(s); mundo(s);
       s.fragmentShader = s.fragmentShader.replace("#include <common>", cab).replace("#include <map_fragment>", `#include <map_fragment>
-        if(uFoto>.5){ float hon=0.; vec2 q=vFw.xz; float ori=0.;
+        if(uFoto>.5){ if(vFw.y>cameraPosition.y||vFw.y-altura(vFw.xz)>4.) discard; float hon=0.; vec2 q=vFw.xz; float ori=0.;
           for(int i=0;i<4;i++){ vec2 o=i==0?vec2(1.,0.):i==1?vec2(-1.,0.):i==2?vec2(0.,1.):vec2(0.,-1.); ori+=mapaL(q+o*3.).a*.6+mapaL(q+o*7.).a*.4; } ori=mix(1.,ori/4.,enLocal(uvL(q)));
           float n=texture2D(tRuido,q/11.).g; hon=smoothstep(.45,1.,ori+(n-.5)*.35); vec3 fondo=mix(vec3(.17,.14,.09),vec3(.30,.26,.19),texture2D(tRuido,q/2.).b);
           diffuseColor.rgb=mix(fondo*.55,vec3(.010,.034,.030),hon); float esp=smoothstep(.62,.8,texture2D(tRuido,q/3.1+uT*.01).a)*(1.-smoothstep(.35,.7,hon)); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.62,.65,.64),esp*.55); fR=mix(.045,.6,esp); }`)
