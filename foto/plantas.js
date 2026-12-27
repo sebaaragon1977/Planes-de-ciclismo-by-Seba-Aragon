@@ -33,7 +33,7 @@ export function crearPlantas(U, R) {
     const m = new S({ color: 0xffffff, roughness: tipo === 2 ? .92 : .82, side: tipo === 2 ? 0 : 2, envMapIntensity: .9 });
     m.onBeforeCompile = (s) => { Object.assign(s.uniforms, U, { uRad: { value: radio } });
       s.vertexShader = s.vertexShader.replace("#include <common>", `#include <common>
-        attribute vec4 aO; attribute float aH; uniform float uRad,uT,uViento,uMedia2,uHaySat,uSeco; uniform vec3 uCam,uCic2; uniform vec4 uSat,uSat2; uniform sampler2D tSat; varying vec3 vCol; varying vec3 vFw;` + COMUN + "\nvec3 fPos; vec3 fNor;")
+        attribute vec4 aO; attribute float aH; uniform float uNieve,uRad,uT,uViento,uMedia2,uHaySat,uSeco; uniform vec3 uCam,uCic2; uniform vec4 uSat,uSat2; uniform sampler2D tSat; varying vec3 vCol; varying vec3 vFw;` + COMUN + "\nvec3 fPos; vec3 fNor;")
         .replace("#include <beginnormal_vertex>", `
           float w=uRad*2.; vec2 o=aO.xy*w, q=uCam.xz+mod(o-uCam.xz+uRad,w)-uRad; vec4 l=mapaL(q); vec3 g=mapaG(q); float Ny=1.-l.b; vec3 N=vec3(0.,1.,0.);
           float dist=distance(q,uCam.xz), ori=l.r-uMedia2, r1=aO.z, r2=aO.w; vec4 m=textureLod(tRuido,q/43.,0.), mg=textureLod(tRuido,q/310.,0.), mf=textureLod(tRuido,q/9.,0.); float T=enLocal(uvL(q))*step(l.a,.02)*(1.-smoothstep(uRad*.72,uRad*.98,dist+r2*uRad*.15));
@@ -50,7 +50,7 @@ export function crearPlantas(U, R) {
           float fr=smoothstep(.35,.7,m.b*.35+mf.g*.4+g.g*.7+(1.-Ny)*1.6); float bq=exp(-pow((ori-.7)/.8,2.)); esc=mix(.03,.42*pow(r2,5.)+.05,fr)+.035*bq; esc*=step(.62-.5*fr-.6*bq,r1)*smoothstep(.05,.3,ori); P*=vec3(1.+r1*.4,.75+.4*r2,1.); 
           vCol=mix(vec3(.17,.155,.135),vec3(.42,.40,.36),fract(r1*17.))*(.55+.5*aH);`}
           vCol=mix(vCol,vCol*clamp(sat/max(dot(sat,vec3(.3,.6,.1)),.03),vec3(.6),vec3(1.5)),uHaySat*.6)*(.8+.4*mg.g);
-          esc*=T; P*=esc; ${tipo === 2 ? "P.y-=esc*.12;" : "P.y-=.02;"} P.y+=0.; fPos=vec3(q.x,esc>.002?altura(q):-1e4,q.y)+P; ${tipo === 2 ? "vec3 nn=normal; nn.xz=mat2(cs,-sn,sn,cs)*nn.xz; fNor=normalize(nn);" : tipo === 1 ? "fNor=normalize(vec3(P.x,abs(P.y)*.8+.35*esc,P.z)/max(esc,.01)+.001);" : "fNor=normalize(N+vec3(P.x,0.,P.z)*.7);"}
+          float alY=altura(q); esc*=T*(1.-.93*smoothstep(uNieve-150.,uNieve+10.,alY)); P*=esc; ${tipo === 2 ? "P.y-=esc*.12;" : "P.y-=.02;"} P.y+=0.; fPos=vec3(q.x,esc>.002?alY:-1e4,q.y)+P; ${tipo === 2 ? "vec3 nn=normal; nn.xz=mat2(cs,-sn,sn,cs)*nn.xz; fNor=normalize(nn);" : tipo === 1 ? "fNor=normalize(vec3(P.x,abs(P.y)*.8+.35*esc,P.z)/max(esc,.01)+.001);" : "fNor=normalize(N+vec3(P.x,0.,P.z)*.7);"}
           vec3 objectNormal=fNor;
           #ifdef USE_TANGENT
             vec3 objectTangent=vec3(1.,0.,0.);

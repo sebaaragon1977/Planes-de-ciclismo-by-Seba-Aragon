@@ -15,11 +15,13 @@ export function encadenar(mat, clave, fn) {
 const mundo = (s) => { s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vFw;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvFw=(modelMatrix*vec4(transformed,1.)).xyz;"); };
 
 export function crearSuelo(U) {
-  const poner = (s) => { for (const k of ["tCielo", "tGlobal", "tLocal", "tGlobal2", "tLocal2", "tRuido", "uGlobal", "uLocal", "uSol", "uSolC", "uCieloC", "uFoto", "uMojado", "uMedia2", "uT", "uNoche", "uTierra"]) if (U[k]) s.uniforms[k] = U[k]; };
+  const poner = (s) => { for (const k of ["tCielo", "tGlobal", "tLocal", "tGlobal2", "tLocal2", "tRuido", "uGlobal", "uLocal", "uSol", "uSolC", "uCieloC", "uFoto", "uMojado", "uMedia2", "uT", "uNoche", "uNubes", "uTierra"]) if (U[k]) s.uniforms[k] = U[k]; };
   const cab = "#include <common>\nvarying vec3 vFw; uniform float uFoto,uMojado,uMedia2,uT,uTierra;\n" + COMUN + RUIDO3 + "\nfloat fH=0., fR=0., fK=0.;";
 
   function terreno(mat, satelital) {
-    encadenar(mat, satelital ? "|foto-t-sat3" : "|foto-t3", (s) => { poner(s); mundo(s);
+    encadenar(mat, satelital ? "|foto-t-sat4" : "|foto-t4", (s) => { poner(s); mundo(s);
+      // la nieve de la app usa manchas cuadradas de 7 m: con el mismo límite, borde natural
+      s.fragmentShader = s.fragmentShader.replace(/float rvNoise = [^;]+;/, "float rvNoise = uFoto>.5 ? texture2D(tRuido,vRvWp.xz/61.).g*.65+texture2D(tRuido,vRvWp.xz/7.).a*.35 : fract(sin(dot(floor(vRvWp.xz / 7.0), vec2(12.9898, 78.233))) * 43758.5453);");
       s.fragmentShader = s.fragmentShader.replace("#include <common>", cab)
         .replace("#include <map_fragment>", `
         #ifdef USE_MAP

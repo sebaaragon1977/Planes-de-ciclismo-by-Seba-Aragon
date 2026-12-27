@@ -4,8 +4,9 @@ import * as THREE from "three";
 
 const VS = `varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.,1.); }`;
 export const COMUN = `
-uniform highp sampler2D tGlobal, tLocal; uniform sampler2D tCielo, tGlobal2, tLocal2, tRuido; uniform vec4 uGlobal, uLocal; uniform vec3 uSol, uSolC, uCieloC; uniform float uNoche;
+uniform highp sampler2D tGlobal, tLocal; uniform sampler2D tCielo, tGlobal2, tLocal2, tRuido; uniform vec4 uGlobal, uLocal; uniform vec3 uSol, uSolC, uCieloC; uniform float uNoche, uNubes;
 vec3 cieloEn(vec3 d){ float el=asin(clamp(d.y,-1.,1.))/1.5708; return texture2D(tCielo, vec2(atan(d.z,d.x)/6.2831853+.5, .5+.5*sign(el)*sqrt(abs(el)))).rgb; }
+vec3 gris(vec3 c){ return mix(c,vec3(dot(c,vec3(.3,.55,.15)))*vec3(.97,1.,1.05)*1.15,smoothstep(.5,1.,uNubes)*.85); }
 vec3 mapaG(vec2 p){ return texture2D(tGlobal2,(p-uGlobal.xy)*uGlobal.zw).rgb; } // agua, depósito, sombra
 vec2 uvL(vec2 p){ return (p-uLocal.xy)*uLocal.zw; }
 float enLocal(vec2 u){ vec2 a=abs(u-.5); return 1.-smoothstep(.42,.49,max(a.x,a.y)); }
@@ -82,7 +83,8 @@ export function crearPost(ren, U, nivel) {
         c*=mix(vec3(1.),mix(vec3(.30,.36,.47),vec3(1.),so),.25+.75*uSolK);
         // aire: contraste que se pierde con la distancia, más arriba el aire es más limpio
         float lim=exp(-max(0.,w.y-uCam.y)/900.), dd=L*uBruma*mix(.55,1.,lim), t=exp(-pow(dd/1150.,1.35)); vec3 h=normalize(vec3(d.x,max(d.y,.0)+.035,d.z));
-        vec3 ex=pow(vec3(t),vec3(.86,1.,1.22)); c=c*ex+cieloEn(h)*mix(vec3(.92),vec3(.018,.024,.045),uNoche)*(1.-ex); }
+        vec3 ex=pow(vec3(t),vec3(.86,1.,1.22)); c=c*ex+gris(cieloEn(h))*mix(vec3(.92),vec3(.018,.024,.045),uNoche)*(1.-ex); }
+      else { vec3 a=vec3(0.); float n=0.,otro=0.; for(int i=0;i<8;i++){ vec2 q=vUv+vec2(cos(float(i)*.7854),sin(float(i)*.7854))*1.6/uRes; if(texture2D(tProf,q).r>=1.){ a+=texture2D(tColor,q).rgb; n++; } else otro++; } if(otro>0.&&n>0.) c=max(c,a/n); } // contorno de las crestas limpio
       if(uHayNiebla>.01) c=c*ni.a+ni.rgb;
       gl_FragColor=vec4(min(c,vec3(60.)),cic); }`, { CON_AO: 1 });
 
