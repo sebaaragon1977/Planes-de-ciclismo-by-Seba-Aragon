@@ -17,7 +17,7 @@ async function arrancar() {
 
   // El vidrio esmerilado de los paneles obliga a redifuminar la imagen 3D en cada cuadro: en una MacBook M2 costaba
   // 8 ms (de 60 a 40 cuadros por segundo). En PC va un fondo más sólido.
-  { const st = document.createElement("style"); st.id = "rv-foto-paneles"; st.textContent = "*,*::before,*::after{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}.glass{background-color:rgba(14,20,30,.80)!important}"; document.head.append(st); }
+  { const st = document.createElement("style"); st.id = "rv-foto-paneles"; st.textContent = "*,*::before,*::after{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}.glass{background-color:rgba(13,18,26,.84)!important}.rv-nudge{background-color:rgb(13,18,26)!important}.rv-modal{background:rgba(5,8,12,.9)!important}"; document.head.append(st); }
 
   // ───── hilo de cálculo ─────
   const cod = await (await fetch(new URL("./obrero.js" + v, import.meta.url))).text(), ob = new Worker(URL.createObjectURL(new Blob([cod], { type: "text/javascript" }))), espera = new Map(); let nid = 0;
