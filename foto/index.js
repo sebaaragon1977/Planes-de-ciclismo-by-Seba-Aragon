@@ -20,7 +20,7 @@ async function arrancar() {
   ob.onmessage = ({ data }) => { const f = espera.get(data.id); espera.delete(data.id); f && f(data.r); }; ob.onerror = (e) => console.warn("[foto] obrero", e.message);
   const pedir = (m) => new Promise((ok) => { m.id = ++nid; espera.set(m.id, ok); ob.postMessage(m); });
 
-  const U = { uT: { value: 0 }, uFoto: { value: 0 }, uNoche: { value: 0 }, uMojado: { value: 0 }, uMedia2: { value: (R.roadWidth || 6) / 2 }, uSol: { value: new THREE.Vector3(.8, .31, .5).normalize() }, uSolC: { value: new THREE.Color(1, .8, .55) }, uCieloC: { value: new THREE.Color(.3, .42, .62) }, tRuido: { value: null }, tRuido3: { value: null }, tCielo: { value: null } };
+  const U = { uT: { value: 0 }, uFoto: { value: 0 }, uTierra: { value: 0 }, uNoche: { value: 0 }, uMojado: { value: 0 }, uMedia2: { value: (R.roadWidth || 6) / 2 }, uSol: { value: new THREE.Vector3(.8, .31, .5).normalize() }, uSolC: { value: new THREE.Color(1, .8, .55) }, uCieloC: { value: new THREE.Color(.3, .42, .62) }, tRuido: { value: null }, tRuido3: { value: null }, tCielo: { value: null } };
   const [ru] = await Promise.all([pedir({ op: "ruido" })]);
   { const t = new THREE.DataTexture(ru.n2, 512, 512, THREE.RGBAFormat); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = Math.min(8, ren.capabilities.getMaxAnisotropy()); t.needsUpdate = true; U.tRuido.value = t;
     const d = new THREE.Data3DTexture(ru.n3, 48, 48, 48); d.format = THREE.RGFormat; d.minFilter = d.magFilter = THREE.LinearFilter; d.wrapS = d.wrapT = d.wrapR = THREE.RepeatWrapping; d.unpackAlignment = 1; d.needsUpdate = true; U.tRuido3.value = d; }
@@ -30,9 +30,9 @@ async function arrancar() {
   const propios = [cielo, plantas.grupo, plantas.vial, part.malla];
 
   // ───── nivel ─────
-  const NIV = [null, { ms: 0, px: 1.7e6, ao: false, niebla: false, mov: true, pasos: 12, plantas: .45 }, { ms: 2, px: 2.6e6, ao: true, niebla: true, mov: true, pasos: 10, plantas: .75 }, { ms: 4, px: 4.2e6, ao: true, niebla: true, mov: true, pasos: 16, plantas: 1 }];
+  const NIV = [null, { ms: 0, px: 1.7e6, ao: false, niebla: false, mov: true, pasos: 12, plantas: .45 }, { ms: 2, px: 2.4e6, ao: true, niebla: true, mov: true, pasos: 10, plantas: .75 }, { ms: 4, px: 4.2e6, ao: true, niebla: true, mov: true, pasos: 16, plantas: 1 }];
   const fijo = /^[123]$/.test(pedido || ""), LS = "rv_foto", LSN = "rv_foto_nivel"; const leer = (k) => { try { return localStorage.getItem(k); } catch { return null; } }, guardar = (k, x) => { try { localStorage.setItem(k, x); } catch {} };
-  let on = leer(LS) !== "0", nivel = fijo ? +pedido : Math.max(0, Math.min(3, +(leer(LSN) ?? 3))), color = true; if (nivel === 0 && !fijo) nivel = 1;
+  let escala = 1, techo = 1; let on = leer(LS) !== "0", nivel = fijo ? +pedido : Math.max(0, Math.min(3, +(leer(LSN) ?? 3))), color = true; if (nivel === 0 && !fijo) nivel = 1;
   const ponerNivel = (n) => { nivel = n; plantas.nivel(n ? NIV[n].plantas : 0); if (!fijo) guardar(LSN, String(n)); }; ponerNivel(nivel);
 
   // ───── sol y cielo ─────
@@ -104,7 +104,7 @@ async function arrancar() {
 
   function cuadro() {
     const t = performance.now(), dt = Math.min(.1, (t - tPrev) / 1000 || .016), N = NIV[nivel], sc = R.scene, C = window.__CLIMA, vivo = C && C.on && C.wx; tPrev = t; U.uT.value = (t / 1000) % 3600;
-    const parque = !!window.__RV_PARK_ART, tierra = !!(window.__TIERRA && window.__TIERRA.on), lluvia = vivo ? C.rain || 0 : 0; U.uMojado.value += ((q.has("mojado") ? 1 : Math.min(1, lluvia * 1.6)) - U.uMojado.value) * Math.min(1, dt); U.uViento.value = vivo ? Math.min(1.4, (C.wx.wind_speed_10m || 6) / 18) : .45;
+    const parque = !!window.__RV_PARK_ART, tierra = !!(window.__TIERRA && window.__TIERRA.on), lluvia = vivo ? C.rain || 0 : 0; U.uTierra.value = tierra ? 1 : 0; U.uMojado.value += ((q.has("mojado") ? 1 : Math.min(1, lluvia * 1.6)) - U.uMojado.value) * Math.min(1, dt); U.uViento.value = vivo ? Math.min(1.4, (C.wx.wind_speed_10m || 6) / 18) : .45;
     const pc = R.rider.position; mapas.local(pc.x, pc.z); U.uCic2.value.copy(pc); U.uCicPos.value.copy(pc); plantas.mostrar(mapas.localListo && !parque, mapas.localListo && !parque); if (mapas.localListo) { plantas.vialidad(S, mapas, !parque && !tierra); } plantas.aves(S);
     camara(dt, t); part.paso(U.uT.value, dt, S, { ripio: tierra, mojado: U.uMojado.value, frio: vivo && (C.wx.temperature_2m ?? 20) < 9, viento: U.uViento.value });
     // luz: sol cálido y sombra azul unas seis veces más débil
@@ -114,10 +114,10 @@ async function arrancar() {
     U.uCicPos.value.copy(sun.target.position);
     const at = sc.getObjectByName("rv-atmosphere"), bd = sc.getObjectByName("rv-banquina-detalle"), fn = sc.fog.near, ff = sc.fog.far, nf = vivo ? C.fog || 0 : 0; for (const o of propios) o.visible = o === plantas.vial ? o.visible : true; if (at) at.visible = false; if (bd && mapas.localListo && !parque) bd.visible = false; for (const m of matas) m.visible = !mapas.localListo; if (R.rider.userData.rvShadow) R.rider.userData.rvShadow.visible = false;
     sc.fog.near = 1e7; sc.fog.far = 2e7; cielo.position.copy(cam.position); if (entNuevo && sc.environment !== entNuevo) sc.environment = entNuevo; ren.domElement.style.filter = "none";
-    U.uBruma.value = 1 + nub * .25 + lluvia * .9 + nf * 5; U.uHayNiebla.value = noche ? 0 : S.camMode === 2 ? .5 : Math.min(1.6, (.55 + nf * 1.2) * (sol.y > .5 ? .35 : 1) * (1 - .35 * nub)); U.uExpo.value = noche ? 2.2 : 1.12 * (1 + .55 * Math.max(0, nub - .45)); U.uPaso.value = color ? 1 : 0;
+    U.uBruma.value = 1 + nub * .25 + lluvia * .9 + nf * 5; U.uHayNiebla.value = noche ? 0 : S.camMode === 2 ? .5 : Math.min(1.6, (.55 + nf * 1.2) * (sol.y > .5 ? .35 : 1) * (1 - .35 * nub)); { const l = mapas.luzEn(pc.x, pc.z), ob = (noche ? 2.2 : 1.26 * (1 + .45 * Math.max(0, nub - .45))) * (1 + .75 * (1 - l) * cub); U.uExpo.value += (ob - U.uExpo.value) * Math.min(1, dt * .9); } U.uPaso.value = color ? 1 : 0;
     if (S.camMode !== 4) sombraMedia(t); sombraMedia.x = 0;
     // tamaño interno: tope de píxeles según el nivel
-    const cw = gl.drawingBufferWidth, ch = gl.drawingBufferHeight, k = Math.min(1, Math.sqrt(N.px / (cw * ch))); post.medir(Math.round(cw * k) & ~1, Math.round(ch * k) & ~1, N.ms);
+    const cw = gl.drawingBufferWidth, ch = gl.drawingBufferHeight, k = Math.min(1, Math.sqrt(N.px / (cw * ch))) * escala; post.medir(Math.round(cw * k) & ~1, Math.round(ch * k) & ~1, N.ms);
     try {
       cam.updateMatrixWorld(); U.uCam.value.setFromMatrixPosition(cam.matrixWorld); ren.setRenderTarget(post.base); ren.render(sc, cam);
       R.rider.updateMatrixWorld(); U.uCamM.value.copy(cam.matrixWorld); U.uProyInv.value.copy(cam.projectionMatrixInverse); U.uNear.value = cam.near; U.uFar.value = cam.far;
@@ -134,9 +134,11 @@ async function arrancar() {
   setInterval(() => { try { if (S.route && !S.loading && R.world() && !window.__NEO_ON && on && !window.__rvVRScenic) { barrer(); elegirSol(); actualizarCielo(); } } catch (e) { console.warn("[foto] barrido", e); } }, 900);
 
   // ───── si la compu no llega, baja sola ─────
-  let a0 = 0, suma = 0, cant = 0, malo = 0, calma = 0; const est = window.rvFoto = { get on() { return on; }, set on(x) { on = !!x; guardar(LS, on ? "1" : "0"); const c = document.getElementById("chkFoto"); if (c) c.checked = on; }, get nivel() { return nivel; }, set nivel(n) { ponerNivel(n); }, get activo() { return activo; }, ms: 0, fps: 0, mapas, U, NIV, plantas, post, media, get erosion() { return mapas.erosionLista; } };
-  (function medir(t) { requestAnimationFrame(medir); const d = t - a0; a0 = t; if (!activo || document.hidden || d > 400) { calma = 0; return; } if (++calma < 90) return; suma += d; if (++cant < 60) return; est.ms = +(suma / cant).toFixed(1); est.fps = Math.round(1000 / est.ms); suma = cant = 0; if (fijo) return;
-    malo = est.ms > 19.5 ? malo + 1 : Math.max(0, malo - 1); if (malo >= 3) { malo = 0; calma = 0; if (nivel > 1) { ponerNivel(nivel - 1); console.info("[foto] bajo a nivel", nivel); } else if (est.ms > 34) { on = false; console.info("[foto] esta compu no llega: vuelvo al dibujo de siempre"); const c = document.getElementById("chkFoto"); if (c) c.checked = false; } } })(0);
+  let a0 = 0, suma = 0, cant = 0, malo = 0, calma = 0, bien = 0; const est = window.rvFoto = { get on() { return on; }, set on(x) { on = !!x; guardar(LS, on ? "1" : "0"); const c = document.getElementById("chkFoto"); if (c) c.checked = on; }, get nivel() { return nivel; }, set nivel(n) { ponerNivel(n); }, get activo() { return activo; }, ms: 0, fps: 0, mapas, U, NIV, plantas, post, media, get erosion() { return mapas.erosionLista; } };
+  (function medir(t) { requestAnimationFrame(medir); const d = t - a0; a0 = t; if (!activo || document.hidden || d > 400) { calma = 0; return; } if (++calma < 90) return; suma += d; if (++cant < 60) return; est.ms = +(suma / cant).toFixed(1); est.fps = Math.round(1000 / est.ms); suma = cant = 0; est.escala = escala;
+    if (est.ms > 17.8 && escala > .72) { techo = Math.max(.72, escala - .04); escala = Math.max(.72, escala - .08); calma = 40; return; } // primero baja apenas la resolución interna
+    if (est.ms < 17 && escala < techo - .001 && ++bien > 5) { bien = 0; escala = Math.min(techo, escala + .04); calma = 40; return; }
+    if (fijo) return; malo = est.ms > 19.5 ? malo + 1 : Math.max(0, malo - 1); if (malo >= 3) { malo = 0; calma = 0; if (nivel > 1) { ponerNivel(nivel - 1); escala = techo = 1; console.info("[foto] bajo a nivel", nivel); } else if (est.ms > 34) { on = false; console.info("[foto] esta compu no llega: vuelvo al dibujo de siempre"); const c = document.getElementById("chkFoto"); if (c) c.checked = false; } } })(0);
 
   // ───── tecla F y casillero en el panel ─────
   addEventListener("keydown", (e) => { const n = e.target.tagName; if (n === "INPUT" || n === "TEXTAREA" || n === "SELECT" || e.metaKey || e.ctrlKey || e.altKey) return; if (e.key === "f" || e.key === "F") { if (e.shiftKey) color = !color; else est.on = !on; const en = document.documentElement.lang; R.toast(e.shiftKey ? (color ? "Color: ✓" : "Color: ✗") : ({ es: on ? "Modo foto: sí" : "Modo foto: no", en: on ? "Photo mode: on" : "Photo mode: off", pt: on ? "Modo foto: sim" : "Modo foto: não" }[en] || (on ? "Modo foto: sí" : "Modo foto: no")), 1500); } });

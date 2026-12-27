@@ -49,6 +49,7 @@ export function crearMapas(U, pedir) {
     if (q.j < NL) return;
     agua(q.D, ox, oz); { const H = L.image.data, B = L2.image.data, D = q.D, c = (v) => (v < 0 ? 0 : v > 255 ? 255 : v); for (let j = 0; j < NL; j++) for (let i = 0; i < NL; i++) { const k = j * NL + i, a = Math.max(0, i - 1), b = Math.min(NL - 1, i + 1), e = Math.max(0, j - 1), f = Math.min(NL - 1, j + 1), gx = (D[4 * (j * NL + b)] - D[4 * (j * NL + a)]) / ((b - a) * PASO), gz = (D[4 * (f * NL + i)] - D[4 * (e * NL + i)]) / ((f - e) * PASO); H[k] = D[4 * k]; B[4 * k] = c(D[4 * k + 1] * 4); B[4 * k + 1] = c((D[4 * k + 2] + 1) * 25); B[4 * k + 2] = c((1 - 1 / Math.sqrt(1 + gx * gx + gz * gz)) * 255); B[4 * k + 3] = D[4 * k + 3] ? 255 : 0; } L.needsUpdate = L2.needsUpdate = true; } U.uLocal.value.set(ox - PASO / 2, oz - PASO / 2, 1 / (NL * PASO), 1 / (NL * PASO)); centro = { x: q.x, z: q.z }; version = q.v; trabajo = null; api.localListo = true;
   }
-  const api = { global, sombra, indexar, local, suelo, distRuta, alturaG, erosionLista: false, localListo: false, reiniciar() { centro = null; trabajo = null; api.localListo = api.erosionLista = false; U.uLocal.value.set(1e7, 1e7, 1e-5, 1e-5); } };
+  const luzEn = (x, z) => { if (!g) return 1; const i = Math.round((x - g.x0) / g.cx), j = Math.round((z - g.z0) / g.cz); return i < 0 || j < 0 || i >= NG || j >= NG ? 1 : G2.image.data[4 * (j * NG + i) + 2] / 255; };
+  const api = { luzEn, global, sombra, indexar, local, suelo, distRuta, alturaG, erosionLista: false, localListo: false, reiniciar() { centro = null; trabajo = null; api.localListo = api.erosionLista = false; U.uLocal.value.set(1e7, 1e7, 1e-5, 1e-5); } };
   return api;
 }

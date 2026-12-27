@@ -15,8 +15,8 @@ export function encadenar(mat, clave, fn) {
 const mundo = (s) => { s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vFw;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvFw=(modelMatrix*vec4(transformed,1.)).xyz;"); };
 
 export function crearSuelo(U) {
-  const poner = (s) => { for (const k of ["tCielo", "tGlobal", "tLocal", "tGlobal2", "tLocal2", "tRuido", "uGlobal", "uLocal", "uSol", "uSolC", "uCieloC", "uFoto", "uMojado", "uMedia2", "uT", "uSat", "uNoche"]) if (U[k]) s.uniforms[k] = U[k]; };
-  const cab = "#include <common>\nvarying vec3 vFw; uniform float uFoto,uMojado,uMedia2,uT;\n" + COMUN + RUIDO3 + "\nfloat fH=0., fR=0., fK=0.;";
+  const poner = (s) => { for (const k of ["tCielo", "tGlobal", "tLocal", "tGlobal2", "tLocal2", "tRuido", "uGlobal", "uLocal", "uSol", "uSolC", "uCieloC", "uFoto", "uMojado", "uMedia2", "uT", "uNoche", "uTierra"]) if (U[k]) s.uniforms[k] = U[k]; };
+  const cab = "#include <common>\nvarying vec3 vFw; uniform float uFoto,uMojado,uMedia2,uT,uTierra;\n" + COMUN + RUIDO3 + "\nfloat fH=0., fR=0., fK=0.;";
 
   function terreno(mat, satelital) {
     encadenar(mat, satelital ? "|foto-t-sat3" : "|foto-t3", (s) => { poner(s); mundo(s);
@@ -42,7 +42,7 @@ export function crearSuelo(U) {
           ${satelital ? "vec3 fino=mix(mt*clamp(L/max(Lm,.02),.55,1.9),mt,.25); vec3 col=mix(sat*(.80+.42*a.r*cerca+.20*c.g*(1.-cerca)+.1*(1.-cerca)),fino,cerca*.72);" : "vec3 col=mix(mt*(.75+.5*c.g),mt,cerca); col=mix(col,sat,.18);"}
           col*=.80+.42*e.g; col*=1.-.30*smoothstep(.45,.95,g.g)*(1.-kr*.5); // canales por donde pasó el agua
           // banquina: ripio y tierra arrastrados hasta que el pasto gana
-          float bq=(1.-smoothstep(.25,1.5+c.g*1.5+a.g*.5,orilla)); vec3 bt=mix(tierra,ripio,smoothstep(.35,.6,a.b+.25*c.b+.15)); col=mix(col,bt,bq*.92);
+          float bq=(1.-smoothstep(.25,1.5+c.g*1.5+a.g*.5,orilla)); vec3 bt=mix(tierra,ripio,smoothstep(.35,.6,a.b+.25*c.b+.15)); bt=mix(bt,tierra*1.25,uTierra*.8); col=mix(col,bt,bq*.92);
           float moj=max(uMojado,l.a>.02?.8:0.); col*=1.-.42*moj;
           diffuseColor.rgb=col; fK=cerca; fH=(a.r*.012+a.b*.028*max(bq,g.b*.5)+a.a*.10*kr+a.g*.03)*cerca; fR=mix(.97,.55,moj); }`)
         .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\nif(uFoto>.5) roughnessFactor=fR;")
@@ -54,7 +54,7 @@ export function crearSuelo(U) {
       s.fragmentShader = s.fragmentShader.replace("#include <common>", cab).replace("#include <map_fragment>", `#include <map_fragment>
         if(uFoto>.5){ vec2 q=vFw.xz; vec4 a=texture2D(tRuido,q/2.3), c=texture2D(tRuido,q/31.), e=texture2D(tRuido,q/290.); vec3 col=diffuseColor.rgb; float L=dot(col,vec3(.2126,.7152,.0722)), D=length(vViewPosition); float u=fract(vMapUv.x), bd=min(u,1.-u)*uMedia2*2.;
           float cer=1.-smoothstep(20.,90.,D); fK=cer;
-          ${tierra ? "col=mix(vec3(L),col,.8)*(.72+.5*c.g)*(.8+.4*e.g); fH=(a.b*.03+a.r*.012)*cer; fR=.96;" : `
+          ${tierra ? "col=mix(vec3(L),col,.62)*vec3(.96,1.,1.04)*(.85+.5*c.g)*(.85+.35*e.g); col=mix(col,mix(vec3(.23,.185,.135),vec3(.38,.33,.265),a.b)*(.7+.5*a.r),.38); fH=(a.b*.010+a.r*.006)*cer; fR=.96;" : `
           float pint=smoothstep(.27,.42,L); vec3 asf=mix(vec3(L),col,.35)*vec3(1.0,1.,.985)*1.40+.016; asf*=.70+.38*c.g+.26*e.g;
           float par=smoothstep(.735,.75,texture2D(tRuido,q/57.+.37).g); asf=mix(asf,vec3(.052,.052,.054)*(.7+.6*a.r),par*.75);            // parches
           float gr=smoothstep(.86,.97,texture2D(tRuido,q/19.+.11).a)*(.4+.6*smoothstep(.45,.7,c.g)); asf*=1.-.55*gr*cer;                   // grietas

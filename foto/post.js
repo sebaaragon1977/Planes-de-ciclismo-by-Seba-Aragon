@@ -64,7 +64,7 @@ export function crearPost(ren, U, nivel) {
       for(int y=-1;y<=2;y++)for(int x=-1;x<=2;x++){ vec2 q=vUv+(vec2(float(x),float(y))-.5)*e; vec4 a=texture2D(tAO,q); float g=1./(.03+abs(a.g-z)/max(.4,z*.06)); s+=${t === "tAO" ? "a" : "texture2D(" + t + ",q)"}*g; k+=g; } gl_FragColor=s/k; ${t === "tAO" ? "gl_FragColor.g=z;" : ""} }`);
   const ao2 = rt(), niebla2 = rt(), mLimAO = limpiar("tAO"), mLimNi = limpiar("tNiebla"); P.tAO2 = { value: ao2.texture }; P.tNiebla2 = { value: niebla2.texture };
 
-  const mComp = pase(PROF + COMUN + `uniform sampler2D tColor,tAO2,tNiebla2; uniform highp sampler2D tMedia; uniform mat4 uMedia,uCicInv; uniform vec3 uCicPos; uniform float uHayMedia,uAO,uHayNiebla,uBruma,uSombraRel;
+  const mComp = pase(PROF + COMUN + `uniform sampler2D tColor,tAO2,tNiebla2; uniform highp sampler2D tMedia; uniform mat4 uMedia,uCicInv; uniform vec3 uCicPos; uniform float uHayMedia,uAO,uHayNiebla,uBruma,uSombraRel,uSolK;
     float media(vec3 p){ vec4 q=uMedia*vec4(p,1.); vec3 c=q.xyz*.5+.5; if(any(lessThan(c,vec3(.01)))||any(greaterThan(c,vec3(.99)))) return 1.; float s=0.,j=ign(gl_FragCoord.xy)*6.28;
       for(int i=0;i<8;i++){ float g=j+float(i)*2.4; s+=step(c.z-.0012,texture2D(tMedia,c.xy+vec2(cos(g),sin(g))*sqrt((float(i)+.5)/8.)*.0011).r); }
       vec2 a=abs(c.xy-.5); return mix(s/8.,1.,smoothstep(.42,.49,max(a.x,a.y))); }
@@ -79,7 +79,7 @@ export function crearPost(ren, U, nivel) {
         // sombras medianas (árboles, postes) y grandes (relieve): apagan el sol, queda la luz azul del cielo
         float so=1.; if(uHayMedia>.5){ float k2=smoothstep(43.,52.,distance(w,uCicPos)); if(k2>0.) so=mix(1.,media(w+uSol*.35),k2); }
         so=min(so,mix(1.,mapaG(w.xz).b,uSombraRel));
-        c*=mix(vec3(.24,.30,.42),vec3(1.),so);
+        c*=mix(vec3(1.),mix(vec3(.30,.36,.47),vec3(1.),so),.25+.75*uSolK);
         // aire: contraste que se pierde con la distancia, más arriba el aire es más limpio
         float lim=exp(-max(0.,w.y-uCam.y)/900.), dd=L*uBruma*mix(.55,1.,lim), t=exp(-pow(dd/1150.,1.35)); vec3 h=normalize(vec3(d.x,max(d.y,.0)+.035,d.z));
         vec3 ex=pow(vec3(t),vec3(.86,1.,1.22)); c=c*ex+cieloEn(h)*mix(vec3(.92),vec3(.018,.024,.045),uNoche)*(1.-ex); }
@@ -94,7 +94,7 @@ export function crearPost(ren, U, nivel) {
       if(uPaso>.5&&uObt>0.){ vec3 v=vistaEn(vUv); vec4 w=uCamM*vec4(v,1.), a=w;
         if(b.a>.5){ vec3 l=(uCicInv*w).xyz; for(int i=0;i<2;i++){ vec2 q=vec2(l.y-uEjes.x,l.z-(i==0?uEjes.z:uEjes.w)); if(length(q)<uEjes.x*1.03&&abs(l.x)<.045){ float cc=cos(-uGiro),ss=sin(-uGiro); vec2 r=vec2(q.x*cc-q.y*ss,q.x*ss+q.y*cc)-q; a.xyz+=transpose(mat3(uCicInv))*vec3(0.,r.x,r.y); } } a=uCicMov*a; }
         vec4 p=uVPant*a; vec2 vel=(vUv-(p.xy/p.w*.5+.5))*uObt; float m=length(vel); if(m>.028) vel*=.028/m;
-        if(p.w>0.&&m*uRes.y>.7){ float j=ign(gl_FragCoord.xy)-.5,k=1.; for(int i=0;i<9;i++){ float t=(float(i)+j-4.)/8.; vec2 q=clamp(vUv+vel*t,vec2(.001),vec2(.999)); vec4 s=texture2D(tComp,q); float g=1.-abs(s.a-b.a); c+=min(s.rgb,vec3(8.))*g; k+=g; } c/=k; } }
+        if(p.w>0.&&m*uRes.y>.7){ float j=ign(gl_FragCoord.xy)-.5,k=1.; for(int i=0;i<7;i++){ float t=(float(i)+j-3.)/6.; vec2 q=clamp(vUv+vel*t,vec2(.001),vec2(.999)); vec4 s=texture2D(tComp,q); float g=1.-abs(s.a-b.a); c+=min(s.rgb,vec3(8.))*g; k+=g; } c/=k; } }
       #endif
       c*=uExpo; vec3 o=cine(c);
       if(uPaso>.5){ float l=dot(o,vec3(.2126,.7152,.0722)); o=mix(vec3(l),o,.85); o+=vec3(-.006,.0,.012)*(1.-smoothstep(0.,.35,l))+vec3(.012,.004,-.012)*smoothstep(.5,1.,l); }
