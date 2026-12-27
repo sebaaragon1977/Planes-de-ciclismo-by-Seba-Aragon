@@ -13,7 +13,7 @@ if (pedido !== "0" && !visor && !movil && !window.__rvPreview) {
 async function arrancar() {
   const R = window.__R, S = window.__S, ren = R.renderer, gl = ren.getContext();
   if (!R.fx || !ren.capabilities.isWebGL2 || !gl.getExtension("EXT_color_buffer_float") || !gl.getExtension("OES_texture_float_linear")) { console.info("[foto] esta placa no alcanza; queda el dibujo de siempre"); return; }
-  const v = "?v=foto1", THREE = await import("three"), [{ crearPost }, { crearCielo, entorno }, { crearMapas }, { crearSuelo }, { crearPlantas }, { crearParticulas }] = await Promise.all(["post", "cielo", "mapas", "suelo", "plantas", "particulas"].map((n) => import(`./${n}.js`)));
+  const v = "?v=foto1", THREE = await import("three"), [{ crearPost }, { crearCielo, entorno }, { crearMapas }, { crearSuelo }, { crearPlantas }, { crearParticulas }, { crearLejanos }] = await Promise.all(["post", "cielo", "mapas", "suelo", "plantas", "particulas", "lejanos"].map((n) => import(`./${n}.js`)));
 
   // ───── hilo de cálculo ─────
   const cod = await (await fetch(new URL("./obrero.js" + v, import.meta.url))).text(), ob = new Worker(URL.createObjectURL(new Blob([cod], { type: "text/javascript" }))), espera = new Map(); let nid = 0;
@@ -25,12 +25,12 @@ async function arrancar() {
   { const t = new THREE.DataTexture(ru.n2, 512, 512, THREE.RGBAFormat); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = Math.min(8, ren.capabilities.getMaxAnisotropy()); t.needsUpdate = true; U.tRuido.value = t;
     const d = new THREE.Data3DTexture(ru.n3, 48, 48, 48); d.format = THREE.RGFormat; d.minFilter = d.magFilter = THREE.LinearFilter; d.wrapS = d.wrapT = d.wrapR = THREE.RepeatWrapping; d.unpackAlignment = 1; d.needsUpdate = true; U.tRuido3.value = d; }
 
-  const mapas = crearMapas(U, pedir), suelo = crearSuelo(U), post = crearPost(ren, U, 3), cielo = crearCielo(U), plantas = crearPlantas(U, R), part = crearParticulas(U, R);
+  const mapas = crearMapas(U, pedir), suelo = crearSuelo(U), post = crearPost(ren, U, 3), cielo = crearCielo(U), plantas = crearPlantas(U, R), part = crearParticulas(U, R), lejanos = crearLejanos(R);
   R.scene.add(cielo);
   const propios = [cielo, plantas.grupo, plantas.vial, part.malla];
 
   // ───── nivel ─────
-  const NIV = [null, { ms: 0, px: 1.7e6, ao: false, niebla: false, mov: true, pasos: 12, plantas: .45 }, { ms: 2, px: 2.4e6, ao: true, niebla: true, mov: true, pasos: 10, plantas: .75 }, { ms: 4, px: 4.2e6, ao: true, niebla: true, mov: true, pasos: 16, plantas: 1 }];
+  const NIV = [null, { ms: 0, px: 1.7e6, ao: false, niebla: false, mov: true, pasos: 12, plantas: .45 }, { ms: 0, px: 2.2e6, ao: true, niebla: true, mov: true, pasos: 10, plantas: .75 }, { ms: 2, px: 3.4e6, ao: true, niebla: true, mov: true, pasos: 16, plantas: 1 }];
   const fijo = /^[123]$/.test(pedido || ""), LS = "rv_foto", LSN = "rv_foto_nivel"; const leer = (k) => { try { return localStorage.getItem(k); } catch { return null; } }, guardar = (k, x) => { try { localStorage.setItem(k, x); } catch {} };
   let escala = 1, techo = 1; let on = leer(LS) !== "0", nivel = fijo ? +pedido : Math.max(0, Math.min(3, +(leer(LSN) ?? 3))), color = true; if (nivel === 0 && !fijo) nivel = 1;
   const ponerNivel = (n) => { nivel = n; plantas.nivel(n ? NIV[n].plantas : 0); if (!fijo) guardar(LSN, String(n)); }; ponerNivel(nivel);
@@ -57,10 +57,11 @@ async function arrancar() {
   let mundo = null, mallaRel = null, firma = "", matas = [], viejosFx = [], ultBarrido = -1e9;
   function barrer() {
     const w = R.world(); if (!w) return; if (w !== mundo) { mundo = w; mallaRel = null; firma = ""; mapas.reiniciar(); plantas.reiniciar(); if (S.route) mapas.indexar(S.route); media.t = -1e9; rutaSol = null; }
-    let mejor = null; matas = [];
+    let mejor = null; matas = []; const arb = [];
     R.scene.traverse((o) => { if (!o.isMesh || !o.material || Array.isArray(o.material) || propios.includes(o.parent) || o === cielo) return; const m = o.material, g = o.geometry;
       if (g && g.type === "PlaneGeometry" && g.parameters.widthSegments > 9 && g.attributes.position.count > 200 && (!mejor || g.attributes.position.count > mejor.geometry.attributes.position.count) && !o.isInstancedMesh && w.getObjectById(o.id)) mejor = o;
       if (o.isInstancedMesh && o.parent && o.parent.name === "rv-scenery" && g.type === "SphereGeometry") matas.push(o);
+      if (o.userData.rvFotoLejos) return; if (o.isInstancedMesh && (o.userData.rvTree || o.userData.rvTrunk) && !window.__RV_PARK_ART) arb.push(o);
       if (!m.isMeshStandardMaterial) return; const ya = m.onBeforeCompile && m.onBeforeCompile.rvFoto;
       if (m.normalScale && m.normalMap && Math.abs(m.roughness - .13) < 1e-6 && m.color.getHex() === 0x0b3d55) { m.userData.rvAguaFoto = true; if (!ya) suelo.agua(m); return; }
       if (ya) return;
@@ -68,6 +69,7 @@ async function arrancar() {
       else if (o.name === "rv-corredor" || (g.type === "PlaneGeometry" && o === mejor) || (g.type === "PlaneGeometry" && g.attributes.position.count <= 4 && g.parameters.width > 5e4)) suelo.terreno(m, !!(m.map && m.map.image && m.map.image.width > 600)); 
       else if (o.userData.rvTree) suelo.follaje(m);
       else if (/^rv-hojas-/.test(o.name)) { if (!m.userData.fotoC) m.userData.fotoC = m.color.clone(); m.userData.fotoHoja || (m.userData.fotoHoja = 1, hojas.push(m), activo && m.color.multiply(tono)); } });
+    if (window.__RV_PARK_ART || (S.route && S.route.realPark)) lejanos.limpiar(null); else { lejanos.limpiar(w); for (const o of arb) lejanos.sumar(o); }
     if (mejor && mejor !== mallaRel && mejor.material.isMeshStandardMaterial) { mallaRel = mejor; mapas.global(mejor); }
     if (mallaRel) { const f = mallaRel.uuid + (mallaRel.material.map ? mallaRel.material.map.uuid : ""); if (f !== firma) { firma = f; plantas.satelite(mallaRel); media.t = -1e9; } }
   }
@@ -99,13 +101,13 @@ async function arrancar() {
   const VP = new THREE.Matrix4(), cicPrev = new THREE.Matrix4(), tmp = new THREE.Matrix4(), camPrev = new THREE.Vector3(1e9, 0, 0); let tPrev = 0, girPrev = 0, hayPrev = false, activo = false, fallas = 0;
   const gris = new THREE.Color(.40, .42, .46), luz = { sc: null, si: 0, hc: null, hi: 0, tm: 0 };
   function puede() { const w = R.world(); return on && nivel > 0 && S.route && !S.loading && w && !window.__NEO_ON && !window.__rvVRScenic && !ren.xr.isPresenting && U.tCielo.value; }
-  function apagar() { if (!activo) return; activo = false; U.uFoto.value = 0; for (const o of propios) o.visible = false; for (const m of matas) m.visible = true; const g = R.scene.getObjectByName("rv-banquina-detalle"); if (g) g.visible = true; const at = R.scene.getObjectByName("rv-atmosphere"); if (at) at.visible = true; R.scene.environment = entViejo; ren.toneMapping = luz.tm || 4; if (cam.fov !== 62) { cam.fov = 62; cam.updateProjectionMatrix(); } for (const m of hojas) if (m.userData.fotoC) m.color.copy(m.userData.fotoC); ren.domElement.style.filter = "saturate(1.05) contrast(1.02)"; if (R.hemi && luz.hc) R.hemi.color.copy(luz.hc); if (window.__M3D && window.__M3D.updateSun) window.__M3D.updateSun(); hayPrev = false; }
-  function encender() { if (activo) return; activo = true; U.uFoto.value = 1; luz.tm = ren.toneMapping; luz.hc = R.hemi && R.hemi.color.clone(); if (R.scene.environment !== entNuevo) entViejo = R.scene.environment; for (const m of hojas) if (m.userData.fotoC) m.color.copy(m.userData.fotoC).multiply(tono); cc.fov = 56; }
+  function apagar() { if (!activo) return; activo = false; lejanos.poner(false); U.uFoto.value = 0; for (const o of propios) o.visible = false; for (const m of matas) m.visible = true; const g = R.scene.getObjectByName("rv-banquina-detalle"); if (g) g.visible = true; const at = R.scene.getObjectByName("rv-atmosphere"); if (at) at.visible = true; R.scene.environment = entViejo; ren.toneMapping = luz.tm || 4; if (cam.fov !== 62) { cam.fov = 62; cam.updateProjectionMatrix(); } for (const m of hojas) if (m.userData.fotoC) m.color.copy(m.userData.fotoC); ren.domElement.style.filter = "saturate(1.05) contrast(1.02)"; if (R.hemi && luz.hc) R.hemi.color.copy(luz.hc); if (window.__M3D && window.__M3D.updateSun) window.__M3D.updateSun(); hayPrev = false; }
+  function encender() { if (activo) return; activo = true; lejanos.poner(true); U.uFoto.value = 1; luz.tm = ren.toneMapping; luz.hc = R.hemi && R.hemi.color.clone(); if (R.scene.environment !== entNuevo) entViejo = R.scene.environment; for (const m of hojas) if (m.userData.fotoC) m.color.copy(m.userData.fotoC).multiply(tono); cc.fov = 56; }
 
   function cuadro() {
     const t = performance.now(), dt = Math.min(.1, (t - tPrev) / 1000 || .016), N = NIV[nivel], sc = R.scene, C = window.__CLIMA, vivo = C && C.on && C.wx; tPrev = t; U.uT.value = (t / 1000) % 3600;
     const parque = !!window.__RV_PARK_ART, tierra = !!(window.__TIERRA && window.__TIERRA.on), lluvia = vivo ? C.rain || 0 : 0; U.uTierra.value = tierra ? 1 : 0; U.uMojado.value += ((q.has("mojado") ? 1 : Math.min(1, lluvia * 1.6)) - U.uMojado.value) * Math.min(1, dt); U.uViento.value = vivo ? Math.min(1.4, (C.wx.wind_speed_10m || 6) / 18) : .45;
-    const pc = R.rider.position; mapas.local(pc.x, pc.z); U.uCic2.value.copy(pc); U.uCicPos.value.copy(pc); plantas.mostrar(mapas.localListo && !parque, mapas.localListo && !parque); if (mapas.localListo) { plantas.vialidad(S, mapas, !parque && !tierra); } plantas.aves(S);
+    const pc = R.rider.position; mapas.local(pc.x, pc.z); lejanos.paso(R.rider); U.uCic2.value.copy(pc); U.uCicPos.value.copy(pc); plantas.mostrar(mapas.localListo && !parque, mapas.localListo && !parque); if (mapas.localListo) { plantas.vialidad(S, mapas, !parque && !tierra); } plantas.aves(S);
     camara(dt, t); part.paso(U.uT.value, dt, S, { ripio: tierra, mojado: U.uMojado.value, frio: vivo && (C.wx.temperature_2m ?? 20) < 9, viento: U.uViento.value });
     // luz: sol cálido y sombra azul unas seis veces más débil
     const sun = R.sun, hemi = R.hemi, nub = U.uNubes.value, cub = Math.max(.12, 1 - Math.max(0, nub - .45) * 1.5), e0 = sun.intensity, h0 = hemi.intensity; luz.sc = luz.sc || sun.color.clone(); luz.sc.copy(sun.color); const hc = hemi.color.clone(), gc = hemi.groundColor.clone();
@@ -134,7 +136,7 @@ async function arrancar() {
   setInterval(() => { try { if (S.route && !S.loading && R.world() && !window.__NEO_ON && on && !window.__rvVRScenic) { barrer(); elegirSol(); actualizarCielo(); } } catch (e) { console.warn("[foto] barrido", e); } }, 900);
 
   // ───── si la compu no llega, baja sola ─────
-  let a0 = 0, suma = 0, cant = 0, malo = 0, calma = 0, bien = 0, tope = 0, prueba = null; const est = window.rvFoto = { get on() { return on; }, set on(x) { on = !!x; guardar(LS, on ? "1" : "0"); const c = document.getElementById("chkFoto"); if (c) c.checked = on; }, get nivel() { return nivel; }, set nivel(n) { ponerNivel(n); }, get activo() { return activo; }, ms: 0, fps: 0, mapas, U, NIV, plantas, post, media, get erosion() { return mapas.erosionLista; } };
+  let a0 = 0, suma = 0, cant = 0, malo = 0, calma = 0, bien = 0, tope = 0, prueba = null; const est = window.rvFoto = { get on() { return on; }, set on(x) { on = !!x; guardar(LS, on ? "1" : "0"); const c = document.getElementById("chkFoto"); if (c) c.checked = on; }, get nivel() { return nivel; }, set nivel(n) { ponerNivel(n); }, get activo() { return activo; }, ms: 0, fps: 0, mapas, U, NIV, plantas, post, media, lejanos, get erosion() { return mapas.erosionLista; } };
   (function medir(t) { requestAnimationFrame(medir); const d = t - a0; a0 = t; if (!activo || document.hidden || d > 400) { calma = 0; return; } if (++calma < 90) return; suma += d; if (++cant < 60) return; est.ms = +(suma / cant).toFixed(1); est.fps = Math.round(1000 / est.ms); suma = cant = 0; est.escala = escala;
     // Tope del navegador (ahorro de batería, pantalla de 30/50 Hz): si bajar no cambia nada, se vuelve arriba y no se insiste.
     if (prueba) { prueba.n++; if (est.ms < prueba.ms * .94) prueba = null; else if (prueba.n >= 3 && !(Math.abs(est.ms - 33.35) < .7 || Math.abs(est.ms - 20) < .5)) prueba = null; else if (prueba.n >= 3) { tope = Math.max(tope, est.ms * 1.08); escala = techo = 1; if (prueba.nivel !== nivel) ponerNivel(prueba.nivel); prueba = null; malo = 0; calma = 0; est.tope = tope; console.info("[foto] el navegador limita los cuadros; mantengo la calidad"); return; } }

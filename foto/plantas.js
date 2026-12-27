@@ -64,7 +64,7 @@ export function crearPlantas(U, R) {
     m.customProgramCacheKey = () => "foto-pl5-" + tipo;
     const me = new THREE.Mesh(g, m); me.frustumCulled = false; me.receiveShadow = true; me.castShadow = false; me.userData.max = n; me.userData.tipo = tipo; grupo.add(me); lotes.push(me); return me;
   }
-  lote(geoPasto(7, .2), 28000, 27, 0); lote(geoPasto(9, .6, true), 14000, 95, 0); lote(geoMata(15, 21), 900, 115, 1); lote(geoPiedra(), 2600, 40, 2);
+  lote(geoPasto(7, .2), 26000, 26, 0); lote(geoPasto(8, .6, true), 12000, 90, 0); lote(geoMata(14, 21), 700, 110, 1); lote(geoPiedra(), 1700, 34, 2);
   R.scene.add(grupo);
 
   // color del satélite: relación afín entre mundo y UV del relieve
