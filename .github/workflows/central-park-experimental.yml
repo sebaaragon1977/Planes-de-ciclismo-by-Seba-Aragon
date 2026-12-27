@@ -1,20 +1,18 @@
-name: Central Park experimental regression
+name: Central Park experimental tests
 on:
   push:
-    branches: ['experiment/park-validation-*']
-    paths: ['experiments/central-park/**', '.github/workflows/central-park-experimental.yml']
+    branches: ['experiment/central-park-*']
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
-  geometry:
+  tests:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --check experiments/central-park/geometry-gate.mjs
-      - run: node --test experiments/central-park/geometry-gate.test.mjs
-      - run: node --check experiments/central-park/vr-frame-budget.mjs
-      - run: node --test experiments/central-park/vr-frame-budget.test.mjs
+      - run: |
+          for file in experiments/central-park/*.mjs; do node --check "$file" || exit 1; done
+          node --test experiments/central-park/*.test.mjs
