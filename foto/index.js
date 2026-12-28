@@ -1,7 +1,7 @@
 /* RutaViva — modo foto (solo PC).
    Mejora la imagen sin tocar controles, física, potencia ni velocidad. No se carga en celulares, tablets ni
    visores; con el VR encendido se aparta y dibuja el VR de siempre. Si la compu no llega, baja sola de nivel.
-   Tecla F o el casillero del panel: con / sin.   ?foto=0 lo apaga · ?foto=1|2|3 fija el nivel · window.rvFoto */
+   Selector Real / Estándar en el panel, o tecla F.   ?foto=0 lo apaga · ?foto=1|2|3 fija el nivel · window.rvFoto */
 const ua = navigator.userAgent, q = new URLSearchParams(location.search), pedido = q.get("foto");
 const visor = /OculusBrowser|Quest|Pico|\bVR\b|Vive|SteamVR/i.test(ua);
 const movil = /iPhone|iPod|iPad|Android|Mobile|Tablet/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1) || matchMedia("(hover: none), (pointer: coarse)").matches;
@@ -136,11 +136,11 @@ async function arrancar() {
 
   // El VR y el dibujo de siempre quedan intactos: solo los reemplazamos cuando corresponde.
   const antes = window.__rvXRRender || (() => ren.render(R.scene, cam));
-  window.__rvXRRender = () => { if (puede()) { try { encender(); cuadro(); return; } catch (e) { console.warn("[foto]", e); if (++fallas > 3) on = false; } } apagar(); antes(); };
+  window.__rvXRRender = () => { if (puede()) { try { encender(); cuadro(); return; } catch (e) { console.warn("[foto]", e); if (++fallas > 3) { on = false; pintar(); } } } apagar(); antes(); };
   setInterval(() => { try { if (S.route && !S.loading && R.world() && !window.__NEO_ON && on && !window.__rvVRScenic) { barrer(); elegirSol(); actualizarCielo(); } } catch (e) { console.warn("[foto] barrido", e); } }, 900);
 
   // ───── si la compu no llega, baja sola ─────
-  let a0 = 0, suma = 0, cant = 0, malo = 0, calma = 0, bien = 0, tope = 0, prueba = null, sobra = 0, probe3 = nivel === 3; const est = window.rvFoto = { get on() { return on; }, set on(x) { on = !!x; guardar(LS, on ? "1" : "0"); const c = document.getElementById("chkFoto"); if (c) c.checked = on; }, get nivel() { return nivel; }, set nivel(n) { ponerNivel(n); }, get activo() { return activo; }, ms: 0, fps: 0, mapas, U, NIV, plantas, post, media, lejanos, get erosion() { return mapas.erosionLista; } };
+  let a0 = 0, suma = 0, cant = 0, malo = 0, calma = 0, bien = 0, tope = 0, prueba = null, sobra = 0, probe3 = nivel === 3; const est = window.rvFoto = { get on() { return on; }, set on(x) { on = !!x; guardar(LS, on ? "1" : "0"); pintar(); }, get nivel() { return nivel; }, set nivel(n) { ponerNivel(n); }, get activo() { return activo; }, ms: 0, fps: 0, mapas, U, NIV, plantas, post, media, lejanos, get erosion() { return mapas.erosionLista; } };
   (function medir(t) { requestAnimationFrame(medir); const d = t - a0; a0 = t; if (!activo || document.hidden || d > 400) { calma = 0; return; } if (++calma < 90) return; suma += d; if (++cant < 60) return; est.ms = +(suma / cant).toFixed(1); est.fps = Math.round(1000 / est.ms); suma = cant = 0; est.escala = escala;
     // Tope del navegador (ahorro de batería, pantalla de 30/50 Hz): si bajar no cambia nada, se vuelve arriba y no se insiste.
     if (prueba) { prueba.n++; if (est.ms < prueba.ms * .94) prueba = null; else if (prueba.n >= 3 && !(Math.abs(est.ms - 33.35) < .7 || Math.abs(est.ms - 20) < .5)) prueba = null; else if (prueba.n >= 3) { tope = Math.max(tope, est.ms * 1.08); escala = techo = 1; if (prueba.nivel !== nivel) ponerNivel(prueba.nivel); prueba = null; malo = 0; calma = 0; est.tope = tope; console.info("[foto] el navegador limita los cuadros; mantengo la calidad"); return; } }
@@ -149,11 +149,29 @@ async function arrancar() {
     if (est.ms < 17 && escala < techo - .001 && ++bien > 5) { bien = 0; escala = Math.min(techo, escala + .04); calma = 40; return; }
     if (!fijo && nivel === 2 && !probe3 && escala > .99) { sobra = est.ms < 17.2 ? sobra + 1 : 0; if (sobra >= 8) { probe3 = true; ponerNivel(3); calma = 0; return; } } // sobra margen: una sola prueba con el máximo
     if (fijo) return; malo = est.ms > Math.max(19.5, tope) ? malo + 1 : Math.max(0, malo - 1);
-    if (malo >= 3) { malo = 0; calma = 0; if (nivel > 1) { ponerNivel(nivel - 1); escala = techo = 1; console.info("[foto] bajo a nivel", nivel); } else if (est.ms > 34) { on = false; console.info("[foto] esta compu no llega: vuelvo al dibujo de siempre"); const c = document.getElementById("chkFoto"); if (c) c.checked = false; } } })(0);
+    if (malo >= 3) { malo = 0; calma = 0; if (nivel > 1) { ponerNivel(nivel - 1); escala = techo = 1; console.info("[foto] bajo a nivel", nivel); } else if (est.ms > 34) { on = false; console.info("[foto] esta compu no llega: vuelvo al dibujo de siempre"); pintar(); } } })(0);
 
-  // ───── tecla F y casillero en el panel ─────
-  addEventListener("keydown", (e) => { const n = e.target.tagName; if (n === "INPUT" || n === "TEXTAREA" || n === "SELECT" || e.metaKey || e.ctrlKey || e.altKey) return; if (e.key === "f" || e.key === "F") { if (e.shiftKey) color = !color; else est.on = !on; const en = document.documentElement.lang; R.toast(e.shiftKey ? (color ? "Color: ✓" : "Color: ✗") : ({ es: on ? "Modo foto: sí" : "Modo foto: no", en: on ? "Photo mode: on" : "Photo mode: off", pt: on ? "Modo foto: sim" : "Modo foto: não" }[en] || (on ? "Modo foto: sí" : "Modo foto: no")), 1500); } });
-  const TX = { es: "Modo foto (PC) · tecla F", en: "Photo mode (PC) · F key", pt: "Modo foto (PC) · tecla F" };
-  const casillero = () => { if (document.getElementById("chkFoto")) return; const an = document.getElementById("chkArbolesHd") || document.getElementById("chkAds"), h = an && (an.closest("label") || an.parentElement); if (!h) return; const l = document.createElement("label"); l.className = "rv-own"; l.style.display = "block"; l.innerHTML = `<input type="checkbox" id="chkFoto"> <span></span>`; h.parentElement.insertBefore(l, h); const i = l.querySelector("input"); i.checked = on; i.onchange = () => { est.on = i.checked; if (i.checked && nivel < 2) ponerNivel(2); }; const p = () => (l.querySelector("span").textContent = TX[document.documentElement.lang] || TX.es); p(); new MutationObserver(p).observe(document.documentElement, { attributes: true, attributeFilter: ["lang"] }); }; casillero(); setInterval(casillero, 2000);
+  // ───── tecla F y selector Real / Estándar ─────
+  addEventListener("keydown", (e) => { const n = e.target.tagName; if (n === "INPUT" || n === "TEXTAREA" || n === "SELECT" || e.metaKey || e.ctrlKey || e.altKey) return; if (e.key === "f" || e.key === "F") { if (e.shiftKey) color = !color; else elegir(!on); R.toast(e.shiftKey ? (color ? "Color: ✓" : "Color: ✗") : `${tx().t}: ${on ? tx().r : tx().e}`, 1500); } });
+  // Selector al principio del panel de configuración: siempre a la vista. Real = modo foto · Estándar = los gráficos de siempre.
+  const TX = {
+    es: { t: "Gráficos", r: "Real", e: "Estándar", a: "Luz, niebla y paisaje realistas. Tecla F para cambiar.", b: "Los gráficos de siempre. Tecla F para cambiar." },
+    en: { t: "Graphics", r: "Real", e: "Standard", a: "Realistic light, mist and scenery. Press F to switch.", b: "The classic graphics. Press F to switch." },
+    pt: { t: "Gráficos", r: "Real", e: "Padrão", a: "Luz, neblina e paisagem realistas. Tecla F para trocar.", b: "Os gráficos de sempre. Tecla F para trocar." } };
+  const tx = () => TX[document.documentElement.lang] || TX.es;
+  function pintar() {
+    const c = document.getElementById("rvFotoModo"); if (!c) return; const w = tx(), [r, e] = c.querySelectorAll("button");
+    c.querySelector("b").textContent = w.t; c.querySelector("small").textContent = on ? w.a : w.b; r.textContent = w.r; e.textContent = w.e;
+    r.setAttribute("aria-checked", String(on)); e.setAttribute("aria-checked", String(!on)); c.querySelector("[role=radiogroup]").setAttribute("aria-label", w.t);
+  }
+  function elegir(x) { if (x && nivel < 2 && !fijo) ponerNivel(2); est.on = x; }
+  { const st = document.createElement("style"); st.textContent = `#rvFotoModo{margin:9px 0 6px}#rvFotoModo b{display:block;font-size:12px;margin:0 0 5px}#rvFotoModo [role=radiogroup]{display:flex;gap:3px;padding:3px;border-radius:11px;background:rgba(255,255,255,.07)}#rvFotoModo button{flex:1;margin:0;padding:9px 6px;border:0;border-radius:8px;background:transparent;color:inherit;font-family:inherit;font-size:13px;font-weight:600;cursor:pointer}#rvFotoModo button[aria-checked=true]{background:var(--acc,#ff6a2b);color:#fff}#rvFotoModo button:focus-visible{outline:2px solid #fff;outline-offset:1px}#rvFotoModo small{display:block;margin-top:5px;font-size:11px;line-height:1.35;color:var(--mut,#9fb0c3)}`; document.head.append(st); }
+  const selector = () => {
+    if (document.getElementById("rvFotoModo")) return; const p = document.getElementById("panel"); if (!p) return; const men = document.getElementById("rvMenuTools"), h = p.querySelector("h2");
+    const c = document.createElement("div"); c.id = "rvFotoModo"; c.className = "rv-own"; c.innerHTML = `<b></b><div role="radiogroup"><button type="button" role="radio"></button><button type="button" role="radio"></button></div><small aria-live="polite"></small>`;
+    if (men && men.parentElement === p) men.after(c); else if (h && h.parentElement === p) h.before(c); else p.prepend(c);
+    const [r, e] = c.querySelectorAll("button"); r.onclick = () => elegir(true); e.onclick = () => elegir(false); pintar();
+  };
+  selector(); setInterval(selector, 2000); new MutationObserver(pintar).observe(document.documentElement, { attributes: true, attributeFilter: ["lang"] });
   console.info("[foto] listo, nivel", nivel);
 }
