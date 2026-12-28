@@ -2,13 +2,7 @@
 // Run: node --test tests/central-park-vr-budget.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
-function budget(vr, frameMs, previous = 1) {
-  if (!Number.isFinite(frameMs) || frameMs <= 0) throw new RangeError('frameMs');
-  if (!vr) return { actors: true, spectators: true, scale: 1 };
-  const scale = frameMs > 16.7 ? Math.max(0.65, previous - 0.05)
-    : frameMs < 11 ? Math.min(1, previous + 0.02) : previous;
-  return { actors: false, spectators: false, scale };
-}
+import { landscapeBudget as budget } from '../experiments/central-park/landscape-budget.mjs';
 test('VR never enables actors or spectators', () => {
   for (const ms of [8, 12, 16, 25, 100]) {
     const b = budget(true, ms);
@@ -28,4 +22,10 @@ test('recovery is bounded and desktop restores defaults', () => {
 });
 test('invalid timing rejected', () => {
   for (const ms of [0,-1,NaN,Infinity]) assert.throws(()=>budget(true,ms), RangeError);
+});
+
+test('out-of-range previous scale is clamped', () => {
+  assert.equal(budget(true, 14, -5).scale, 0.65);
+  assert.equal(budget(true, 14, 5).scale, 1);
+  for (const p of [NaN, Infinity]) assert.throws(() => budget(true, 14, p), RangeError);
 });
