@@ -1,5 +1,14 @@
 [
  {
+  "fecha": "2026-12-28",
+  "es": [
+   "🔗 Guía nueva para conectar el rodillo: tocá «Cómo conectar el rodillo» en Sensores. Te explica cuándo alcanza con Bluetooth y cuándo hace falta el pendrive USB ANT+, y te muestra en vivo si el rodillo quedó listo para simular la pendiente. Si tu rodillo no se endurecía en las subidas, empezá por ahí."
+  ],
+  "en": [
+   "🔗 New guide to connect your trainer: tap \"How to connect your trainer\" under Sensors. It explains when Bluetooth is enough and when you need an ANT+ USB stick, and shows live whether your trainer is ready to simulate the gradient. If yours wasn't getting harder on climbs, start there."
+  ]
+ },
+ {
   "fecha": "2026-12-27",
   "es": [
    "📸 Modo foto (solo en computadora): cielo y sol con luz real, aire que se pierde a la distancia, niebla baja, pasto y matas que crecen a los costados, asfalto gastado, camino mojado cuando llueve y cámara que te sigue como en una moto. Elegís entre gráficos Real y Estándar arriba del panel de configuración o con la tecla F, y se ajusta solo a tu compu. En el celular y en realidad virtual todo sigue igual de fluido."
