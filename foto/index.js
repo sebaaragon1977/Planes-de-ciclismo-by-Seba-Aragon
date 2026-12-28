@@ -2,6 +2,7 @@
    Mejora la imagen sin tocar controles, física, potencia ni velocidad. No se carga en celulares, tablets ni
    visores; con el VR encendido se aparta y dibuja el VR de siempre. Si la compu no llega, baja sola de nivel.
    Selector Real / Estándar en el panel, o tecla F.   ?foto=0 lo apaga · ?foto=1|2|3 fija el nivel · window.rvFoto */
+import { crearVisibilidad } from "./visibilidad.js?v=foto4";
 const ua = navigator.userAgent, q = new URLSearchParams(location.search), pedido = q.get("foto");
 const visor = /OculusBrowser|Quest|Pico|\bVR\b|Vive|SteamVR/i.test(ua);
 const movil = /iPhone|iPod|iPad|Android|Mobile|Tablet/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1) || matchMedia("(hover: none), (pointer: coarse)").matches;
@@ -13,7 +14,7 @@ if (pedido !== "0" && !visor && !movil && !window.__rvPreview) {
 async function arrancar() {
   const R = window.__R, S = window.__S, ren = R.renderer, gl = ren.getContext();
   if (!R.fx || !ren.capabilities.isWebGL2 || !gl.getExtension("EXT_color_buffer_float") || !gl.getExtension("OES_texture_float_linear")) { console.info("[foto] esta placa no alcanza; queda el dibujo de siempre"); return; }
-  const v = "?v=foto1", THREE = await import("three"), [{ crearPost }, { crearCielo, entorno }, { crearMapas }, { crearSuelo }, { crearPlantas }, { crearParticulas }, { crearLejanos }] = await Promise.all(["post", "cielo", "mapas", "suelo", "plantas", "particulas", "lejanos"].map((n) => import(`./${n}.js`)));
+  const v = "?v=foto1", THREE = await import("three"), [{ crearPost }, { crearCielo, entorno }, { crearMapas }, { crearSuelo }, { crearPlantas }, { crearParticulas }, { crearLejanos }] = await Promise.all(["post", "cielo", "mapas", "suelo", "plantas", "particulas", "lejanos"].map((n) => import(`./${n}.js?v=foto4`)));
 
   // El vidrio esmerilado de los paneles obliga a redifuminar la imagen 3D en cada cuadro: en una MacBook M2 costaba
   // 8 ms (de 60 a 40 cuadros por segundo). En PC va un fondo más sólido.
@@ -31,7 +32,7 @@ async function arrancar() {
 
   const mapas = crearMapas(U, pedir), suelo = crearSuelo(U), post = crearPost(ren, U, 3), cielo = crearCielo(U), plantas = crearPlantas(U, R), part = crearParticulas(U, R), lejanos = crearLejanos(R);
   R.scene.add(cielo);
-  const propios = [cielo, plantas.grupo, plantas.vial, part.malla];
+  const propios = [cielo, plantas.grupo, plantas.vial, part.malla], visibilidad = crearVisibilidad(propios);
 
   // ───── nivel ─────
   const NIV = [null, { ms: 0, px: 1.7e6, ao: false, niebla: false, mov: true, pasos: 12, plantas: .45 }, { ms: 0, px: 2.2e6, ao: true, niebla: true, mov: true, pasos: 10, plantas: .75 }, { ms: 2, px: 3.4e6, ao: true, niebla: true, mov: true, pasos: 16, plantas: 1 }];
@@ -60,7 +61,7 @@ async function arrancar() {
   // ───── enganchar materiales del mundo ─────
   let mundo = null, mallaRel = null, firma = "", matas = [], viejosFx = [], ultBarrido = -1e9;
   function barrer() {
-    const w = R.world(); if (!w) return; if (w !== mundo) { mundo = w; mallaRel = null; firma = ""; mapas.reiniciar(); plantas.reiniciar(); if (S.route) mapas.indexar(S.route); media.t = -1e9; rutaSol = null; }
+    const w = R.world(); if (!w) return; if (w !== mundo) { visibilidad.apagar(); mundo = w; mallaRel = null; firma = ""; mapas.reiniciar(); plantas.reiniciar(); if (S.route) mapas.indexar(S.route); media.t = -1e9; rutaSol = null; }
     let mejor = null; matas = []; const arb = [];
     R.scene.traverse((o) => { if (!o.isMesh || !o.material || Array.isArray(o.material) || propios.includes(o.parent) || o === cielo) return; const m = o.material, g = o.geometry;
       if (g && g.type === "PlaneGeometry" && g.parameters.widthSegments > 9 && g.attributes.position.count > 200 && (!mejor || g.attributes.position.count > mejor.geometry.attributes.position.count) && !o.isInstancedMesh && w.getObjectById(o.id)) mejor = o;
@@ -104,9 +105,27 @@ async function arrancar() {
   // ───── cuadro ─────
   const VP = new THREE.Matrix4(), cicPrev = new THREE.Matrix4(), tmp = new THREE.Matrix4(), camPrev = new THREE.Vector3(1e9, 0, 0); let tPrev = 0, girPrev = 0, hayPrev = false, activo = false, fallas = 0;
   const gris = new THREE.Color(.40, .42, .46), luz = { sc: null, si: 0, hc: null, hi: 0, tm: 0 };
-  function puede() { const w = R.world(); return on && nivel > 0 && S.route && !S.loading && w && !window.__NEO_ON && !window.__rvVRScenic && !ren.xr.isPresenting && U.tCielo.value; }
-  function apagar() { if (!activo) return; activo = false; lejanos.poner(false); U.uFoto.value = 0; for (const o of propios) o.visible = false; for (const m of matas) m.visible = true; const g = R.scene.getObjectByName("rv-banquina-detalle"); if (g) g.visible = true; const at = R.scene.getObjectByName("rv-atmosphere"); if (at) at.visible = true; R.scene.environment = entViejo; ren.toneMapping = luz.tm || 4; if (cam.fov !== 62) { cam.fov = 62; cam.updateProjectionMatrix(); } for (const m of hojas) if (m.userData.fotoC) m.color.copy(m.userData.fotoC); ren.domElement.style.filter = "saturate(1.05) contrast(1.02)"; if (R.hemi && luz.hc) R.hemi.color.copy(luz.hc); if (window.__M3D && window.__M3D.updateSun) window.__M3D.updateSun(); hayPrev = false; }
-  function encender() { if (activo) return; activo = true; lejanos.poner(true); U.uFoto.value = 1; luz.tm = ren.toneMapping; luz.hc = R.hemi && R.hemi.color.clone(); if (R.scene.environment !== entNuevo) entViejo = R.scene.environment; for (const m of hojas) if (m.userData.fotoC) m.color.copy(m.userData.fotoC).multiply(tono); cc.fov = 56; }
+  function puede() { const w = R.world(); return on && nivel > 0 && S.route && !S.loading && w && !window.__NEO_ON && !window.__rvVRScenic && !ren.xr.isPresenting && w === mundo && U.tCielo.value; }
+  function apagar() {
+    if (!activo) return;
+    activo = false; lejanos.poner(false); U.uFoto.value = 0; visibilidad.apagar();
+    R.scene.environment = entViejo; ren.toneMapping = luz.tm;
+    if (cam.fov !== luz.fov) { cam.fov = luz.fov; cam.updateProjectionMatrix(); }
+    for (const m of hojas) if (m.userData.fotoC) m.color.copy(m.userData.fotoC);
+    ren.domElement.style.filter = luz.filtro;
+    if (R.hemi && luz.hc) R.hemi.color.copy(luz.hc);
+    if (window.__M3D && window.__M3D.updateSun) window.__M3D.updateSun();
+    hayPrev = false;
+  }
+  function encender() {
+    if (activo) return;
+    activo = true; lejanos.poner(true); U.uFoto.value = 1;
+    luz.tm = ren.toneMapping; luz.fov = cam.fov; luz.filtro = ren.domElement.style.filter;
+    luz.hc = R.hemi && R.hemi.color.clone();
+    if (R.scene.environment !== entNuevo) entViejo = R.scene.environment;
+    for (const m of hojas) if (m.userData.fotoC) m.color.copy(m.userData.fotoC).multiply(tono);
+    cc.fov = 56;
+  }
 
   function cuadro() {
     const t = performance.now(), dt = Math.min(.1, (t - tPrev) / 1000 || .016), N = NIV[nivel], sc = R.scene, C = window.__CLIMA, vivo = C && C.on && C.wx; tPrev = t; U.uT.value = (t / 1000) % 3600;
@@ -118,7 +137,7 @@ async function arrancar() {
     sun.color.copy(U.uSolC.value); sun.intensity = noche ? .5 : 6.6 * cub; hemi.color.setRGB(irr[0] * 1.5, irr[1] * 1.5, irr[2] * 1.5); hemi.groundColor.setRGB(.16, .13, .09); hemi.intensity = noche ? .05 : .55 + 1.5 * Math.max(0, nub - .45); U.uSolK.value = cub; hemi.color.lerp(gris, Math.max(0, nub - .45) * 1.5); { const n = mallaRel && mallaRel.material.userData.rvSnow; U.uNieve.value = n ? n.value : 1e5; } const cl = Math.max(.3, cub); U.uCieloC.value.setRGB(irr[0] * 1.1, irr[1] * 1.05, irr[2]).lerp(gris, Math.max(0, nub - .45) * 1.4).multiplyScalar(noche ? .05 : 1); 
     { const MAPA = sun.shadow.mapSize.x || 2048, tx = 100 / MAPA, r = new THREE.Vector3().crossVectors(Y, sol).normalize(), up = new THREE.Vector3().crossVectors(sol, r).normalize(), c = new THREE.Vector3().copy(pc); D.set(0, 0, 1).applyQuaternion(R.rider.quaternion); c.addScaledVector(D, 18); const a = Math.round(c.dot(r) / tx) * tx, b = Math.round(c.dot(up) / tx) * tx, z = c.dot(sol); c.copy(r).multiplyScalar(a).addScaledVector(up, b).addScaledVector(sol, z); sun.target.position.copy(c); sun.position.copy(c).addScaledVector(sol, 400); sun.target.updateMatrixWorld(); sun.updateMatrixWorld(); }
     U.uCicPos.value.copy(sun.target.position);
-    const at = sc.getObjectByName("rv-atmosphere"), bd = sc.getObjectByName("rv-banquina-detalle"), fn = sc.fog.near, ff = sc.fog.far, nf = vivo ? C.fog || 0 : 0; for (const o of propios) o.visible = o === plantas.vial ? o.visible : true; if (at) at.visible = false; if (bd && mapas.localListo && !parque) bd.visible = false; for (const m of matas) m.visible = !mapas.localListo; if (R.rider.userData.rvShadow) R.rider.userData.rvShadow.visible = false;
+    const at = sc.getObjectByName("rv-atmosphere"), bd = sc.getObjectByName("rv-banquina-detalle"), fn = sc.fog.near, ff = sc.fog.far, nf = vivo ? C.fog || 0 : 0; for (const o of propios) o.visible = o === plantas.vial ? o.visible : true; visibilidad.ocultar(at); if (mapas.localListo && !parque) visibilidad.ocultar(bd); else visibilidad.restaurar(bd); for (const m of matas) { if (mapas.localListo) visibilidad.ocultar(m); else visibilidad.restaurar(m); } visibilidad.ocultar(R.rider.userData.rvShadow);
     sc.fog.near = 1e7; sc.fog.far = 2e7; cielo.position.copy(cam.position); if (entNuevo && sc.environment !== entNuevo) sc.environment = entNuevo; ren.domElement.style.filter = "none";
     U.uBruma.value = 1 + nub * .25 + lluvia * .9 + nf * 5; U.uHayNiebla.value = noche ? 0 : S.camMode === 2 ? .5 : Math.min(1.6, (.55 + nf * 1.2) * (sol.y > .5 ? .35 : 1) * (1 - .35 * nub)); { const l = mapas.luzEn(pc.x, pc.z), ob = (noche ? 2.2 : 1.26 * (1 + .45 * Math.max(0, nub - .45))) * (1 + .75 * (1 - l) * cub); U.uExpo.value += (ob - U.uExpo.value) * Math.min(1, dt * .9); } U.uPaso.value = color ? 1 : 0;
     if (S.camMode !== 4) sombraMedia(t); sombraMedia.x = 0;

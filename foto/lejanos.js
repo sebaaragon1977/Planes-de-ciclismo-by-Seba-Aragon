@@ -16,7 +16,7 @@ export function crearLejanos(R) {
   function sumar(o) {
     if (pares.has(o) || !o.visible || !o.parent) return; let geo = o.geometry, propia = false;
     if (o.userData.rvTree === "leafy") { geo.computeBoundingBox(); geo = copaSimple(geo.boundingBox); propia = true; }
-    const m = new R.T.InstancedMesh(geo, o.material, Math.max(1, o.count)); m.name = "rv-foto-lejos"; m.count = 0; m.frustumCulled = false; m.castShadow = false; m.receiveShadow = false; m.userData.rvFotoLejos = true;
+    const m = new R.T.InstancedMesh(geo, o.material, Math.max(1, o.count)); m.name = "rv-foto-lejos"; m.count = 0; m.visible = activo; m.frustumCulled = false; m.castShadow = false; m.receiveShadow = false; m.userData.rvFotoLejos = true;
     m.position.copy(o.position); m.quaternion.copy(o.quaternion); m.scale.copy(o.scale); if (o.instanceColor) { m.setColorAt(0, new R.T.Color(1, 1, 1)); }
     o.parent.add(m); pares.set(o, { m, propia, ver: -1 }); if (activo) o.visible = false; ult = null;
   }

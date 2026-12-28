@@ -20,7 +20,7 @@ export function crearMapas(U, pedir) {
     for (let j = 0; j < NG; j++) for (let i = 0; i < NG; i++) { const u = i / (NG - 1) * (nx - 1), v = j / (NG - 1) * (ny - 1), I = Math.min(nx - 2, u | 0), J = Math.min(ny - 2, v | 0), s = u - I, t = v - J, H = (y, x) => a[3 * (y * nx + x) + 1] + e[13]; h[j * NG + i] = (H(J, I) * (1 - s) + H(J, I + 1) * s) * (1 - t) + (H(J + 1, I) * (1 - s) + H(J + 1, I + 1) * s) * t; }
     g = { x0, z0, cx, cz, h }; const D = G2.image.data; G.image.data.set(h); for (let k = 0; k < NG * NG; k++) { D[4 * k] = D[4 * k + 1] = 0; D[4 * k + 2] = 255; } G.needsUpdate = G2.needsUpdate = true;
     U.uGlobal.value.set(x0 - cx / 2, z0 - cz / 2, 1 / (cx * NG), 1 / (cz * NG)); solPedido = null; centro = trabajo = null;
-    const t = ++turno;
+    api.erosionLista = false; const t = ++turno;
     pedir({ op: "erosion", h, N: NG, cell: (Math.abs(cx) + Math.abs(cz)) / 2, drops: 300000 }).then((r) => { if (t !== turno) return; for (let k = 0; k < NG * NG; k++) { D[4 * k] = r.flow[k] * 255; D[4 * k + 1] = r.dep[k] * 255; } G2.needsUpdate = true; api.erosionLista = true; });
   }
   function sombra(sol) {
@@ -29,7 +29,7 @@ export function crearMapas(U, pedir) {
   }
   const C = 16, clave = (i, j) => i * 73856093 ^ j * 19349663;
   function indexar(rt) { ruta = rt; grilla = new Map(); for (let i = 0; i < rt.n; i++) { const k = clave(Math.floor(rt.x[i] / C), Math.floor(rt.z[i] / C)); let a = grilla.get(k); if (!a) grilla.set(k, a = []); a.push(i); } }
-  function distRuta(x, z) { let b = 1e9, bi = -1; const ci = Math.floor(x / C), cj = Math.floor(z / C); for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) { const a = grilla.get(clave(ci + i, cj + j)); if (a) for (const k of a) { const d = (ruta.x[k] - x) ** 2 + (ruta.z[k] - z) ** 2; if (d < b) { b = d; bi = k; } } }
+  function distRuta(x, z) { if (!ruta || !grilla) return 40; let b = 1e9, bi = -1; const ci = Math.floor(x / C), cj = Math.floor(z / C); for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) { const a = grilla.get(clave(ci + i, cj + j)); if (a) for (const k of a) { const d = (ruta.x[k] - x) ** 2 + (ruta.z[k] - z) ** 2; if (d < b) { b = d; bi = k; } } }
     if (bi < 0) return 40; let m = b; for (const k of [bi - 1, bi]) { if (k < 0 || k + 1 >= ruta.n) continue; const ax = ruta.x[k], az = ruta.z[k], dx = ruta.x[k + 1] - ax, dz = ruta.z[k + 1] - az, l = dx * dx + dz * dz || 1, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / l)); m = Math.min(m, (ax + dx * t - x) ** 2 + (az + dz * t - z) ** 2); } return Math.sqrt(m); }
   const suelo = (x, z) => { const S = window.__SUELO, h = S ? S.at(x, z) : NaN; return isFinite(h) ? h : (window.__S.heightFn ? window.__S.heightFn(x, z) : 0); };
   // marca las superficies de agua (OpenStreetMap) para que ahí no crezca pasto
@@ -50,6 +50,15 @@ export function crearMapas(U, pedir) {
     agua(q.D, ox, oz); { const H = L.image.data, B = L2.image.data, D = q.D, c = (v) => (v < 0 ? 0 : v > 255 ? 255 : v); for (let j = 0; j < NL; j++) for (let i = 0; i < NL; i++) { const k = j * NL + i, a = Math.max(0, i - 1), b = Math.min(NL - 1, i + 1), e = Math.max(0, j - 1), f = Math.min(NL - 1, j + 1), gx = (D[4 * (j * NL + b)] - D[4 * (j * NL + a)]) / ((b - a) * PASO), gz = (D[4 * (f * NL + i)] - D[4 * (e * NL + i)]) / ((f - e) * PASO); H[k] = D[4 * k]; B[4 * k] = c(D[4 * k + 1] * 4); B[4 * k + 1] = c((D[4 * k + 2] + 1) * 25); B[4 * k + 2] = c((1 - 1 / Math.sqrt(1 + gx * gx + gz * gz)) * 255); B[4 * k + 3] = D[4 * k + 3] ? 255 : 0; } L.needsUpdate = L2.needsUpdate = true; } U.uLocal.value.set(ox - PASO / 2, oz - PASO / 2, 1 / (NL * PASO), 1 / (NL * PASO)); centro = { x: q.x, z: q.z }; version = q.v; trabajo = null; api.localListo = true;
   }
   const luzEn = (x, z) => { if (!g) return 1; const i = Math.round((x - g.x0) / g.cx), j = Math.round((z - g.z0) / g.cz); return i < 0 || j < 0 || i >= NG || j >= NG ? 1 : G2.image.data[4 * (j * NG + i) + 2] / 255; };
-  const api = { luzEn, global, sombra, indexar, local, suelo, distRuta, alturaG, erosionLista: false, localListo: false, reiniciar() { centro = null; trabajo = null; api.localListo = api.erosionLista = false; U.uLocal.value.set(1e7, 1e7, 1e-5, 1e-5); } };
+  const api = { luzEn, global, sombra, indexar, local, suelo, distRuta, alturaG, erosionLista: false, localListo: false, reiniciar() {
+    // Invalidar respuestas del trabajador de la ruta anterior, incluso si aún no hay malla nueva.
+    ++turno; g = ruta = grilla = centro = trabajo = solPedido = null; version = -1;
+    api.localListo = api.erosionLista = false;
+    G.image.data.fill(0); G2.image.data.fill(0);
+    for (let k = 2; k < G2.image.data.length; k += 4) G2.image.data[k] = 255;
+    G.needsUpdate = G2.needsUpdate = true;
+    U.uGlobal.value.set(0, 0, 1e-5, 1e-5);
+    U.uLocal.value.set(1e7, 1e7, 1e-5, 1e-5);
+  } };
   return api;
 }
