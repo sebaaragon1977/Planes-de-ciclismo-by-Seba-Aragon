@@ -675,6 +675,8 @@
     if (window.__RV_TOURMALET?.matches(s)) return null;
     const grp = new T.Group(); grp.name = "rv-scenery";
     const half = R.roadWidth / 2, total = s.route.total, h = s.heightFn, rnd = seededRand(4242);
+    // distancia a la ruta entera (no solo al tramo donde se ubica el objeto)
+    const roadDist = (x, z) => (window.__rvRoadDist ? window.__rvRoadDist(x, z) : 1e9);
     const m4 = new T.Matrix4(), q = new T.Quaternion(), sc = new T.Vector3(1, 1, 1), pos = new T.Vector3(), up = new T.Vector3(0, 1, 0), col = new T.Color();
 
     // Balizas blancas con reflectivo cada 50 m a ambos lados
@@ -686,7 +688,9 @@
     for (let i = 0; i < nPost; i++) {
       const d = Math.floor(i / 2) * 50 + 25, side = i % 2 ? 1 : -1;
       const { p, u, w } = dirAt(d), off = (half + 0.9) * side, x = p.x - w * off, z = p.z + u * off;
-      pos.set(x, h(x, z) - 0.05, z); q.setFromAxisAngle(up, Math.atan2(u, w)); sc.set(1, 1, 1);
+      // en horquillas y zigzags la baliza de un tramo puede caer sobre el asfalto de otro: esa no se dibuja
+      const onRoad = roadDist(x, z) < half + 0.4;
+      pos.set(x, h(x, z) - 0.05, z); q.setFromAxisAngle(up, Math.atan2(u, w)); sc.set(onRoad ? 0 : 1, onRoad ? 0 : 1, onRoad ? 0 : 1);
       m4.compose(pos, q, sc); posts.setMatrixAt(i, m4); refl.setMatrixAt(i, m4);
     }
     grp.add(posts, refl);
@@ -698,6 +702,7 @@
       const d = rnd() * total, { p, u, w } = dirAt(d), side = rnd() < 0.5 ? -1 : 1;
       const off = (half + 2.2 + rnd() * 9) * side, x = p.x - w * off, z = p.z + u * off, r = 0.35 + rnd() * 0.9;
       pos.set(x, h(x, z) + r * 0.25, z); q.setFromAxisAngle(up, rnd() * 6.28); sc.set(r * (1 + rnd() * 0.6), r * (0.55 + rnd() * 0.35), r);
+      if (roadDist(x, z) < half + r + 0.6) sc.set(0, 0, 0); // mata que caería sobre otro tramo del camino
       m4.compose(pos, q, sc); bushes.setMatrixAt(i, m4);
       col.setHSL(0.22 + rnd() * 0.1, 0.35 + rnd() * 0.2, 0.18 + rnd() * 0.12); bushes.setColorAt(i, col);
     }
@@ -711,6 +716,7 @@
     const faceGeo = new T.PlaneGeometry(0.46, 0.5);
     for (let k = 1; k * 1000 < total; k++) {
       const { p, u, w } = dirAt(k * 1000), off = half + 1.6, x = p.x - w * off, z = p.z + u * off;
+      if (roadDist(x, z) < half + 0.6) continue;
       const g = new T.Group(); g.position.set(x, h(x, z) - 0.05, z);
       g.add(new T.Mesh(kmGeo, kmMat), new T.Mesh(capGeo, capMat));
       const cv = document.createElement("canvas"); cv.width = 128; cv.height = 140;
