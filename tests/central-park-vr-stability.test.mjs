@@ -56,3 +56,16 @@ test('severe frame overruns reduce resolution faster without crossing floor', ()
   assert.ok(Math.abs(budget(true, 25, 1).scale - 0.95) < 1e-9);
   assert.equal(budget(true, 40, 0.7).scale, 0.65);
 });
+
+test('slower frames never increase quality relative to faster frames', () => {
+  for (const previous of [0.65, 0.7, 0.8, 0.9, 1]) {
+    let last = 1;
+    for (let ms = 1; ms <= 100; ms += 0.1) {
+      const state = budget(true, ms, previous);
+      assert.ok(state.scale <= last + 1e-9);
+      assert.equal(state.actors, false);
+      assert.equal(state.spectators, false);
+      last = state.scale;
+    }
+  }
+});
