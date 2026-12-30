@@ -22,3 +22,18 @@ test('repeated VR transitions restore desktop defaults', () => {
     scale = desktop.scale;
   }
 });
+
+test('invalid timing samples are rejected before adapting', () => {
+  for (const ms of [0, -1, NaN, Infinity, -Infinity]) {
+    assert.throws(() => budget(true, ms), RangeError);
+  }
+});
+test('out-of-range previous scales recover to safe bounds', () => {
+  for (const previous of [-10, 0, 2, 100]) {
+    const state = budget(true, 14, previous);
+    assert.ok(state.scale >= 0.65 && state.scale <= 1);
+  }
+  for (const previous of [NaN, Infinity, -Infinity]) {
+    assert.throws(() => budget(true, 14, previous), RangeError);
+  }
+});
