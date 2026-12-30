@@ -29,3 +29,13 @@ test('out-of-range previous scale is clamped', () => {
   assert.equal(budget(true, 14, 5).scale, 1);
   for (const p of [NaN, Infinity]) assert.throws(() => budget(true, 14, p), RangeError);
 });
+
+test('VR quality holds steady in the hysteresis band', () => {
+  for (const scale of [0.65, 0.8, 1]) {
+    for (const ms of [11, 12, 14, 16.7]) assert.equal(budget(true, ms, scale).scale, scale);
+  }
+});
+test('VR quality changes gradually under load and recovery', () => {
+  assert.ok(Math.abs(budget(true, 25, 0.8).scale - 0.75) < 1e-9);
+  assert.ok(Math.abs(budget(true, 8, 0.8).scale - 0.82) < 1e-9);
+});
