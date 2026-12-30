@@ -26,3 +26,16 @@ test('reject missing elevation',()=>assert.throws(()=>validate(fixture.map(([x,y
 test('reject open loop',()=>assert.throws(()=>validate(fixture.slice(0,-1))));
 
 test('reject short closed loop',()=>assert.throws(()=>validate(fixture.map(([x,y,z])=>[-73.98+(x+73.98)/2,40.77+(y-40.77)/2,z])), /loop length tolerance/));
+
+test('reject non-finite coordinates and elevation',()=>{
+  for(const axis of [0,1,2]) for(const value of [NaN,Infinity,-Infinity]) {
+    const points=fixture.map(p=>[...p]); points[1][axis]=value;
+    assert.throws(()=>validate(points));
+  }
+});
+test('reject coordinates outside Central Park bounds',()=>{
+  for(const [axis,value] of [[0,-74.1],[0,-73.9],[1,40.7],[1,40.9]]) {
+    const points=fixture.map(p=>[...p]); points[1][axis]=value;
+    assert.throws(()=>validate(points));
+  }
+});
