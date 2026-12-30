@@ -37,3 +37,16 @@ test('out-of-range previous scales recover to safe bounds', () => {
     assert.throws(() => budget(true, 14, previous), RangeError);
   }
 });
+
+test('sustained slow frames reach floor and fast frames recover to full quality', () => {
+  let scale = 1;
+  for (let i = 0; i < 100; i++) scale = budget(true, 25, scale).scale;
+  assert.equal(scale, 0.65);
+  for (let i = 0; i < 100; i++) scale = budget(true, 8, scale).scale;
+  assert.equal(scale, 1);
+});
+test('alternating near-threshold samples do not oscillate quality', () => {
+  let scale = 0.83;
+  for (let i = 0; i < 1000; i++) scale = budget(true, i % 2 ? 11 : 16.7, scale).scale;
+  assert.equal(scale, 0.83);
+});
