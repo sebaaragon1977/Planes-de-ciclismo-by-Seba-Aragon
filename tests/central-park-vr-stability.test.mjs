@@ -50,3 +50,9 @@ test('alternating near-threshold samples do not oscillate quality', () => {
   for (let i = 0; i < 1000; i++) scale = budget(true, i % 2 ? 11 : 16.7, scale).scale;
   assert.equal(scale, 0.83);
 });
+
+test('severe frame overruns reduce resolution faster without crossing floor', () => {
+  assert.ok(Math.abs(budget(true, 40, 1).scale - 0.9) < 1e-9);
+  assert.ok(Math.abs(budget(true, 25, 1).scale - 0.95) < 1e-9);
+  assert.equal(budget(true, 40, 0.7).scale, 0.65);
+});
