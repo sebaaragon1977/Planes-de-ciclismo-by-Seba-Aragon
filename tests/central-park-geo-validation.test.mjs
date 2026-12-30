@@ -19,8 +19,10 @@ function validate(points) {
   assert.ok(area>0,'counterclockwise');
   assert.ok(distance>=9200 && distance<=10200,'loop length tolerance');
 }
-const fixture=[[-73.98,40.77,10],[-73.965,40.77,20],[-73.965,40.802,30],[-73.98,40.802,20],[-73.98,40.77,10]];
+const fixture=[[-73.98,40.77,10],[-73.962,40.77,20],[-73.962,40.8033,30],[-73.98,40.8033,20],[-73.98,40.77,10]];
 test('accept synthetic counterclockwise loop',()=>validate(fixture));
-test('reject clockwise loop',()=>assert.throws(()=>validate([...fixture].reverse())));
+test('reject clockwise loop',()=>assert.throws(()=>validate([...fixture].reverse()), /counterclockwise/));
 test('reject missing elevation',()=>assert.throws(()=>validate(fixture.map(([x,y])=>[x,y]))));
 test('reject open loop',()=>assert.throws(()=>validate(fixture.slice(0,-1))));
+
+test('reject short closed loop',()=>assert.throws(()=>validate(fixture.map(([x,y,z])=>[-73.98+(x+73.98)/2,40.77+(y-40.77)/2,z])), /loop length tolerance/));
