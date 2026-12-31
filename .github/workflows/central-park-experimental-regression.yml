@@ -15,4 +15,4 @@ jobs:
         with:
           node-version: '22'
       - run: node --check experiments/central-park/landscape-budget.mjs
-      - run: node --test tests/central-park-vr-budget.test.mjs tests/central-park-vr-stability.test.mjs tests/central-park-geo-validation.test.mjs
+      - run: node --test tests/central-park-vr-budget.test.mjs tests/central-park-vr-stability.test.mjs tests/central-park-geo-validation.test.mjs tests/central-park-lap-seam.test.mjs
