@@ -39,3 +39,20 @@ test('reject coordinates outside Central Park bounds',()=>{
     assert.throws(()=>validate(points));
   }
 });
+
+// Regression: a closed route must not contain zero-length or teleport segments.
+function validateContinuity(points, maxMeters=100) {
+  for(let i=1;i<points.length;i++) {
+    const [x,y]=points[i-1], [u,v]=points[i];
+    const rad=Math.PI/180;
+    const a=Math.sin((v-y)*rad/2)**2+Math.cos(y*rad)*Math.cos(v*rad)*Math.sin((u-x)*rad/2)**2;
+    const meters=12742000*Math.asin(Math.sqrt(a));
+    assert.ok(meters>0 && meters<=maxMeters,'segment continuity');
+  }
+}
+test('accept dense synthetic track and reject duplicate or teleport',()=>{
+  const dense=fixture.flatMap((p,i)=>i===fixture.length-1?[p]:Array.from({length:100},(_,j)=>p.map((v,k)=>v+(fixture[i+1][k]-v)*j/100)));
+  validate(dense); validateContinuity(dense);
+  assert.throws(()=>validateContinuity([dense[0],...dense]),/segment continuity/);
+  assert.throws(()=>validateContinuity(fixture),/segment continuity/);
+});
