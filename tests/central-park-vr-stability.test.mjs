@@ -69,3 +69,23 @@ test('slower frames never increase quality relative to faster frames', () => {
     }
   }
 });
+
+test('VR quality is deterministic under a simulated mixed frame workload', () => {
+  const replay = () => {
+    let scale = 1;
+    return Array.from({length: 720}, (_, i) => {
+      const ms = i % 120 < 30 ? 40 : i % 120 < 60 ? 14 : 8;
+      const state = budget(true, ms, scale);
+      assert.ok(state.scale >= 0.65 && state.scale <= 1);
+      assert.equal(state.actors, false);
+      assert.equal(state.spectators, false);
+      scale = state.scale;
+      return scale;
+    });
+  };
+  const samples = replay();
+  assert.deepEqual(samples, replay());
+  assert.equal(samples[29], 0.65);
+  assert.equal(samples[59], 0.65);
+  assert.equal(samples[119], 1);
+});
