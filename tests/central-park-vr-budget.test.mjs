@@ -39,3 +39,12 @@ test('VR quality changes gradually under load and recovery', () => {
   assert.ok(Math.abs(budget(true, 25, 0.8).scale - 0.75) < 1e-9);
   assert.ok(Math.abs(budget(true, 8, 0.8).scale - 0.82) < 1e-9);
 });
+
+test('VR transition restores desktop and re-enters without actors', () => {
+  let state = budget(true, 50, 0.7);
+  assert.equal(state.scale, 0.65);
+  state = budget(false, 50, state.scale);
+  assert.deepEqual(state, {actors:true,spectators:true,scale:1});
+  state = budget(true, 14, state.scale);
+  assert.deepEqual(state, {actors:false,spectators:false,scale:1});
+});
