@@ -4012,8 +4012,9 @@ window.__rvXRRender=()=>{
  ctx.fillText(val('vPow')+' W   |   '+val('vSpd')+' km/h   |   '+val('vCad')+' rpm',384,48);
  ctx.font='25px sans-serif';ctx.fillText(val('vGrade')+' %   |   '+val('sDist')+' km   |   '+val('sTime'),384,90);tex.needsUpdate=true;
  }
- const visible=R.rider.visible;R.rider.visible=false;
- try{renderer.render(R.scene,cam);}finally{R.rider.visible=visible;}
+ const rider=R.rider, visible=rider?.visible;
+ if(rider)rider.visible=false;
+ try{renderer.render(R.scene,cam);}finally{if(rider)rider.visible=visible;}
 };
 btn.addEventListener('click',async()=>{
  if(busy)return;
