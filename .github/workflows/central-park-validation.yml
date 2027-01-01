@@ -1,0 +1,20 @@
+name: Central Park geometry validation
+on:
+  push:
+    branches: ['experiment/central-park-route-validation-20270101']
+    paths: ['tools/**', '.github/workflows/central-park-validation.yml']
+  pull_request:
+    paths: ['tools/**', '.github/workflows/central-park-validation.yml']
+permissions:
+  contents: read
+jobs:
+  geometry:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --check tools/validate-central-park-candidate.mjs
+      - run: node --test tools/central-park-candidate.test.mjs
