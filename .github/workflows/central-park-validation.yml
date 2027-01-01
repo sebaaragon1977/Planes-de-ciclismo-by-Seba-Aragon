@@ -20,3 +20,5 @@ jobs:
       - run: node --test tools/central-park-candidate.test.mjs
       - run: node --check tools/central-park-performance.mjs
       - run: node --test tools/central-park-performance.test.mjs
+      - run: node --check tools/central-park-frame-recorder.mjs
+      - run: node --test tools/central-park-frame-recorder.test.mjs
