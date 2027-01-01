@@ -2,7 +2,10 @@ name: Central Park experimental regression
 on:
   push:
     branches:
-      - 'experiment/central-park-vr-budget-20261228'
+      - 'experiment/central-park-*'
+      - 'main'
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 permissions:
   contents: read
@@ -15,4 +18,5 @@ jobs:
         with:
           node-version: '22'
       - run: node --check experiments/central-park/landscape-budget.mjs
-      - run: node --test tests/central-park-vr-budget.test.mjs tests/central-park-vr-stability.test.mjs tests/central-park-geo-validation.test.mjs tests/central-park-lap-seam.test.mjs
+      - run: node --check experiments/central-park/vegetation-lod.mjs
+      - run: node --test tests/central-park-vr-budget.test.mjs tests/central-park-vr-stability.test.mjs tests/central-park-geo-validation.test.mjs tests/central-park-lap-seam.test.mjs tests/central-park-vegetation-lod.test.mjs
