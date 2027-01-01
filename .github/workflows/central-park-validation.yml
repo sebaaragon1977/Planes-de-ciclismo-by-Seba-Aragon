@@ -18,3 +18,5 @@ jobs:
           node-version: '22'
       - run: node --check tools/validate-central-park-candidate.mjs
       - run: node --test tools/central-park-candidate.test.mjs
+      - run: node --check tools/central-park-performance.mjs
+      - run: node --test tools/central-park-performance.test.mjs
