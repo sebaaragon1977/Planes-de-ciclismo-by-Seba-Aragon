@@ -6,3 +6,5 @@ const loop=()=>Array.from({length:361},(_,i)=>{const t=i*Math.PI/180;return [-73
 test('rejects non-finite elevation',()=>{const p=loop();p[30][2]=NaN;assert.throws(()=>validate(p),/Missing coordinates/);});
 test('rejects out-of-envelope coordinates',()=>{const p=loop();p[30][0]=-75;assert.throws(()=>validate(p),/Outside park envelope/);});
 test('rejects discontinuous geometry',()=>{const p=loop();p.splice(40,30);assert.throws(()=>validate(p),/Geometry gap/);});
+test('rejects clockwise geometry',()=>{assert.throws(()=>validate(loop().reverse()),/counterclockwise/);});
+test('rejects an open loop',()=>{const p=loop();p.pop();assert.throws(()=>validate(p),/Loop not closed/);});
