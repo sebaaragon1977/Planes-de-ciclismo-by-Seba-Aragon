@@ -1,5 +1,6 @@
 name: Central Park geometry validation
 on:
+  workflow_dispatch:
   push:
     branches: ['experiment/central-park-route-validation-20270101']
     paths: ['tools/**', '.github/workflows/central-park-validation.yml']
@@ -22,3 +23,14 @@ jobs:
       - run: node --test tools/central-park-performance.test.mjs
       - run: node --check tools/central-park-frame-recorder.mjs
       - run: node --test tools/central-park-frame-recorder.test.mjs
+      - run: node --check tools/download-central-park-osm.mjs
+      - name: Download OSM candidates (manual only)
+        if: github.event_name == 'workflow_dispatch'
+        run: node tools/download-central-park-osm.mjs central-park-osm-candidates.json
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'workflow_dispatch'
+        with:
+          name: central-park-osm-candidates
+          path: central-park-osm-candidates.json
+          if-no-files-found: error
+          retention-days: 7
